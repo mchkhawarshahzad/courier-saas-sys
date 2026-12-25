@@ -12,6 +12,7 @@ trap 'echo "Release failed. The site is still in maintenance mode; fix the cause
 php artisan migrate --force
 php artisan permissions:sync
 php artisan operations:install
+php artisan website:install
 php artisan optimize
 php artisan queue:restart
 sudo systemctl reload php8.3-fpm

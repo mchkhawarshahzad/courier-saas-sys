@@ -42,11 +42,17 @@ Branches, merchants, shipment booking, tracking numbers, labels, lifecycle, publ
 
 Tenant site, CMS, branding, customer registration, online booking, rate calculator, merchant portal, custom domains, languages including right-to-left.
 
-- [ ] Every page in section 5 of the brief exists and is editable by the tenant.
-- [ ] A custom domain works only after DNS verification, and one domain can belong to one tenant.
-- [ ] Merchants see only their own data; merchant employees only what their role allows.
-- [ ] A public booking becomes a real shipment and is trackable.
-- [ ] Uploaded and custom HTML cannot run scripts.
+- [x] Every page in section 5 of the brief exists and is editable by the tenant: words, order of sections, SEO title and description, published or draft.
+- [x] A new company has a complete website the moment it is approved. Text that needs its own facts or a lawyer is marked "starter text" in the panel, and nothing on the public site claims something the company did not enter or the system did not count.
+- [x] A custom domain works only after DNS verification, and one domain can belong to one tenant. An unverified claim never blocks the real owner. The plan's limit holds under parallel requests.
+- [x] Merchants see only their own data; merchant employees only what their role allows. Neither reaches the staff panel, and staff accounts do not open the portal.
+- [x] A merchant registers, confirms the email address, uploads documents and is approved before the first booking.
+- [x] A public booking becomes a real shipment and is trackable. Its price is the price the calculator showed.
+- [x] A bulk booking books every row or none, and says which row is wrong.
+- [x] Accepting a cancellation or return request moves the shipment by the normal workflow; the merchant sees the answer.
+- [x] Uploaded and custom HTML cannot run scripts.
+- [x] The public site, tracking, customer account and merchant portal are complete in English, Arabic and Urdu, with a right-to-left layout for the last two. A test fails when a string has no translation.
+- [x] Public pages have no accessibility errors that axe can find, at phone, tablet and desktop width, light and dark.
 
 ## Phase 4 — Network operations
 

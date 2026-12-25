@@ -6,14 +6,14 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 |---|---|---|
 | 1 | 79 | 79 |
 | 2 | 64 | 64 |
-| 3 | 0 | 58 |
+| 3 | 58 | 58 |
 | 4 | 0 | 89 |
 | 5 | 0 | 110 |
 | 6 | 0 | 27 |
 | 7 | 0 | 69 |
 | 8 | 0 | 62 |
 | 9 | 0 | 39 |
-| **All** | **143** | **597** |
+| **All** | **201** | **597** |
 
 ## 2. Multi-tenant architecture
 
@@ -29,11 +29,11 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Independent merchants — P2
 - [x] Independent shipment records — P2
 - [x] Isolation of reports and exports — P2
-- [ ] Independent customers — P3
-- [ ] Custom domain support — P3
-- [ ] White-label customer website — P3
-- [ ] White-label tracking page — P3
-- [ ] Configurable languages, including right-to-left — P3
+- [x] Independent customers — P3
+- [x] Custom domain support — P3
+- [x] White-label customer website — P3
+- [x] White-label tracking page — P3
+- [x] Configurable languages, including right-to-left — P3
 - [ ] Independent financial records — P5
 - [ ] Independent pricing configuration — P5
 - [ ] Multiple currencies per tenant — P5
@@ -119,36 +119,36 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Logo — P1
 - [x] Brand colours — P1
 - [x] Track shipment page with multiple numbers — P2
-- [ ] Home — P3
-- [ ] About us — P3
-- [ ] Services — P3
-- [ ] Book a shipment — P3
-- [ ] Rate calculator — P3
-- [ ] Domestic shipping — P3
-- [ ] International shipping — P3
-- [ ] Cash on delivery — P3
-- [ ] E-commerce shipping — P3
-- [ ] Branch locator — P3
-- [ ] Contact us — P3
-- [ ] FAQ — P3
-- [ ] Customer support — P3
-- [ ] Terms — P3
-- [ ] Privacy — P3
-- [ ] Prohibited items — P3
-- [ ] Merchant registration — P3
-- [ ] Customer login — P3
-- [ ] Merchant login — P3
-- [ ] Homepage sections (tracking, quote, services, coverage, statistics, testimonials, banners) — P3
-- [ ] Homepage builder — P3
-- [ ] Banner management — P3
-- [ ] Favicon — P3
-- [ ] Menu management — P3
-- [ ] Custom pages — P3
-- [ ] Footer configuration — P3
-- [ ] SEO titles and descriptions — P3
-- [ ] Social links — P3
-- [ ] Contact information — P3
-- [ ] Custom domain configuration — P3
+- [x] Home — P3
+- [x] About us — P3
+- [x] Services — P3
+- [x] Book a shipment — P3
+- [x] Rate calculator — P3
+- [x] Domestic shipping — P3
+- [x] International shipping — P3
+- [x] Cash on delivery — P3
+- [x] E-commerce shipping — P3
+- [x] Branch locator — P3
+- [x] Contact us — P3
+- [x] FAQ — P3
+- [x] Customer support — P3
+- [x] Terms — P3
+- [x] Privacy — P3
+- [x] Prohibited items — P3
+- [x] Merchant registration — P3
+- [x] Customer login — P3
+- [x] Merchant login — P3
+- [x] Homepage sections (tracking, quote, services, coverage, statistics, testimonials, banners) — P3
+- [x] Homepage builder — P3
+- [x] Banner management — P3
+- [x] Favicon — P3
+- [x] Menu management — P3
+- [x] Custom pages — P3
+- [x] Footer configuration — P3
+- [x] SEO titles and descriptions — P3
+- [x] Social links — P3
+- [x] Contact information — P3
+- [x] Custom domain configuration — P3
 
 ## 6. Shipment booking
 
@@ -174,8 +174,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Assigned branch — P2
 - [x] Attachments — P2
 - [x] Single- and multi-piece shipments — P2
-- [ ] Booking from merchant portal — P3
-- [ ] Booking from public website — P3
+- [x] Booking from merchant portal — P3
+- [x] Booking from public website — P3
 - [ ] Assigned rider — P4
 - [ ] Booking through REST API — P7
 - [ ] Booking from shop integrations — P7
@@ -267,25 +267,25 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 ## 11. Merchant portal
 
 - [x] Merchant records and approval by staff — P2
-- [ ] Merchant registration — P3
-- [ ] Business verification — P3
-- [ ] Account approval — P3
-- [ ] Company profile — P3
-- [ ] Merchant employees — P3
-- [ ] Merchant permissions — P3
-- [ ] Shipment booking — P3
-- [ ] Bulk booking — P3
-- [ ] CSV and Excel import — P3
-- [ ] Address book — P3
-- [ ] Saved pickup addresses — P3
-- [ ] Saved recipients — P3
-- [ ] Label printing — P3
-- [ ] Tracking — P3
-- [ ] Pickup requests — P3
-- [ ] Cancellation requests — P3
-- [ ] Return requests — P3
-- [ ] Multiple stores and warehouses — P3
-- [ ] Reports and exports — P3
+- [x] Merchant registration — P3
+- [x] Business verification — P3
+- [x] Account approval — P3
+- [x] Company profile — P3
+- [x] Merchant employees — P3
+- [x] Merchant permissions — P3
+- [x] Shipment booking — P3
+- [x] Bulk booking — P3
+- [x] CSV and Excel import — P3
+- [x] Address book — P3
+- [x] Saved pickup addresses — P3
+- [x] Saved recipients — P3
+- [x] Label printing — P3
+- [x] Tracking — P3
+- [x] Pickup requests — P3
+- [x] Cancellation requests — P3
+- [x] Return requests — P3
+- [x] Multiple stores and warehouses — P3
+- [x] Reports and exports — P3
 - [ ] COD dashboard — P5
 - [ ] COD settlement history — P5
 - [ ] Invoice downloads — P5
@@ -580,7 +580,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] CSV export — P2
 - [x] Excel export — P2
 - [x] PDF export — P2
-- [ ] Merchant performance — P3
+- [x] Merchant performance — P3
 - [ ] Returns — P4
 - [ ] Hub performance — P4
 - [ ] Rider performance — P4
@@ -648,7 +648,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Configurable values for all 13 limits — P1
 - [x] Enforced: staff, storage, white-label branding — P1
 - [x] Enforced: monthly shipments, branches, merchants — P2
-- [ ] Enforced: custom domains — P3
+- [x] Enforced: custom domains — P3
 - [ ] Enforced: riders — P4
 - [ ] Enforced: mobile applications — P6
 - [ ] Enforced: API requests, e-commerce integrations — P7

@@ -47,7 +47,7 @@ erDiagram
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
 | tenants | **P1** | ulid, name, slug, status, email, phone, address, city, country, currency, timezone, locale, brand_color, accent_color, logo_file_id, onboarding, approved_at, suspended_at, terminated_at | unique slug |
-| tenant_domains | **P1** | tenant_id, host, type (subdomain, custom), is_primary, verified_at | unique host |
+| tenant_domains | **P1** | tenant_id, host, type (subdomain, custom), is_primary, verified_at; P3: token, points_here, checked_at, verified_host (generated) | unique (tenant, host); unique verified_host, so many may claim a domain and one can hold it |
 | platform_admins | **P1** | name, email, password, is_active, last_login_at | unique email |
 | platform_settings | **P1** | key, value (JSON) | unique key |
 | plans | **P1** | ulid, name, slug, description, trial_days, grace_days, is_public, is_active, sort_order | unique slug |
@@ -99,10 +99,10 @@ erDiagram
 | franchises **T** | P8 | branch_id, owner_user_id, agreement no., start/end, documents, status | |
 | commission_rules, commission_entries **T** | P8 | party type/id, event (booking, delivery), type, rate; amount, shipment_id, statement_id | entry unique (rule, shipment, event) |
 | merchants **T** | P2 | code, business name, contact, tax no., address, status, billing_type, home branch; P5 adds credit limit, settlement cycle and encrypted bank details | unique (tenant, code) |
-| merchant_users, merchant_stores **T** | P2–3 | merchant_id, user_id; store name, address, contact | |
-| merchant_documents **T** | P3 | type, file, status, reviewed_by | verification |
-| customers **T** | P3 | user_id, name, phone, email | |
-| addresses **T** | P3 | owner type/id, label, contact, line1/2, city, state, country, postal, lat/lng | address book |
+| users.merchant_id | P3 | on users | an account of type `merchant` belongs to exactly one merchant; checked by MySQL |
+| merchant_documents **T** | P3 | type, file, status, note, reviewed_by, reviewed_at | verification |
+| (customers) | P3 | a customer is a row in users with type `customer`; `shipments.customer_id` points to it | no second table to keep in step |
+| addresses **T** | P3 | merchant_id or user_id, kind (store, warehouse, pickup, recipient), label, contact, address, is_default, is_active | stores and warehouses are the places shipments start from: `shipments.address_id` |
 | vehicles **T** | P4 | registration, type, capacity kg and pieces, branch_id, status | unique (tenant, registration) |
 | riders **T** | P4 | user_id, employee_code, branch_id, vehicle_id, licence, availability | unique (tenant, user) |
 | rider_shifts **T** | P4 | rider_id, starts_at, ends_at, attendance | location allowed only in shift |
@@ -114,7 +114,7 @@ erDiagram
 |---|---|---|---|
 | service_types **T** | P2 | code, name, scope, transit hours, volumetric divisor | unique (tenant, code) |
 | parcel_categories **T** | P2 | name, is_active | unique (tenant, name) |
-| shipping_settings **T** | P2 | number patterns, weight step, fuel, insurance, COD fee, tax | one row per tenant |
+| shipping_settings **T** | P2 | number patterns, weight step, fuel, insurance, COD fee, tax; P3: online_branch_id | one row per tenant |
 | basic_rates **T** | P2 | service, domestic or international, weight up to, amount, per extra kg, currency | replaced by rate cards in P5 |
 | usage_counters **T** | P2 | feature, period, used | one atomic update enforces the monthly limit |
 | saved_filters **T** | P2 | user, page, name, query | unique (user, page, name) |
@@ -127,7 +127,7 @@ erDiagram
 | shipment_events **T** | P2 | shipment_id, from/to status, branch, user, rider, lat/lng, remarks, is_public, notification_status, occurred_at, operation_id | append-only; unique (tenant, operation_id) |
 | shipment_attachments **T** | P2 | shipment_id, event_id, kind, path, size | counts toward storage |
 | imports, import_rows **T** | P2 | type, file, status, counts; row no., payload, errors, result id | unique (import, row) makes retry safe |
-| pickup_requests, pickup_request_shipments **T** | P4 | merchant, address, window, rider, status | |
+| shipment_requests, shipment_request_items **T** | P3 | kind (pickup, cancellation, return), merchant, address, date, window, parcels, reason, status, reply, decided_by; shipment_id | one open cancellation or return per shipment; P4 adds rider and route |
 | delivery_runs **T** | P4 | rider, vehicle, date, status | rider day sheet |
 | delivery_assignments **T** | P4 | run_id, shipment_id, kind, sequence, status | one open assignment per shipment |
 | delivery_attempts **T** | P4 | shipment, assignment, outcome, reason, lat/lng, operation_id | unique (tenant, operation_id) |
@@ -177,8 +177,9 @@ erDiagram
 
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
-| website_settings, website_pages, website_sections **T** | P3 | theme, contact, social; slug, title, SEO, status; type, content, order | unique (tenant, locale, slug) |
-| website_menus, website_banners, testimonials, faqs **T** | P3 | content and ordering | |
+| website_settings **T** | P3 | default locale, locales, contact, social, texts per locale, switches, favicon | one row per tenant |
+| website_pages, website_sections **T** | P3 | locale, slug, kind, title, SEO, status, is_starter, version; type, content (JSON checked against the section catalogue), position, is_visible | unique (tenant, locale, slug) and (tenant, locale, kind) |
+| website_menus, website_banners, testimonials, faqs, contact_messages **T** | P3 | menu tree per place and locale; content, order and dates; messages from the contact form | |
 | notifications **T** | P7 | recipient, type, data, read_at | in-app messages; Phase 1 sends email only |
 | notification_templates, notification_channels, notification_logs **T** | P7 | event, channel, locale, body; provider, credentials (encrypted); status, provider id, attempts | |
 | notification_preferences **T** | P7 | party, event, channel, enabled | |

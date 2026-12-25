@@ -71,7 +71,11 @@ Browsers resolve every `*.localhost` name to your own machine, so no hosts file 
 |---|---|
 | Product site and sign-up | http://courier.localhost:8000 |
 | Platform admin | http://admin.courier.localhost:8000 |
-| A company | http://karakoram.courier.localhost:8000/app |
+| A company's staff panel | http://karakoram.courier.localhost:8000/app |
+| Its public website | http://karakoram.courier.localhost:8000 (Urdu: `/ur`) |
+| Its merchant portal | http://karakoram.courier.localhost:8000/merchant |
+| Its customer accounts | http://karakoram.courier.localhost:8000/account |
+| A website in Arabic | http://delta-parcel.courier.localhost:8000/ar |
 
 ## Demo accounts
 
@@ -84,6 +88,10 @@ Password for all: `demo-password-1`
 | sara@karakoram.example | karakoram | Administrator |
 | omar@karakoram.example | karakoram | Operations manager |
 | lin@karakoram.example | karakoram | Finance manager |
+| nadia@juniper.example | karakoram, `/merchant` | Merchant administrator |
+| leo@juniper.example | karakoram, `/merchant` | Merchant employee |
+| iris@marigold.example | karakoram, `/merchant` | Merchant waiting for approval |
+| omid@example.com | karakoram, `/account` | Customer |
 
 Email is written to `storage/logs/mail.log`. Look there for invitation and password links.
 

@@ -10,6 +10,14 @@ Point `example.com` and `*.example.com` at the server. `*` covers `admin.example
 sudo certbot certonly --dns-<your-provider> -d example.com -d '*.example.com'
 ```
 
+### Companies' own domains
+
+A company adds its domain under Website, Domains, and sets two DNS records that the screen shows: a TXT record that proves it is theirs, and one that points here. Set `SERVER_IPS` in `.env` to the public addresses of your servers or load balancer, separated by commas, so the platform can tell whether a domain points here.
+
+`deployment/certificates.sh` then gets a certificate from Let's Encrypt. Cron runs it every hour (step 3); put your address in `/etc/cron.d/courier` first. It asks only for domains that are proven and point here, and renews them in time. `php artisan domains:check` looks at all DNS records again; the scheduler does so every night.
+
+With several web servers, share `/etc/courier/domains` and `/var/www/acme` between them.
+
 ## 2. Settings
 
 Copy `.env.example` to `.env`, run `php artisan key:generate`, and change:
@@ -19,6 +27,7 @@ Copy `.env.example` to `.env`, run `php artisan key:generate`, and change:
 | `APP_ENV`, `APP_DEBUG` | `production`, `false` |
 | `APP_URL`, `CENTRAL_DOMAIN` | `https://example.com`, `example.com` |
 | `TRUSTED_PROXIES` | Addresses of a load balancer in front of NGINX. Empty if there is none |
+| `SERVER_IPS` | Public addresses that companies' own domains must point to |
 | `DB_*`, `REDIS_*` | Your servers, with strong passwords |
 | `SESSION_SECURE_COOKIE` | `true` |
 | `SESSION_DOMAIN` | Leave as it is. A shared cookie would weaken isolation |
@@ -34,10 +43,16 @@ Keep a copy of `APP_KEY` somewhere safe. Without it, encrypted data cannot be re
 sudo cp deployment/php-fpm.conf /etc/php/8.3/fpm/pool.d/courier.conf
 ```
 ```bash
+sudo cp deployment/nginx-app.conf /etc/nginx/snippets/courier.conf
+```
+```bash
 sudo cp deployment/nginx.conf /etc/nginx/conf.d/courier.conf
 ```
 ```bash
 sudo cp deployment/supervisor.conf /etc/supervisor/conf.d/courier.conf
+```
+```bash
+sudo mkdir -p /var/www/acme /etc/courier/domains
 ```
 ```bash
 sudo cp deployment/cron /etc/cron.d/courier

@@ -2,7 +2,7 @@
 
 A multi-tenant SaaS for courier companies: each company gets its own address, brand, team and roles, and its data is kept apart from every other company's. Built with Laravel 13, MySQL 8, Redis and Bootstrap 5.
 
-**Status: Phases 1 and 2 of 9 are complete.** They cover tenancy, sign-in, roles, the platform admin panel, sign-up, plans and limits; and branches, merchants, rates, booking, labels, the shipment workflow, file import, public tracking and reports. Riders, COD settlement, accounting, the customer website and the rider app are designed but not built yet. See [progress](docs/PROGRESS.md) and the [roadmap](docs/ROADMAP.md).
+**Status: Phases 1 to 3 of 9 are complete.** They cover tenancy, sign-in, roles, the platform admin panel, sign-up, plans and limits; branches, merchants, rates, booking, labels, the shipment workflow, file import, public tracking and reports; and a website for each company with a page builder, own domains, three languages, online booking, customer accounts and a merchant portal. Riders, COD settlement, accounting and the rider app are designed but not built yet. See [progress](docs/PROGRESS.md) and the [roadmap](docs/ROADMAP.md).
 
 | Document | What it holds |
 |---|---|

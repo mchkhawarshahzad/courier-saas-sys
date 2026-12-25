@@ -15,7 +15,8 @@ Each module lists its responsibility, the phase that delivers it, and what it de
 | Shipments | Booking, pieces, labels, imports, status workflow | 2 | Branches, Merchants |
 | Tracking | Events, timeline, public tracking | 2 | Shipments |
 | Reports | Queries, exports, queued generation | 2 → 8 | all |
-| Website | Tenant site, CMS, domains, customer accounts | 3 | Shipments, Pricing |
+| Website | Tenant site, CMS, domains, quote, public booking, customer accounts | 3 | Shipments, Pricing |
+| Portal | Merchant portal: team, address book, bulk booking, requests | 3 | Merchants, Shipments, Reports |
 | Riders | Riders, vehicles, shifts, assignments | 4 | Branches |
 | Dispatch | Pickups, delivery runs, attempts, routes | 4, 8 | Riders, Shipments |
 | Manifests | Bags, manifests, trips, reconciliation | 4 | Shipments, Branches |
@@ -105,6 +106,37 @@ The panel form, the branch counter and the CSV or Excel import build the same in
 ### Which branches a person sees (Phase 2)
 
 `all_branches.view` opens every branch. Without it a person sees the branches they are assigned to, plus those below them when assigned to a region. No assignment means no shipments. A shipment is visible to its origin, destination and current branch.
+
+### Website and portal (Phase 3)
+
+One host serves four areas. `/` is the courier's public website, `/account` its customers, `/merchant` its merchants, `/app` its staff. The last three share the `web` guard and one session, and each checks the account type on every request.
+
+- **Pages.** Every page is a row with a `kind`. Kinds such as `rates` or `branches` put a working tool on the page; the words around it belong to the tenant. Sections come from `SectionCatalogue`, which defines the fields of each type; the builder, the validation and the templates all read it.
+- **Languages.** The default language has plain addresses, others start with their code: `/ur/services`. A page without a translation shows the default language and says so to search engines. Interface words come from `lang/`, content from the tenant.
+- **Safe HTML.** Rich text and custom HTML pass through one allow-list when saved and again when shown. The content security policy blocks inline scripts as a second barrier.
+- **Links.** Sections store a page reference or an address. Only `https`, `http`, `mailto`, `tel` and local paths are accepted.
+
+```mermaid
+stateDiagram-v2
+  [*] --> claimed: add domain
+  claimed --> verified: TXT record found
+  claimed --> [*]: remove
+  verified --> primary: make main address
+  primary --> verified: another becomes main
+  verified --> claimed: another tenant proves control, and our record is gone
+```
+
+### Who may book (Phase 3)
+
+`ShipmentBooker` receives a `Booker`: staff, a merchant's user, a customer or a visitor. The booker decides which branches, merchants and prices are allowed; the rest of the path is the same for all. For everyone but staff the origin branch is found, not chosen: the merchant's home branch, else the branch that collects in the sender's city, else the branch named in the website settings. Without one, booking is refused with the company's phone number.
+
+### Merchant account (Phase 3)
+
+Registration creates a pending merchant and sends an email link; choosing a password confirms the address. A pending merchant can complete the profile and upload documents. Booking opens when staff approve. Only decided merchants count toward the plan, so sign-ups by strangers cannot use up its places.
+
+### Merchant requests (Phase 3)
+
+A merchant cannot change a status. It asks, and staff accept or decline. Accepting a pickup moves the booked shipments to "Pickup requested"; accepting a cancellation or return makes the same status change a member of staff would make, under the same rules.
 
 ### Hub and linehaul (Phase 4)
 

@@ -4,8 +4,8 @@
 |---|---|---|
 | 1. Foundation | **Complete** | 79 of 79 |
 | 2. Courier operations | **Complete** | 64 of 64 |
-| 3. Customer website | Next | 0 of 58 |
-| 4. Network operations | Not started | 0 of 89 |
+| 3. Customer website | **Complete** | 58 of 58 |
+| 4. Network operations | Next | 0 of 89 |
 | 5. Financial management | Not started | 0 of 110 |
 | 6. Mobile application | Not started | 0 of 27 |
 | 7. Integrations | Not started | 0 of 69 |
@@ -101,6 +101,43 @@ These figures come from live queries on indexes. The daily summary tables in the
 - Merchants are added by staff. Their own sign-up and portal are Phase 3, as is the address book.
 - Proof of delivery is a name and a file here. Signature, code and location come with the rider app in Phase 6.
 
-## Next: Phase 3
+## Phase 3
 
-The customer website, website builder, merchant portal and customer accounts. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| Every page exists and is editable | `WebsiteTest` opens all 20 pages of a new company, edits one and checks title, words, order and search text. The browser test builds a page and sees it live |
+| Nothing claimed that nobody entered | Figures and coverage are counted from records (`WebsiteTest`). A new site has no testimonials, phone number or social links; pages with our text are marked "Example text" in the panel |
+| Own domains | `DomainTest`: proof before use, two companies claiming one name, a domain that moved away, plan limit. `ConcurrencyTest` for five claims at once |
+| Merchants and customers see only their own | `MerchantPortalTest`, `WebBookingTest`: pages, labels, files, addresses, requests, search, reports, imports. Each account type is refused in the other areas |
+| Registration, documents, approval, first booking | `MerchantPortalTest`, and in the browser with a real file and the emailed link |
+| Calculator price is the booking price | `WebBookingTest` compares calculator, quote and stored total |
+| Bulk booking is all or nothing | `MerchantPortalTest`; the browser test pastes spreadsheet cells and corrects a marked row |
+| Requests follow the workflow | `MerchantPortalTest`: pickup, cancellation, return, double requests, declined, answered twice |
+| No scripts in content | `WebsiteTest`: script tags, event attributes, `javascript:` links and SVG uploads |
+| English, Arabic, Urdu | `TranslationTest` reads every text in the code and opens every public and portal screen in both languages. It fails on a missing translation |
+| Accessibility and sizes | `pages.spec` opens every page at 360, 768, 1024 and 1440 px, partly dark, with axe |
+
+### Defects found by these checks and fixed
+
+- The language menu opened behind the page header, so it could not be clicked.
+- A new default address removed the mark from itself, which left an address book without a default.
+- In the "New page" dialog the title field had no name for screen readers.
+- PHP 8.3's JIT compiler, turned on in the CI image, crashed the web server under test. It is now off in the tests and in `deployment/php-fpm.conf`.
+- In right-to-left pages an address such as "50 Canal View" was shown as "Canal View 50".
+
+### Known limits
+
+- Arabic and Urdu were written without a native speaker. Have one read them before launch.
+- The example terms and privacy text are a starting point, not legal advice. Each company must have its own checked.
+- Custom domains were tested with prepared DNS answers, not real ones. The NGINX files and `certificates.sh` were run together with a stand-in for certbot, so Let's Encrypt itself was not called. Try one real domain on your server.
+- The branch map uses OpenStreetMap's public tiles. This environment could not reach them, so the map was checked with stand-in tiles. For heavy traffic, use a paid tile provider.
+- Visitors get their confirmation on screen, with a link that works for 30 days. Confirmation by email, SMS or WhatsApp comes with notifications in Phase 7.
+- Cash on delivery can be asked for by merchants only. The portal's COD balance, settlements, invoices and statements are Phase 5; API keys and webhooks Phase 7.
+- The staff panel is in English. The public website, tracking, customer account and merchant portal are translated.
+- The merchant performance report shows shipments, deliveries and charges. Profit per merchant comes with accounting in Phase 5.
+
+## Next: Phase 4
+
+Riders, pickup runs, bags, manifests, linehaul and dispatch. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
