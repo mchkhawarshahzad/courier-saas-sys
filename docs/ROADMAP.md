@@ -56,13 +56,20 @@ Tenant site, CMS, branding, customer registration, online booking, rate calculat
 
 ## Phase 4 — Network operations
 
-Pickups, riders, bagging, manifests, hub transfers, dispatch, attempts, returns, live updates.
+Riders, vehicles, shifts, dispatch, pickup and delivery runs, proof of delivery, bagging, manifests, linehaul trips, returns, live updates.
 
-- [ ] Every parcel has an unbroken custody history from booking to delivery or return.
-- [ ] A manifest with a missing, extra or damaged parcel cannot be closed until resolved.
-- [ ] A sealed bag cannot change without a recorded reopening.
-- [ ] A rider sees and changes only assigned work.
-- [ ] Return to origin, reverse pickup, partial delivery and exchange each complete end to end.
+- [x] Every parcel has an unbroken custody history from booking to delivery or return: each entry starts with the holder the entry before ended with. A test checks this after every kind of journey.
+- [x] A manifest with a missing, extra or damaged parcel cannot be closed until each one is settled by a person with that right.
+- [x] A sealed bag cannot change without a recorded reopening and a reason.
+- [x] A rider sees and changes only assigned work, and never reaches the staff panel.
+- [x] A parcel can be on one open run, in one open bag and on one open manifest at most, also when two people act at the same moment.
+- [x] When a company requires a signature, photo, code or location, no path records a delivery without it.
+- [x] A run cannot be closed while the rider still holds a parcel or a stop has no result.
+- [x] Return to origin, reverse pickup, partial delivery and exchange each complete end to end.
+- [x] Automatic assignment follows zone, duty, capacity and workload, says why a parcel was left out, and a person confirms the result.
+- [x] The rider limit of the plan holds under parallel requests.
+- [x] The live map and boards change without a reload, by WebSocket, and by polling when no WebSocket server runs.
+- [x] The rider pages work on a phone at 360 px, in English, Arabic and Urdu.
 
 ## Phase 5 — Financial management
 

@@ -5,8 +5,8 @@
 | 1. Foundation | **Complete** | 79 of 79 |
 | 2. Courier operations | **Complete** | 64 of 64 |
 | 3. Customer website | **Complete** | 58 of 58 |
-| 4. Network operations | Next | 0 of 89 |
-| 5. Financial management | Not started | 0 of 110 |
+| 4. Network operations | **Complete** | 89 of 89 |
+| 5. Financial management | Next | 0 of 110 |
 | 6. Mobile application | Not started | 0 of 27 |
 | 7. Integrations | Not started | 0 of 69 |
 | 8. Advanced logistics | Not started | 0 of 62 |
@@ -45,7 +45,7 @@ Installation and deployment guides were followed on a fresh clone in production 
 - Subscriptions are renewed by an admin who enters a payment reference. Online payment, invoices, coupons and add-ons are Phase 9.
 - Two-factor sign-in is Phase 9. Turn on extra protection for the admin host (VPN or IP list) until then.
 - The interface is in English. Text shown to companies is ready for translation; languages come in Phase 3.
-- Limits for later features (riders, API calls and so on) can be set now and say on screen from which phase they apply.
+- Limits for later features (API calls and so on) can be set now and say on screen from which phase they apply.
 - Only tables used by finished phases are migrated. The rest are designed in [DATABASE.md](DATABASE.md) and arrive with their phase.
 
 ## Phase 2
@@ -96,10 +96,8 @@ These figures come from live queries on indexes. The daily summary tables in the
 - Codes were read from screen images of the printed pages, not from paper. Try your own label printer and scanner.
 - PDF exports hold up to 2,000 rows. CSV and Excel have no such limit.
 - Weights, prices and countries stay as booked. A wrong one means cancelling and booking again; price adjustments come with invoicing in Phase 5.
-- Pickup time and pickup statuses are recorded, but riders and pickup runs are Phase 4. Until then "assigned" does not name a rider.
 - Cash on delivery is recorded and printed; collecting and settling it is Phase 5.
 - Merchants are added by staff. Their own sign-up and portal are Phase 3, as is the address book.
-- Proof of delivery is a name and a file here. Signature, code and location come with the rider app in Phase 6.
 
 ## Phase 3
 
@@ -138,6 +136,45 @@ These figures come from live queries on indexes. The daily summary tables in the
 - The staff panel is in English. The public website, tracking, customer account and merchant portal are translated.
 - The merchant performance report shows shipments, deliveries and charges. Profit per merchant comes with accounting in Phase 5.
 
-## Next: Phase 4
+## Phase 4
 
-Riders, pickup runs, bags, manifests, linehaul and dispatch. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| Unbroken custody history | `DispatchTest`, `HubTest` and `ReturnsTest` compare every entry with the one before after each kind of journey: delivery, failed attempts, bag and hub, missing and found again, all four kinds of return |
+| Differences must be settled | `HubTest`; `NetworkScreensTest` also refuses a person without that right |
+| Sealed bags | `HubTest`: no change without reopening and a reason |
+| Riders see only their own work | `NetworkScreensTest`: another rider, another branch and another company try every address of a run, stop, rider, vehicle, area, bag, manifest, trip and return |
+| One open run, bag and manifest per parcel | Unique keys in MySQL. `ConcurrencyTest` assigns one parcel to four riders and scans one arrival five times at the same moment |
+| Required proof on every path | `DispatchTest`: on a run, at the counter and for a return |
+| Closing a run | `DispatchTest`, `NetworkScreensTest` |
+| Returns, reverse pickup, partial delivery, exchange | `ReturnsTest`, `DispatchTest` |
+| Proposed riders | `DispatchTest`: area, duty, capacity, workload, and the reason why a parcel was left out |
+| Rider limit | `ConcurrencyTest`, six at once for four places |
+| Live pages | The browser test `network.flow` delivers on a phone while the office page, untouched, shows the result. Tried once behind NGINX (1 s) and once without Reverb (20 s) |
+| Rider pages on a phone, three languages | `pages.spec` at 360 px with axe, `TranslationTest` |
+
+The upgrade was tried on a database filled by the Phase 3 version: every piece got the right holder, and work went on from there.
+
+### Defects found by these checks and fixed
+
+- With the live server down, assigning or delivering answered with an error although the work was saved. Pages now fall back to asking, and nobody notices.
+- A rider on duty was shown as off duty as soon as the next day's shift was planned.
+- A page that refreshed itself could empty a field somebody was filling in.
+- The shipment page offered a next step while the parcel was on a run or manifest, and then refused it.
+- Riders standing at the same place covered each other on the map.
+- A rider could not open the page of a finished delivery with a signature.
+
+### Known limits
+
+- A rider works in the phone's browser and needs a connection. The app with offline work, camera scanning and location in the background is Phase 6. Until then a phone sends its place while the run is open on it, and with every result. A Bluetooth or USB scanner works as a keyboard.
+- The amount a rider collected is recorded with the proof. Handing in cash, balances and settlement are Phase 5. The charge of a return is recorded, and invoiced in Phase 5.
+- The delivery code goes out by email, or is read out by the branch. SMS and WhatsApp come in Phase 7.
+- Stops are sorted by priority, time window and the shortest next distance in a straight line. Real roads and traffic are Phase 8.
+- Without a position, an address is matched to an area by postcode or city. Looking up positions from addresses needs a geocoding service (Phase 8).
+- The new Arabic and Urdu texts, like the earlier ones, need a native reader.
+
+## Next: Phase 5
+
+Pricing engine, cash on delivery, settlements, invoices, accounting. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).

@@ -32,6 +32,7 @@ Copy `.env.example` to `.env`, run `php artisan key:generate`, and change:
 | `SESSION_SECURE_COOKIE` | `true` |
 | `SESSION_DOMAIN` | Leave as it is. A shared cookie would weaken isolation |
 | `TENANT_DISK`, `AWS_*` | `s3` and the bucket's details. Keep the bucket private |
+| `BROADCAST_CONNECTION`, `REVERB_APP_*` | `reverb`, and an id, key and secret of your own: long random text. Leave the other `REVERB_*` and `LIVE_*` settings as they are on one server |
 | `MAIL_*` | Your SMTP provider, and a sender address on your domain |
 | `LOG_STACK`, `LOG_LEVEL` | `daily`, `warning` |
 
@@ -79,12 +80,15 @@ Never run `DemoSeeder` in production. It refuses to.
 
 Pull the new code, then run `./deployment/release.sh`. It shows a maintenance page while it migrates. Take a database backup first.
 
+When coming from Phase 3: copy `supervisor.conf` and `nginx-app.conf` again, add the `REVERB_*` and `LIVE_*` settings from `.env.example`, and run `sudo supervisorctl update` and `sudo systemctl reload nginx`.
+
 ## 5. Watching it
 
 - `https://example.com/up` answers if PHP runs. Use it for a load balancer.
 - `https://example.com/health` checks the database, cache, storage, scheduler and workers. It answers 503 with the failing part named. Point your monitor here.
 - Failed jobs: `php artisan queue:failed`, then `php artisan queue:retry all`.
 - Two kinds of worker run: `courier-worker` for everything short and for imports, `courier-reports` for exports. Large imports delay other jobs of the first kind only if all its processes are busy; raise `numprocs` then.
+- `courier-live` (Reverb) tells open pages when something changes. NGINX passes `/live/` on to it. If it stops, work goes on and pages ask every 20 seconds.
 - Exports are deleted after 7 days by the scheduler.
 - Logs: `storage/logs`.
 
@@ -100,4 +104,4 @@ Turn on binary logs to restore to a point in time, and versioning on the bucket.
 
 ## 7. Growing
 
-Web servers and workers keep no state once sessions are in Redis and files in S3, so add more of either. Run the scheduler on every server or one; tasks take a lock in Redis so each runs once. Moving a large company to its own database is described in [ARCHITECTURE.md](ARCHITECTURE.md).
+With several web servers, run `courier-live` on one, reachable from the others only, and point `REVERB_HOST` and the `/live/` block of NGINX at it. Web servers and workers keep no state once sessions are in Redis and files in S3, so add more of either. Run the scheduler on every server or one; tasks take a lock in Redis so each runs once. Moving a large company to its own database is described in [ARCHITECTURE.md](ARCHITECTURE.md).

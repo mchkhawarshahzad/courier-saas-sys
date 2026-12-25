@@ -63,6 +63,12 @@ php artisan queue:work --queue=critical,default,notifications,imports
 php artisan queue:work redis-long --queue=reports --timeout=600 --memory=512
 ```
 
+Pages for dispatch, runs, the map and the hub ask for news every 20 seconds. To see news at once, set `BROADCAST_CONNECTION=reverb`, any text for `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET`, an empty `LIVE_PATH` and `LIVE_PORT=8080` in `.env`, and start:
+
+```bash
+php artisan reverb:start
+```
+
 ## Addresses
 
 Browsers resolve every `*.localhost` name to your own machine, so no hosts file is needed.
@@ -75,6 +81,7 @@ Browsers resolve every `*.localhost` name to your own machine, so no hosts file 
 | Its public website | http://karakoram.courier.localhost:8000 (Urdu: `/ur`) |
 | Its merchant portal | http://karakoram.courier.localhost:8000/merchant |
 | Its customer accounts | http://karakoram.courier.localhost:8000/account |
+| Its riders, best on a phone | http://karakoram.courier.localhost:8000/rider |
 | A website in Arabic | http://delta-parcel.courier.localhost:8000/ar |
 
 ## Demo accounts
@@ -88,6 +95,9 @@ Password for all: `demo-password-1`
 | sara@karakoram.example | karakoram | Administrator |
 | omar@karakoram.example | karakoram | Operations manager |
 | lin@karakoram.example | karakoram | Finance manager |
+| rosa@karakoram.example | karakoram | Dispatch officer |
+| adeel@karakoram.example, rehan@karakoram.example | karakoram, `/rider` | Rider in Lahore |
+| waqas@, junaid@, shahid@, farhan@karakoram.example | karakoram, `/rider` | Rider in another branch |
 | nadia@juniper.example | karakoram, `/merchant` | Merchant administrator |
 | leo@juniper.example | karakoram, `/merchant` | Merchant employee |
 | iris@marigold.example | karakoram, `/merchant` | Merchant waiting for approval |
@@ -108,7 +118,7 @@ GRANT ALL PRIVILEGES ON `courier\_%`.* TO 'courier'@'localhost';
 php artisan test --parallel
 ```
 
-Browser tests start their own server on port 8100 and rebuild `courier_e2e` on every run. They read printed barcodes with `zbarimg`, from the package `zbar-tools`:
+Browser tests start their own servers on ports 8100 and 8180 and rebuild `courier_e2e` on every run. They read printed barcodes with `zbarimg`, from the package `zbar-tools`:
 
 ```bash
 npx playwright install chromium
@@ -135,4 +145,5 @@ vendor/bin/phpstan analyse --memory-limit=1G
 | No email arrives | No worker is running, or it does not listen to the `notifications` queue |
 | An import stays on "Reading the file" or "Checking rows" | The first worker is not running, or it does not listen to `imports` |
 | A report export never becomes ready | The `redis-long` worker is not running |
+| The live map or a run changes only after 20 seconds | Reverb is not running, or `LIVE_PATH` and `LIVE_PORT` do not lead to it. Nothing is lost |
 | `/health` says scheduler or queue failed | Run `php artisan schedule:work` and a worker; they report within a minute or two |

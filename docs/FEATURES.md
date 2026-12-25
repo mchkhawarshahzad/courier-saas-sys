@@ -7,13 +7,13 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | 1 | 79 | 79 |
 | 2 | 64 | 64 |
 | 3 | 58 | 58 |
-| 4 | 0 | 89 |
+| 4 | 89 | 89 |
 | 5 | 0 | 110 |
 | 6 | 0 | 27 |
 | 7 | 0 | 69 |
 | 8 | 0 | 62 |
 | 9 | 0 | 39 |
-| **All** | **201** | **597** |
+| **All** | **290** | **597** |
 
 ## 2. Multi-tenant architecture
 
@@ -106,9 +106,9 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Branch-wise performance — P2
 - [x] Daily, weekly and monthly charts — P2
 - [x] Operational alerts — P2
-- [ ] Picked-up shipments — P4
-- [ ] Rider performance — P4
-- [ ] Live delivery map — P4
+- [x] Picked-up shipments — P4
+- [x] Rider performance — P4
+- [x] Live delivery map — P4
 - [ ] COD collected — P5
 - [ ] COD pending settlement — P5
 - [ ] Merchant outstanding balances — P5
@@ -176,7 +176,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Single- and multi-piece shipments — P2
 - [x] Booking from merchant portal — P3
 - [x] Booking from public website — P3
-- [ ] Assigned rider — P4
+- [x] Assigned rider — P4
 - [ ] Booking through REST API — P7
 - [ ] Booking from shop integrations — P7
 
@@ -187,7 +187,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Visual tracking timeline — P2
 - [x] Invalid transition prevention — P2
 - [x] Unauthorised change prevention — P2
-- [ ] GPS on events — P4
+- [x] GPS on events — P4
 - [ ] Notification status on events — P7
 
 ## 8. Branches and franchises
@@ -197,7 +197,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Branch shipment inventory — P2
 - [x] Incoming and outgoing shipments — P2
 - [x] Branch reports — P2
-- [ ] Assigned riders — P4
+- [x] Assigned riders — P4
 - [ ] Branch cash accounts — P5
 - [ ] Franchise registration — P8
 - [ ] Agreement records — P8
@@ -212,27 +212,27 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 9. Hub, bagging and manifests
 
-- [ ] Barcode scan at every movement — P4
-- [ ] Bag creation and numbering — P4
-- [ ] Bag sealing, opening and closing — P4
-- [ ] Multiple shipments per bag — P4
-- [ ] Manifest creation — P4
-- [ ] Incoming manifest — P4
-- [ ] Outgoing manifest — P4
-- [ ] Inter-branch transfers — P4
-- [ ] Hub-to-hub transfers — P4
-- [ ] Vehicle dispatch — P4
-- [ ] Linehaul trips — P4
-- [ ] Driver assignment — P4
-- [ ] Vehicle assignment — P4
-- [ ] Dispatch confirmation — P4
-- [ ] Receiving confirmation — P4
-- [ ] Missing shipment detection — P4
-- [ ] Extra shipment detection — P4
-- [ ] Damage reporting — P4
-- [ ] Manifest reconciliation — P4
-- [ ] Printable manifests — P4
-- [ ] Chain-of-custody history — P4
+- [x] Barcode scan at every movement — P4
+- [x] Bag creation and numbering — P4
+- [x] Bag sealing, opening and closing — P4
+- [x] Multiple shipments per bag — P4
+- [x] Manifest creation — P4
+- [x] Incoming manifest — P4
+- [x] Outgoing manifest — P4
+- [x] Inter-branch transfers — P4
+- [x] Hub-to-hub transfers — P4
+- [x] Vehicle dispatch — P4
+- [x] Linehaul trips — P4
+- [x] Driver assignment — P4
+- [x] Vehicle assignment — P4
+- [x] Dispatch confirmation — P4
+- [x] Receiving confirmation — P4
+- [x] Missing shipment detection — P4
+- [x] Extra shipment detection — P4
+- [x] Damage reporting — P4
+- [x] Manifest reconciliation — P4
+- [x] Printable manifests — P4
+- [x] Chain-of-custody history — P4
 
 ## 10. Pricing engine
 
@@ -299,22 +299,22 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 12. Rider management
 
-- [ ] Rider registration — P4
-- [ ] Employee identification — P4
-- [ ] Branch assignment — P4
-- [ ] Vehicle assignment — P4
-- [ ] Working shifts — P4
-- [ ] Availability — P4
-- [ ] Pickup assignments — P4
-- [ ] Delivery assignments — P4
-- [ ] Route planning (ordered stops) — P4
-- [ ] Daily schedule — P4
-- [ ] Shipment scanning — P4
-- [ ] Delivery confirmation — P4
-- [ ] Failed delivery reporting — P4
-- [ ] Rider performance — P4
-- [ ] Attendance — P4
-- [ ] Delivery history — P4
+- [x] Rider registration — P4
+- [x] Employee identification — P4
+- [x] Branch assignment — P4
+- [x] Vehicle assignment — P4
+- [x] Working shifts — P4
+- [x] Availability — P4
+- [x] Pickup assignments — P4
+- [x] Delivery assignments — P4
+- [x] Route planning (ordered stops) — P4
+- [x] Daily schedule — P4
+- [x] Shipment scanning — P4
+- [x] Delivery confirmation — P4
+- [x] Failed delivery reporting — P4
+- [x] Rider performance — P4
+- [x] Attendance — P4
+- [x] Delivery history — P4
 - [ ] COD collection — P5
 - [ ] Cash handover — P5
 - [ ] Delivery commission — P5
@@ -349,16 +349,16 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 14. Proof of delivery
 
-- [ ] Recipient name — P4
-- [ ] Signature — P4
-- [ ] Delivery OTP — P4
-- [ ] Photograph — P4
-- [ ] GPS — P4
-- [ ] Timestamp — P4
-- [ ] Rider identification — P4
-- [ ] Notes — P4
-- [ ] Downloadable PDF — P4
-- [ ] Mandatory proof settings per tenant — P4
+- [x] Recipient name — P4
+- [x] Signature — P4
+- [x] Delivery OTP — P4
+- [x] Photograph — P4
+- [x] GPS — P4
+- [x] Timestamp — P4
+- [x] Rider identification — P4
+- [x] Notes — P4
+- [x] Downloadable PDF — P4
+- [x] Mandatory proof settings per tenant — P4
 - [ ] Collected COD amount — P5
 
 ## 15. Cash on delivery
@@ -419,39 +419,39 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 17. Returns
 
-- [ ] Return to origin — P4
-- [ ] Customer refusal — P4
-- [ ] Incorrect address — P4
-- [ ] Customer unavailable — P4
-- [ ] Rescheduling — P4
-- [ ] Damaged parcel — P4
-- [ ] Exchange shipment — P4
-- [ ] Reverse pickup — P4
-- [ ] Partial delivery — P4
-- [ ] Partial return — P4
-- [ ] Return authorisation — P4
-- [ ] Return manifests — P4
-- [ ] Merchant return confirmation — P4
-- [ ] Return tracking — P4
-- [ ] Return inventory — P4
-- [ ] Return performance report — P4
+- [x] Return to origin — P4
+- [x] Customer refusal — P4
+- [x] Incorrect address — P4
+- [x] Customer unavailable — P4
+- [x] Rescheduling — P4
+- [x] Damaged parcel — P4
+- [x] Exchange shipment — P4
+- [x] Reverse pickup — P4
+- [x] Partial delivery — P4
+- [x] Partial return — P4
+- [x] Return authorisation — P4
+- [x] Return manifests — P4
+- [x] Merchant return confirmation — P4
+- [x] Return tracking — P4
+- [x] Return inventory — P4
+- [x] Return performance report — P4
 - [ ] Return charges — P5
 
 ## 18. Dispatch
 
-- [ ] Unassigned shipment list — P4
-- [ ] Available riders — P4
-- [ ] Manual assignment — P4
-- [ ] Delivery zones — P4
-- [ ] Multi-stop routes — P4
-- [ ] Vehicle capacity — P4
-- [ ] Rider workload — P4
-- [ ] Priority shipments — P4
-- [ ] Delivery time windows — P4
-- [ ] Reassignment — P4
-- [ ] Route history — P4
-- [ ] Map of shipment locations — P4
-- [ ] Rule-based automatic assignment — P4
+- [x] Unassigned shipment list — P4
+- [x] Available riders — P4
+- [x] Manual assignment — P4
+- [x] Delivery zones — P4
+- [x] Multi-stop routes — P4
+- [x] Vehicle capacity — P4
+- [x] Rider workload — P4
+- [x] Priority shipments — P4
+- [x] Delivery time windows — P4
+- [x] Reassignment — P4
+- [x] Route history — P4
+- [x] Map of shipment locations — P4
+- [x] Rule-based automatic assignment — P4
 - [ ] Route optimisation — P8
 - [ ] Estimated delivery time — P8
 - [ ] Route progress — P8
@@ -581,12 +581,12 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Excel export — P2
 - [x] PDF export — P2
 - [x] Merchant performance — P3
-- [ ] Returns — P4
-- [ ] Hub performance — P4
-- [ ] Rider performance — P4
-- [ ] Route performance — P4
-- [ ] Delivery success rate — P4
-- [ ] First-attempt rate — P4
+- [x] Returns — P4
+- [x] Hub performance — P4
+- [x] Rider performance — P4
+- [x] Route performance — P4
+- [x] Delivery success rate — P4
+- [x] First-attempt rate — P4
 - [ ] COD collection — P5
 - [ ] COD outstanding — P5
 - [ ] COD settlement — P5
@@ -649,7 +649,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Enforced: staff, storage, white-label branding — P1
 - [x] Enforced: monthly shipments, branches, merchants — P2
 - [x] Enforced: custom domains — P3
-- [ ] Enforced: riders — P4
+- [x] Enforced: riders — P4
 - [ ] Enforced: mobile applications — P6
 - [ ] Enforced: API requests, e-commerce integrations — P7
 - [ ] Enforced: advanced reports, international shipping — P8

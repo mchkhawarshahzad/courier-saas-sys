@@ -103,9 +103,11 @@ erDiagram
 | merchant_documents **T** | P3 | type, file, status, note, reviewed_by, reviewed_at | verification |
 | (customers) | P3 | a customer is a row in users with type `customer`; `shipments.customer_id` points to it | no second table to keep in step |
 | addresses **T** | P3 | merchant_id or user_id, kind (store, warehouse, pickup, recipient), label, contact, address, is_default, is_active | stores and warehouses are the places shipments start from: `shipments.address_id` |
-| vehicles **T** | P4 | registration, type, capacity kg and pieces, branch_id, status | unique (tenant, registration) |
-| riders **T** | P4 | user_id, employee_code, branch_id, vehicle_id, licence, availability | unique (tenant, user) |
-| rider_shifts **T** | P4 | rider_id, starts_at, ends_at, attendance | location allowed only in shift |
+| vehicles **T** | P4 | registration, type, capacity kg and pieces, branch_id, is_active | unique (tenant, registration) |
+| riders **T** | P4 | user_id, employee_code, branch_id, vehicle_id, licence no. and expiry, on_break, last position | unique (tenant, user), (tenant, employee_code); counts toward the plan |
+| rider_shifts **T** | P4 | rider_id, starts_at, ends_at, checked_in_at, checked_out_at | attendance is worked out from planned and real times |
+| delivery_zones, rider_zone **T** | P4 | name, branch_id, postcodes, cities, polygon; which riders serve it | |
+| delivery_settings **T** | P4 | required proof, maximum attempts, stops per rider | one row per tenant |
 | rider_locations **T** | P6 | rider_id, shift_id, lat/lng, accuracy, recorded_at | partitioned; short retention |
 
 ## Shipments and operations
@@ -127,19 +129,19 @@ erDiagram
 | shipment_events **T** | P2 | shipment_id, from/to status, branch, user, rider, lat/lng, remarks, is_public, notification_status, occurred_at, operation_id | append-only; unique (tenant, operation_id) |
 | shipment_attachments **T** | P2 | shipment_id, event_id, kind, path, size | counts toward storage |
 | imports, import_rows **T** | P2 | type, file, status, counts; row no., payload, errors, result id | unique (import, row) makes retry safe |
-| shipment_requests, shipment_request_items **T** | P3 | kind (pickup, cancellation, return), merchant, address, date, window, parcels, reason, status, reply, decided_by; shipment_id | one open cancellation or return per shipment; P4 adds rider and route |
-| delivery_runs **T** | P4 | rider, vehicle, date, status | rider day sheet |
-| delivery_assignments **T** | P4 | run_id, shipment_id, kind, sequence, status | one open assignment per shipment |
-| delivery_attempts **T** | P4 | shipment, assignment, outcome, reason, lat/lng, operation_id | unique (tenant, operation_id) |
-| proofs_of_delivery **T** | P4 | attempt_id, recipient, relation, signature, photo, otp_verified_at, lat/lng, cod_collected | unique (attempt) |
-| delivery_otps **T** | P4 | shipment_id, code_hash, expires_at, attempts | |
-| bags, bag_items **T** | P4 | bag_no, seal_no, origin, destination, status; shipment, scanned in/out | one open bag per piece |
-| manifests, manifest_items **T** | P4 | number, direction, trip, from/to, status; bag or shipment, result (received, missing, extra, damaged) | |
-| trips, trip_stops **T** | P4 | vehicle, driver, route, status; branch, planned/actual times | |
-| custody_events **T** | P4 | piece_id, from/to holder type/id, scan ref | append-only |
-| returns, return_items **T** | P4 | shipment, kind, reason, authorised_by, charge, status; piece, quantity | |
-| delivery_zones **T** | P4 | name, branch_id, polygon or postcodes | |
-| routes, route_stops **T** | P4/P8 | run_id, distance, eta; sequence, window, arrived_at | |
+| (shipments, P4) | P4 | parent_id and relation (part, reverse, exchange), is_priority, delivery_date, delivery_window, receiver position | on shipments |
+| shipment_requests, shipment_request_items **T** | P3 | kind (pickup, cancellation, return), merchant, address, date, window, parcels, reason, status, reply, decided_by; shipment_id | one open cancellation or return per shipment; a pickup gets its rider through run_stops |
+| runs **T** | P4 | number, rider, vehicle, branch, date, status, started/finished | one open run per rider and day |
+| run_stops **T** | P4 | run_id, kind (delivery, pickup, return), shipment_id, shipment_request_id, sequence, status | one open stop per shipment, by a unique generated column |
+| delivery_attempts **T** | P4 | shipment, stop, rider, outcome, reason, note, new date, lat/lng, operation_id | unique (tenant, operation_id) |
+| proofs_of_delivery **T** | P4 | attempt_id, recipient, relation, signature, photo, code_verified_at, lat/lng, amount_collected, pieces, voided_at | unique (attempt) |
+| delivery_codes **T** | P4 | shipment_id, code_hash, expires_at, tries, sent_to | |
+| bags, bag_items, bag_events **T** | P4 | number, seal_no, kind, origin, destination, status; piece, added/removed; what happened, by whom, why | one open bag per piece, by a unique generated column |
+| manifests, manifest_items **T** | P4 | number, kind (forward, return), trip, from/to, status; piece, bag, result (pending, received, missing, extra, damaged), settlement, note, person | one open line per piece |
+| trips, trip_stops **T** | P4 | number, vehicle, driver, status; branch, order, planned and real times | |
+| custody_events **T** | P4 | shipment_id, piece_id, from/to holder (type, id, name), cause, user, lat/lng, note | append-only; the present holder is also on shipment_pieces |
+| returns, return_items **T** | P4 | number, shipment, kind, reason, status, authorised_by, charge, reverse and exchange shipment, handover, merchant answer; piece | one open return per shipment |
+| (routes) | P8 | optimised order, distance and arrival times are added to runs and run_stops | |
 
 ## Pricing
 

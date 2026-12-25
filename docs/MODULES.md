@@ -138,9 +138,76 @@ Registration creates a pending merchant and sends an email link; choosing a pass
 
 A merchant cannot change a status. It asks, and staff accept or decline. Accepting a pickup moves the booked shipments to "Pickup requested"; accepting a cancellation or return makes the same status change a member of staff would make, under the same rules.
 
+### Custody (Phase 4)
+
+A status says how far a shipment is. Custody says who has each piece now: the **sender**, a **person** (rider or staff), a **branch**, a **manifest** on the road, the **receiver**, or nobody because it is **lost**. "Transit" is used when a company moves parcels without manifests.
+
+- Every change adds a row to `custody_events` with the holder before and after, the person, the time and, when known, the position. Rows are never changed.
+- Scans move custody piece by piece. The status of the shipment follows its last piece: it leaves when no piece is left at the branch, and arrives when every piece that is not lost has arrived.
+- A status changed by hand moves custody too, so the history has no gaps whichever way staff work.
+- While a parcel is on a run, in a bag or on a manifest, its status cannot be changed by hand. The message names the run, bag or manifest.
+
+Actions such as "dispatch this manifest" check their own permission once. The status steps they cause still follow the company's workflow. When a step is missing in between (for example "Sorting" before "Bagged"), it is recorded as well.
+
+### Riders and runs (Phase 4)
+
+A rider is an account of type `rider` with its own area at `/rider`: a light set of pages for a phone browser, until the app of Phase 6. Riders have no staff rights. What they may do comes from the work assigned to them.
+
+```mermaid
+stateDiagram-v2
+  [*] --> assigned: dispatcher assigns
+  assigned --> loaded: every piece scanned
+  assigned --> dropped: taken off the run
+  loaded --> done: delivered or collected
+  loaded --> failed: reason recorded
+  loaded --> dropped: brought back without a visit
+  assigned --> done: pickup collected
+  assigned --> failed: pickup not possible
+```
+
+A **run** is one rider's work for one day. Starting it moves the loaded parcels to "Out for delivery". It closes when every stop has a result and the rider holds nothing from it any more.
+
+| Result at the door | Shipment status | Then |
+|---|---|---|
+| Delivered | Delivered | custody to the receiver, proof stored |
+| Part delivered | Delivered, for the pieces taken | the rest becomes its own shipment `…-R1`, which returns |
+| Nobody there, closed, wrong address, other day wanted | Delivery attempted; after the company's maximum, Delivery failed | back to the branch, new try or return |
+| Refused | Delivery failed | back to the branch, decision by staff |
+| Damaged | Damaged | back to the branch, decision by staff |
+
+**Proof of delivery** holds the name, relation, signature, photo, code check, position, note, time, rider and the amount collected. The company decides which of signature, photo, code and position are required. The code has six digits, is stored as a keyed hash, allows five tries and lasts a day. It goes to the receiver by email; without an email address, staff create it and read it out by phone. SMS follows in Phase 7. Amounts are recorded here; the cash ledger is Phase 5.
+
+**Automatic assignment** proposes, a person confirms. Priority parcels come first, then early delivery windows, then the oldest. A rider qualifies when active, allowed to deliver, on duty or planned for that day, at the same branch, in the right zone, and with room for the weight and number of pieces. Among those the one with the fewest stops wins. A parcel without a rider shows the reason.
+
 ### Hub and linehaul (Phase 4)
 
-Scan into bag → seal bag → add bags and loose parcels to manifest → assign trip, vehicle, driver → dispatch → scan at destination → reconcile. Reconciliation gives every item one result: received, **missing**, **extra** or **damaged**. A manifest cannot close with unresolved items.
+Scan into bag → seal → add bags and loose parcels to a manifest → give it a trip with vehicle and driver → dispatch → scan at the destination → reconcile.
+
+A manifest lists pieces; a bag puts all its pieces on the list, and scanning an intact bag receives them together. With a broken seal every piece is scanned. Each line ends with one result:
+
+| Result | How it is settled |
+|---|---|
+| Received | nothing to do |
+| Missing | found (scanned later), never sent (back to the sending branch), or lost |
+| Extra | kept here and sent on from here |
+| Damaged | continues its journey, or is stopped with the status "Damaged" |
+
+A manifest closes when no line is open. Return parcels travel on return manifests, never mixed with forward ones. A trip has two or more stops; leaving a stop dispatches the manifests that start there.
+
+### Returns (Phase 4)
+
+| Kind | What happens |
+|---|---|
+| Return to origin | an undelivered parcel goes back to the sender, for a reason: refused, wrong address, nobody there, damaged, asked for |
+| Partial | some pieces were delivered, or the merchant wants some back; the others become a shipment of their own |
+| Reverse pickup | after delivery, a new linked shipment collects from the receiver and brings it to the sender |
+| Exchange | a new parcel goes out and the old one is collected at the same door, on the same run |
+
+Returns need authorisation, which can carry a charge. The parcel then travels on return manifests to its origin branch and is handed to the merchant at the counter or by a rider, with a name and signature. The merchant confirms in the portal or reports a problem. Return stock lists what waits at each branch.
+
+### Live updates (Phase 4)
+
+After commit, a change is announced on the private channel `tenants.{ulid}.operations` through Laravel Reverb. The message only says what kind of thing changed; the page then asks the server for data, so all permission checks apply. Without a WebSocket server the page asks every 20 seconds. The map shows where each rider last scanned or finished a stop. Continuous location comes with the app in Phase 6.
 
 ### Cash on delivery (Phase 5)
 

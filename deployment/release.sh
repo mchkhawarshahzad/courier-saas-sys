@@ -15,6 +15,7 @@ php artisan operations:install
 php artisan website:install
 php artisan optimize
 php artisan queue:restart
+php artisan reverb:restart
 sudo systemctl reload php8.3-fpm
 
 php artisan up
