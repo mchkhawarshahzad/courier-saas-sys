@@ -1,0 +1,125 @@
+# Installation
+
+## Requirements
+
+- PHP 8.3 or newer with `bcmath`, `curl`, `gd`, `intl`, `mbstring`, `pdo_mysql`, `redis`, `xml`, `zip`
+- Composer 2
+- Node.js 22 and npm
+- MySQL 8.0 or newer (not MariaDB or SQLite: isolation depends on MySQL's foreign keys and locks)
+- Redis 6 or newer
+
+## Set up
+
+Create the database and a user (in `mysql` as an administrator):
+
+```sql
+CREATE DATABASE courier CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'courier'@'localhost' IDENTIFIED BY 'courier';
+GRANT ALL PRIVILEGES ON courier.* TO 'courier'@'localhost';
+```
+
+Then, in the project folder:
+
+```bash
+composer install
+```
+```bash
+cp .env.example .env
+```
+```bash
+php artisan key:generate
+```
+```bash
+npm ci
+```
+```bash
+npm run build
+```
+```bash
+php artisan migrate --seed
+```
+
+`--seed` adds the permissions and five editable starter plans. Create the first platform admin (it asks for a password):
+
+```bash
+php artisan platform:admin
+```
+
+Or load ten fictional companies to look around with. This refuses to run in production:
+
+```bash
+php artisan db:seed --class=DemoSeeder
+```
+
+Start the site, and a worker in a second terminal for email:
+
+```bash
+php artisan serve
+```
+```bash
+php artisan queue:work --queue=critical,default,notifications
+```
+
+## Addresses
+
+Browsers resolve every `*.localhost` name to your own machine, so no hosts file is needed.
+
+| What | Address |
+|---|---|
+| Product site and sign-up | http://courier.localhost:8000 |
+| Platform admin | http://admin.courier.localhost:8000 |
+| A company | http://karakoram.courier.localhost:8000/app |
+
+## Demo accounts
+
+Password for all: `demo-password-1`
+
+| Account | Panel | Role |
+|---|---|---|
+| admin@example.com, support@example.com | Platform admin | Super admin |
+| bilal@karakoram.example | karakoram | Owner |
+| sara@karakoram.example | karakoram | Administrator |
+| omar@karakoram.example | karakoram | Operations manager |
+| lin@karakoram.example | karakoram | Finance manager |
+
+Email is written to `storage/logs/mail.log`. Look there for invitation and password links.
+
+## Tests
+
+PHP tests need a database of their own, and permission to create one per parallel process:
+
+```sql
+CREATE DATABASE courier_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE courier_e2e CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON `courier\_%`.* TO 'courier'@'localhost';
+```
+```bash
+php artisan test --parallel
+```
+
+Browser tests start their own server on port 8100 and rebuild `courier_e2e` on every run:
+
+```bash
+npx playwright install chromium
+```
+```bash
+npm run e2e
+```
+
+Style and static analysis:
+
+```bash
+vendor/bin/pint --test
+```
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+## Problems
+
+| Sign | Cause |
+|---|---|
+| 404 on every page | The host is not `CENTRAL_DOMAIN`, `admin.` in front of it, or a company's address |
+| Signed out after each click | `SESSION_DOMAIN` is set. Leave it empty |
+| No email arrives | No worker is running, or it does not listen to the `notifications` queue |
+| `/health` says scheduler or queue failed | Run `php artisan schedule:work` and a worker; they report within a minute or two |

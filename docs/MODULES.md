@@ -1,0 +1,123 @@
+# Modules and workflows
+
+Each module lists its responsibility, the phase that delivers it, and what it depends on.
+
+| Module | Responsibility | Phase | Depends on |
+|---|---|---|---|
+| Core | Audit log, money, settings, UI support | 1 | – |
+| Tenancy | Tenant context, scoping, hosts, files, queues | 1 | Core |
+| Identity | Users, roles, permissions, sign-in, invitations | 1 | Tenancy |
+| Billing | Plans, limits, subscriptions; add-ons, credits, invoices | 1, 9 | Tenancy |
+| Platform | Super admin panel, tenant lifecycle, support access, announcements | 1, 9 | Billing, Identity |
+| Onboarding | Sign-up, provisioning, first-run setup | 1, 9 | Platform |
+| Branches | Offices, hubs, franchises, staff scope, coverage | 2, 8 | Identity |
+| Merchants | Business accounts, stores, warehouses, address book | 2, 3 | Branches |
+| Shipments | Booking, pieces, labels, imports, status workflow | 2 | Branches, Merchants |
+| Tracking | Events, timeline, public tracking | 2 | Shipments |
+| Reports | Queries, exports, queued generation | 2 → 8 | all |
+| Website | Tenant site, CMS, domains, customer accounts | 3 | Shipments, Pricing |
+| Riders | Riders, vehicles, shifts, assignments | 4 | Branches |
+| Dispatch | Pickups, delivery runs, attempts, routes | 4, 8 | Riders, Shipments |
+| Manifests | Bags, manifests, trips, reconciliation | 4 | Shipments, Branches |
+| Returns | RTO, reverse pickup, partial return | 4 | Dispatch |
+| Pricing | Zones, rate cards, quotes, breakdowns | 5 (basic rates in 2) | Shipments |
+| COD | Collection, handover, settlement, payout | 5 | Riders, Accounting |
+| Accounting | Ledger, invoices, payments, wallets | 5 | Merchants |
+| Rider app | Flutter client and its sync API | 6 | Riders, COD |
+| Notifications | Templates, channels, delivery log | 1 (platform email), 7 | all |
+| Integrations | Public API, webhooks, shops, carriers | 7, 8 | Shipments |
+| International | Customs, HS codes, incoterms, FX | 8 | Pricing |
+| Support | Tickets, complaints, claims | 8 | Shipments |
+
+## Workflows
+
+### Company sign-up to working tenant
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending: sign-up form
+  pending --> active: approve (or auto-approve)
+  pending --> rejected: reject with reason
+  active --> suspended: suspend with reason
+  suspended --> active: reactivate
+  active --> terminated: terminate
+  suspended --> terminated: terminate
+  rejected --> [*]
+  terminated --> [*]
+```
+
+1. Sign-up creates the tenant, its subdomain, its default roles and the owner account without a password.
+2. Approval starts the subscription (trial or paid) and emails the owner a single-use link to set a password. The link proves the email address.
+3. The owner completes setup: company profile, branding, regional settings, team.
+4. Termination blocks access and keeps data until the retention period ends. Purging is a separate, audited operation (Phase 9).
+
+### Subscription
+
+```mermaid
+stateDiagram-v2
+  [*] --> trialing
+  [*] --> active
+  trialing --> active: activate
+  trialing --> grace: trial ends
+  active --> grace: period ends unpaid
+  grace --> active: renew
+  grace --> expired: grace ends
+  expired --> active: renew
+  active --> cancelled: cancel at period end
+  trialing --> cancelled: cancel
+  cancelled --> active: renew
+```
+
+Grace keeps full access and shows a notice. Expired and cancelled subscriptions lock the staff panel to the subscription page. Data is never deleted by expiry.
+
+### Shipment status (Phase 2, configurable per tenant)
+
+| From | Allowed next |
+|---|---|
+| Booking created | Pickup requested, Received at origin, On hold, Cancelled |
+| Pickup requested | Pickup assigned, Received at origin, Cancelled |
+| Pickup assigned | Picked up, Pickup requested, Cancelled |
+| Picked up | Received at origin, Lost, Damaged |
+| Received at origin | Sorting, Out for delivery (same branch), On hold, Return initiated |
+| Sorting | Bagged, Dispatched from origin, On hold, Damaged, Lost |
+| Bagged | Dispatched from origin, Sorting |
+| Dispatched from origin | In transit, Received at destination hub, Received at destination branch, Lost |
+| In transit | Received at destination hub, Received at destination branch, Lost, Damaged |
+| Received at destination hub | Sorting, In transit, Received at destination branch, On hold, Damaged |
+| Received at destination branch | Out for delivery, On hold, Return initiated, Damaged, Lost |
+| Out for delivery | Delivered, Delivery attempted, Delivery failed, Lost, Damaged |
+| Delivery attempted | Out for delivery, On hold, Delivery failed, Received at destination branch |
+| Delivery failed | Out for delivery, On hold, Return initiated |
+| On hold | the status before the hold, Return initiated, Cancelled |
+| Return initiated | Returning to sender, On hold |
+| Returning to sender | Returned to sender, Lost, Damaged |
+| Damaged | Return initiated, Returned to sender, Delivered |
+| Delivered, Returned to sender, Cancelled, Lost | terminal; correction only by an authorised, audited reversal |
+
+The transition runs under a row lock: check rule → check permission and branch → check required proof → write event → update shipment → after commit, broadcast and notify.
+
+### Hub and linehaul (Phase 4)
+
+Scan into bag → seal bag → add bags and loose parcels to manifest → assign trip, vehicle, driver → dispatch → scan at destination → reconcile. Reconciliation gives every item one result: received, **missing**, **extra** or **damaged**. A manifest cannot close with unresolved items.
+
+### Cash on delivery (Phase 5)
+
+| Step | Custody after | Journal entry |
+|---|---|---|
+| Rider collects | Rider | Dr Rider cash · Cr COD payable to merchant |
+| Rider hands over | Branch, unverified | Dr Handover clearing · Cr Rider cash |
+| Branch verifies | Branch | Dr Branch cash (± shortage/excess) · Cr Handover clearing |
+| Branch remits | In transit | Dr Cash in transit · Cr Branch cash |
+| Head office receives | Head office or bank | Dr Bank · Cr Cash in transit |
+| Settlement approved | – | Dr COD payable · Cr Shipping charges receivable · Cr Merchant payable |
+| Payout | – | Dr Merchant payable · Cr Bank |
+
+One COD collection per shipment is enforced by a unique key, not only by code. A shipment can appear in one non-void settlement. The person who prepares a settlement cannot approve it.
+
+### Pricing (Phase 5)
+
+Chargeable weight = max(actual, volumetric), rounded up to the configured step → select the rate card (merchant contract → promotion → tenant default) valid on the date → match the most specific rule (city → zone → country) → base charge by slab → extra pieces → surcharges in order → minimum charge → discount → insurance → tax → rounding. The full breakdown and rate card version are stored with the shipment and never recalculated.
+
+### Offline sync (Phase 6)
+
+The app stores each action with a UUID, device time and proof files, and uploads them in order. The server records each UUID once. A repeated UUID returns the original result. A conflicting action (for example, delivering a shipment already returned) is rejected into a review list, never silently dropped.

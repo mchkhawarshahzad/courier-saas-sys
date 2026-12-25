@@ -1,0 +1,703 @@
+# Feature checklist
+
+Every feature in the brief, with the phase that delivers it. A box is ticked only when database, backend, screens, permissions and tests exist and the feature was checked end to end. Section numbers follow the brief.
+
+| Phase | Done | Total |
+|---|---|---|
+| 1 | 0 | 79 |
+| 2 | 0 | 64 |
+| 3 | 0 | 58 |
+| 4 | 0 | 89 |
+| 5 | 0 | 110 |
+| 6 | 0 | 27 |
+| 7 | 0 | 69 |
+| 8 | 0 | 62 |
+| 9 | 0 | 39 |
+| **All** | **0** | **597** |
+
+## 2. Multi-tenant architecture
+
+- [ ] Independent tenant accounts — P1
+- [ ] Company name, logo and branding — P1
+- [ ] Independent employees and permissions — P1
+- [ ] Custom subdomain — P1
+- [ ] Configurable currency and time zone (tenant default) — P1
+- [ ] Subscription and usage limits (framework, staff, storage) — P1
+- [ ] Isolation of queries, cache, files, sessions and jobs — P1
+- [ ] Documented path to dedicated databases — P1
+- [ ] Independent branches — P2
+- [ ] Independent merchants — P2
+- [ ] Independent shipment records — P2
+- [ ] Isolation of reports and exports — P2
+- [ ] Independent customers — P3
+- [ ] Custom domain support — P3
+- [ ] White-label customer website — P3
+- [ ] White-label tracking page — P3
+- [ ] Configurable languages, including right-to-left — P3
+- [ ] Independent financial records — P5
+- [ ] Independent pricing configuration — P5
+- [ ] Multiple currencies per tenant — P5
+- [ ] Independent notification templates — P7
+- [ ] Isolation of APIs — P7
+- [ ] Independent franchises — P8
+
+## 3. SaaS super admin
+
+- [ ] Tenant registration and approval — P1
+- [ ] Create, suspend, activate and terminate tenants — P1
+- [ ] Subscription plans — P1
+- [ ] Free trials — P1
+- [ ] Monthly and annual subscriptions — P1
+- [ ] Manual subscription management — P1
+- [ ] Plan-based feature restrictions (framework) — P1
+- [ ] Staff limits — P1
+- [ ] Storage limits — P1
+- [ ] Per-tenant limit overrides — P1
+- [ ] Subscription expiration and grace periods — P1
+- [ ] Monthly recurring revenue — P1
+- [ ] Annual recurring revenue — P1
+- [ ] Active and inactive tenants — P1
+- [ ] Tenant usage (staff, storage, activity) — P1
+- [ ] System announcements — P1
+- [ ] Audit logs — P1
+- [ ] Controlled and audited support access — P1
+- [ ] Platform settings — P1
+- [ ] Shipment limits — P2
+- [ ] Branch limits — P2
+- [ ] API usage limits — P7
+- [ ] Global notification settings — P7
+- [ ] Automated recurring billing — P9
+- [ ] Invoice and payment history — P9
+- [ ] Coupons and discounts — P9
+- [ ] Platform revenue dashboard (cash received) — P9
+- [ ] Full tenant usage analytics — P9
+- [ ] Platform support tickets — P9
+
+## 3b. Add-ons, credits and platform profit
+
+- [ ] Premium carrier connectors: activation and expiry switch — P7
+- [ ] Unlimited add-ons — P9
+- [ ] Add-on pricing in several currencies — P9
+- [ ] One-time, monthly, annual and usage prices — P9
+- [ ] Add-on discounts and coupons — P9
+- [ ] Bundle add-ons with plans — P9
+- [ ] Complimentary add-ons — P9
+- [ ] Provider costs and profit margins — P9
+- [ ] Activation and expiration — P9
+- [ ] Automatic invoices — P9
+- [ ] Payment history — P9
+- [ ] Revenue per tenant — P9
+- [ ] Revenue per add-on — P9
+- [ ] Recurring and one-time revenue — P9
+- [ ] Platform profit and loss — P9
+- [ ] Paid carrier connectors with individual pricing — P9
+- [ ] Monthly or per-transaction connector billing — P9
+- [ ] Additional shipment credits — P9
+- [ ] Automatic credit usage tracking — P9
+- [ ] Per-shipment charges — P9
+- [ ] Prepaid and postpaid packages — P9
+- [ ] Automatic overage billing — P9
+
+## 4. Company dashboard
+
+- [ ] Recent activities — P1
+- [ ] Setup checklist and plan usage — P1
+- [ ] Booked, in-transit, out-for-delivery, delivered, failed, returned, pending and delayed counts — P2
+- [ ] Branch-wise performance — P2
+- [ ] Daily, weekly and monthly charts — P2
+- [ ] Operational alerts — P2
+- [ ] Picked-up shipments — P4
+- [ ] Rider performance — P4
+- [ ] Live delivery map — P4
+- [ ] COD collected — P5
+- [ ] COD pending settlement — P5
+- [ ] Merchant outstanding balances — P5
+- [ ] Revenue and expenses — P5
+
+## 5. Public website and CMS
+
+- [ ] Logo — P1
+- [ ] Brand colours — P1
+- [ ] Track shipment page with multiple numbers — P2
+- [ ] Home — P3
+- [ ] About us — P3
+- [ ] Services — P3
+- [ ] Book a shipment — P3
+- [ ] Rate calculator — P3
+- [ ] Domestic shipping — P3
+- [ ] International shipping — P3
+- [ ] Cash on delivery — P3
+- [ ] E-commerce shipping — P3
+- [ ] Branch locator — P3
+- [ ] Contact us — P3
+- [ ] FAQ — P3
+- [ ] Customer support — P3
+- [ ] Terms — P3
+- [ ] Privacy — P3
+- [ ] Prohibited items — P3
+- [ ] Merchant registration — P3
+- [ ] Customer login — P3
+- [ ] Merchant login — P3
+- [ ] Homepage sections (tracking, quote, services, coverage, statistics, testimonials, banners) — P3
+- [ ] Homepage builder — P3
+- [ ] Banner management — P3
+- [ ] Favicon — P3
+- [ ] Menu management — P3
+- [ ] Custom pages — P3
+- [ ] Footer configuration — P3
+- [ ] SEO titles and descriptions — P3
+- [ ] Social links — P3
+- [ ] Contact information — P3
+- [ ] Custom domain configuration — P3
+
+## 6. Shipment booking
+
+- [ ] Booking from admin panel — P2
+- [ ] Booking at branch counter — P2
+- [ ] CSV and Excel import — P2
+- [ ] Unique, configurable tracking numbers with collision prevention — P2
+- [ ] Airway bill number — P2
+- [ ] Barcode and QR code — P2
+- [ ] Sender and receiver details — P2
+- [ ] Full address fields — P2
+- [ ] Service type — P2
+- [ ] Parcel category — P2
+- [ ] Pieces, dimensions, actual, volumetric and chargeable weight — P2
+- [ ] Declared value — P2
+- [ ] COD amount — P2
+- [ ] Charges, insurance, fuel, tax, discount and total — P2
+- [ ] Payment method — P2
+- [ ] Special instructions — P2
+- [ ] Merchant order reference — P2
+- [ ] Pickup schedule — P2
+- [ ] Expected delivery date — P2
+- [ ] Assigned branch — P2
+- [ ] Attachments — P2
+- [ ] Single- and multi-piece shipments — P2
+- [ ] Booking from merchant portal — P3
+- [ ] Booking from public website — P3
+- [ ] Assigned rider — P4
+- [ ] Booking through REST API — P7
+- [ ] Booking from shop integrations — P7
+
+## 7. Lifecycle and tracking
+
+- [ ] Configurable status workflow with 22 default statuses — P2
+- [ ] Events with actor, branch, remarks, attachments and visibility — P2
+- [ ] Visual tracking timeline — P2
+- [ ] Invalid transition prevention — P2
+- [ ] Unauthorised change prevention — P2
+- [ ] GPS on events — P4
+- [ ] Notification status on events — P7
+
+## 8. Branches and franchises
+
+- [ ] Head office, regional office, hub, sorting centre, branch, franchise office, pickup and delivery centre types — P2
+- [ ] Branch code, address, GPS, manager, staff, coverage, hours — P2
+- [ ] Branch shipment inventory — P2
+- [ ] Incoming and outgoing shipments — P2
+- [ ] Branch reports — P2
+- [ ] Assigned riders — P4
+- [ ] Branch cash accounts — P5
+- [ ] Franchise registration — P8
+- [ ] Agreement records — P8
+- [ ] Commission rules — P8
+- [ ] Revenue sharing — P8
+- [ ] Booking commissions — P8
+- [ ] Delivery commissions — P8
+- [ ] Franchise balances — P8
+- [ ] Franchise cash collection — P8
+- [ ] Settlement statements — P8
+- [ ] Franchise dashboard — P8
+
+## 9. Hub, bagging and manifests
+
+- [ ] Barcode scan at every movement — P4
+- [ ] Bag creation and numbering — P4
+- [ ] Bag sealing, opening and closing — P4
+- [ ] Multiple shipments per bag — P4
+- [ ] Manifest creation — P4
+- [ ] Incoming manifest — P4
+- [ ] Outgoing manifest — P4
+- [ ] Inter-branch transfers — P4
+- [ ] Hub-to-hub transfers — P4
+- [ ] Vehicle dispatch — P4
+- [ ] Linehaul trips — P4
+- [ ] Driver assignment — P4
+- [ ] Vehicle assignment — P4
+- [ ] Dispatch confirmation — P4
+- [ ] Receiving confirmation — P4
+- [ ] Missing shipment detection — P4
+- [ ] Extra shipment detection — P4
+- [ ] Damage reporting — P4
+- [ ] Manifest reconciliation — P4
+- [ ] Printable manifests — P4
+- [ ] Chain-of-custody history — P4
+
+## 10. Pricing engine
+
+- [ ] Basic flat and weight-slab rates by service — P2
+- [ ] Country-based — P5
+- [ ] City-based — P5
+- [ ] Zone-based — P5
+- [ ] Distance-based — P5
+- [ ] Weight-based and slabs — P5
+- [ ] Volumetric weight — P5
+- [ ] Domestic pricing — P5
+- [ ] International pricing — P5
+- [ ] Express, standard, same-day, next-day and economy services — P5
+- [ ] COD charges — P5
+- [ ] Return charges — P5
+- [ ] Fuel surcharges — P5
+- [ ] Remote area surcharges — P5
+- [ ] Insurance — P5
+- [ ] Taxes — P5
+- [ ] Minimum charges — P5
+- [ ] Additional piece charges — P5
+- [ ] Merchant-specific pricing — P5
+- [ ] Contract pricing — P5
+- [ ] Promotional discounts — P5
+- [ ] Effective and expiry dates — P5
+- [ ] Currency conversion — P5
+- [ ] Rate card version history — P5
+- [ ] Quotation calculator — P5
+- [ ] Test before publishing — P5
+- [ ] Permanent breakdown per shipment — P5
+
+## 11. Merchant portal
+
+- [ ] Merchant records and approval by staff — P2
+- [ ] Merchant registration — P3
+- [ ] Business verification — P3
+- [ ] Account approval — P3
+- [ ] Company profile — P3
+- [ ] Merchant employees — P3
+- [ ] Merchant permissions — P3
+- [ ] Shipment booking — P3
+- [ ] Bulk booking — P3
+- [ ] CSV and Excel import — P3
+- [ ] Address book — P3
+- [ ] Saved pickup addresses — P3
+- [ ] Saved recipients — P3
+- [ ] Label printing — P3
+- [ ] Tracking — P3
+- [ ] Pickup requests — P3
+- [ ] Cancellation requests — P3
+- [ ] Return requests — P3
+- [ ] Multiple stores and warehouses — P3
+- [ ] Reports and exports — P3
+- [ ] COD dashboard — P5
+- [ ] COD settlement history — P5
+- [ ] Invoice downloads — P5
+- [ ] Account statements — P5
+- [ ] Outstanding balance — P5
+- [ ] Rate card — P5
+- [ ] API credentials — P7
+- [ ] Webhook configuration — P7
+- [ ] Notifications — P7
+- [ ] Support tickets — P8
+
+## 12. Rider management
+
+- [ ] Rider registration — P4
+- [ ] Employee identification — P4
+- [ ] Branch assignment — P4
+- [ ] Vehicle assignment — P4
+- [ ] Working shifts — P4
+- [ ] Availability — P4
+- [ ] Pickup assignments — P4
+- [ ] Delivery assignments — P4
+- [ ] Route planning (ordered stops) — P4
+- [ ] Daily schedule — P4
+- [ ] Shipment scanning — P4
+- [ ] Delivery confirmation — P4
+- [ ] Failed delivery reporting — P4
+- [ ] Rider performance — P4
+- [ ] Attendance — P4
+- [ ] Delivery history — P4
+- [ ] COD collection — P5
+- [ ] Cash handover — P5
+- [ ] Delivery commission — P5
+- [ ] Live location in working periods — P6
+
+## 13. Flutter rider app
+
+- [ ] Secure login — P6
+- [ ] Dashboard — P6
+- [ ] Assigned pickups — P6
+- [ ] Assigned deliveries — P6
+- [ ] Barcode scanner — P6
+- [ ] QR scanner — P6
+- [ ] Navigation — P6
+- [ ] Delivery route — P6
+- [ ] Recipient contact — P6
+- [ ] Delivery instructions — P6
+- [ ] OTP verification — P6
+- [ ] Electronic signature — P6
+- [ ] Delivery photo — P6
+- [ ] GPS capture — P6
+- [ ] COD collection — P6
+- [ ] Payment confirmation — P6
+- [ ] Failed delivery reason — P6
+- [ ] Return collection — P6
+- [ ] Daily cash summary — P6
+- [ ] Offline operation — P6
+- [ ] Automatic sync — P6
+- [ ] Push notifications — P6
+- [ ] Delivery history — P6
+- [ ] Duplicate delivery and COD prevention in sync — P6
+
+## 14. Proof of delivery
+
+- [ ] Recipient name — P4
+- [ ] Signature — P4
+- [ ] Delivery OTP — P4
+- [ ] Photograph — P4
+- [ ] GPS — P4
+- [ ] Timestamp — P4
+- [ ] Rider identification — P4
+- [ ] Notes — P4
+- [ ] Downloadable PDF — P4
+- [ ] Mandatory proof settings per tenant — P4
+- [ ] Collected COD amount — P5
+
+## 15. Cash on delivery
+
+- [ ] Eleven-step COD lifecycle — P5
+- [ ] COD receivable — P5
+- [ ] COD collected — P5
+- [ ] Rider balance — P5
+- [ ] Branch balance — P5
+- [ ] Head office balance — P5
+- [ ] Cash in transit — P5
+- [ ] Merchant payable — P5
+- [ ] Settlement batches — P5
+- [ ] Partial settlements — P5
+- [ ] Approval workflow — P5
+- [ ] Bank transfer reference — P5
+- [ ] Bank payment export — P5
+- [ ] Payout statements — P5
+- [ ] COD deductions — P5
+- [ ] Return charges — P5
+- [ ] Adjustments — P5
+- [ ] Discrepancies — P5
+- [ ] Shortage and excess — P5
+- [ ] Reconciliation reports — P5
+- [ ] Multi-currency settlements — P5
+- [ ] Immutable transaction history — P5
+
+## 16. Finance and accounting
+
+- [ ] Decimal money type (no floats) — P1
+- [ ] Chart of accounts — P5
+- [ ] Accounts receivable — P5
+- [ ] Accounts payable — P5
+- [ ] Cash book — P5
+- [ ] Bank accounts — P5
+- [ ] Income — P5
+- [ ] Expenses — P5
+- [ ] Journal entries — P5
+- [ ] Merchant invoices — P5
+- [ ] Credit notes — P5
+- [ ] Debit notes — P5
+- [ ] Receipts — P5
+- [ ] Payment allocation — P5
+- [ ] Tax configuration — P5
+- [ ] Credit limits — P5
+- [ ] Prepaid wallets — P5
+- [ ] Postpaid accounts — P5
+- [ ] Automatic invoicing — P5
+- [ ] Weekly and monthly billing — P5
+- [ ] COD invoice compensation — P5
+- [ ] Profit and loss — P5
+- [ ] Revenue by branch — P5
+- [ ] Revenue by service — P5
+- [ ] Outstanding balances — P5
+- [ ] Audit reports — P5
+- [ ] Double-entry posting — P5
+- [ ] Correction by reversal only — P5
+
+## 17. Returns
+
+- [ ] Return to origin — P4
+- [ ] Customer refusal — P4
+- [ ] Incorrect address — P4
+- [ ] Customer unavailable — P4
+- [ ] Rescheduling — P4
+- [ ] Damaged parcel — P4
+- [ ] Exchange shipment — P4
+- [ ] Reverse pickup — P4
+- [ ] Partial delivery — P4
+- [ ] Partial return — P4
+- [ ] Return authorisation — P4
+- [ ] Return manifests — P4
+- [ ] Merchant return confirmation — P4
+- [ ] Return tracking — P4
+- [ ] Return inventory — P4
+- [ ] Return performance report — P4
+- [ ] Return charges — P5
+
+## 18. Dispatch
+
+- [ ] Unassigned shipment list — P4
+- [ ] Available riders — P4
+- [ ] Manual assignment — P4
+- [ ] Delivery zones — P4
+- [ ] Multi-stop routes — P4
+- [ ] Vehicle capacity — P4
+- [ ] Rider workload — P4
+- [ ] Priority shipments — P4
+- [ ] Delivery time windows — P4
+- [ ] Reassignment — P4
+- [ ] Route history — P4
+- [ ] Map of shipment locations — P4
+- [ ] Rule-based automatic assignment — P4
+- [ ] Route optimisation — P8
+- [ ] Estimated delivery time — P8
+- [ ] Route progress — P8
+- [ ] Delayed delivery alerts — P8
+
+## 19. Notifications
+
+- [ ] Transactional platform email (sign-up, approval, invitation, reset, suspension, expiry) — P1
+- [ ] Email with tenant provider — P7
+- [ ] SMS — P7
+- [ ] WhatsApp Business — P7
+- [ ] Push — P7
+- [ ] In-app — P7
+- [ ] Webhooks — P7
+- [ ] Twelve shipment and finance events — P7
+- [ ] Tenant templates — P7
+- [ ] Template languages — P7
+- [ ] Provider configuration — P7
+- [ ] Delivery logs — P7
+- [ ] Retries — P7
+- [ ] Preferences — P7
+
+## 20. International
+
+- [ ] Countries and international destinations on bookings — P2
+- [ ] International zones — P8
+- [ ] Customs declaration — P8
+- [ ] Commercial invoice — P8
+- [ ] HS codes — P8
+- [ ] Country of origin — P8
+- [ ] Declared commodity value — P8
+- [ ] Customs documents — P8
+- [ ] Duties and taxes — P8
+- [ ] Incoterms — P8
+- [ ] Restricted commodity rules — P8
+- [ ] Carrier handover — P8
+- [ ] International tracking events — P8
+- [ ] Multi-currency billing — P8
+- [ ] Exchange rate history — P8
+
+## 21. Carriers and partners
+
+- [ ] Carrier adapter framework — P7
+- [ ] Carrier account configuration — P7
+- [ ] DHL — P8
+- [ ] FedEx — P8
+- [ ] UPS — P8
+- [ ] Aramex — P8
+- [ ] Local couriers — P8
+- [ ] Third-party logistics — P8
+- [ ] Regional partners — P8
+- [ ] Rate comparison — P8
+- [ ] Carrier booking — P8
+- [ ] Label generation — P8
+- [ ] Tracking sync — P8
+- [ ] Cancellation — P8
+- [ ] Pickup scheduling — P8
+- [ ] Carrier invoice reconciliation — P8
+- [ ] Partner commission — P8
+- [ ] Partner settlement — P8
+
+## 22. E-commerce
+
+- [ ] WooCommerce — P7
+- [ ] Shopify — P7
+- [ ] Magento / Adobe Commerce — P7
+- [ ] OpenCart — P7
+- [ ] Custom PHP sites — P7
+- [ ] Generic REST — P7
+- [ ] Automatic order import — P7
+- [ ] Manual order import — P7
+- [ ] Shipment creation — P7
+- [ ] Tracking number sync — P7
+- [ ] Order status sync — P7
+- [ ] COD sync — P7
+- [ ] Return sync — P7
+- [ ] Webhook processing — P7
+- [ ] Duplicate order prevention — P7
+- [ ] Integration logs — P7
+- [ ] Failed sync retry — P7
+
+## 23. Developer API
+
+- [ ] Authentication — P7
+- [ ] Create shipment — P7
+- [ ] Bulk create — P7
+- [ ] Track — P7
+- [ ] Cancel — P7
+- [ ] Pickup requests — P7
+- [ ] Rate quotation — P7
+- [ ] Labels — P7
+- [ ] Proof of delivery — P7
+- [ ] COD statements — P7
+- [ ] Settlements — P7
+- [ ] Invoices — P7
+- [ ] Branch locations — P7
+- [ ] Webhook subscriptions — P7
+- [ ] API keys — P7
+- [ ] Scoped permissions — P7
+- [ ] Rate limiting — P7
+- [ ] Idempotency — P7
+- [ ] Request logs — P7
+- [ ] Versioning — P7
+- [ ] OpenAPI documentation — P7
+- [ ] PHP, JavaScript and Python examples — P7
+- [ ] Webhook signatures — P7
+- [ ] Retry policies — P7
+
+## 24. Roles
+
+- [ ] Platform super admin — P1
+- [ ] 19 default tenant roles — P1
+- [ ] Granular role-based access control — P1
+- [ ] Custom roles and permissions — P1
+- [ ] Branch and region data scope — P2
+
+## 25. Reports
+
+- [ ] Booking — P2
+- [ ] Delivery — P2
+- [ ] Undelivered — P2
+- [ ] Ageing — P2
+- [ ] Delayed — P2
+- [ ] Lost and damaged — P2
+- [ ] Branch performance — P2
+- [ ] CSV export — P2
+- [ ] Excel export — P2
+- [ ] PDF export — P2
+- [ ] Merchant performance — P3
+- [ ] Returns — P4
+- [ ] Hub performance — P4
+- [ ] Rider performance — P4
+- [ ] Route performance — P4
+- [ ] Delivery success rate — P4
+- [ ] First-attempt rate — P4
+- [ ] COD collection — P5
+- [ ] COD outstanding — P5
+- [ ] COD settlement — P5
+- [ ] Rider cash reconciliation — P5
+- [ ] Branch cash reconciliation — P5
+- [ ] Revenue — P5
+- [ ] Expenses — P5
+- [ ] Profitability — P5
+- [ ] Invoices — P5
+- [ ] Tax — P5
+- [ ] Customer outstanding — P5
+- [ ] Franchise performance — P8
+- [ ] SLA compliance — P8
+
+## 26. Support and claims
+
+- [ ] Customer tickets — P8
+- [ ] Shipment complaints — P8
+- [ ] Missing parcel claims — P8
+- [ ] Damage claims — P8
+- [ ] Compensation requests — P8
+- [ ] Internal notes — P8
+- [ ] Communication history — P8
+- [ ] Attachments — P8
+- [ ] Assignment — P8
+- [ ] Priorities — P8
+- [ ] SLA tracking — P8
+- [ ] Escalation rules — P8
+- [ ] Resolution history — P8
+
+## 27. Interface
+
+- [ ] Professional dashboard — P1
+- [ ] Responsive sidebar — P1
+- [ ] Collapsible navigation — P1
+- [ ] Light and dark mode — P1
+- [ ] Modern typography — P1
+- [ ] Consistent spacing — P1
+- [ ] Responsive tables — P1
+- [ ] Filters — P1
+- [ ] Global search — P1
+- [ ] Quick actions — P1
+- [ ] Keyboard shortcuts — P1
+- [ ] Status badges — P1
+- [ ] Interactive charts — P1
+- [ ] Loading indicators — P1
+- [ ] Empty states — P1
+- [ ] Form validation — P1
+- [ ] Confirmation dialogs — P1
+- [ ] Toast notifications — P1
+- [ ] Accessible components — P1
+- [ ] Mobile-friendly layouts — P1
+- [ ] Printable documents — P2
+- [ ] Saved advanced filters — P2
+
+## 28. Plans
+
+- [ ] Free trial, Starter, Professional, Business and Enterprise (editable demo plans) — P1
+- [ ] Configurable values for all 13 limits — P1
+- [ ] Enforced: staff, storage, white-label branding — P1
+- [ ] Enforced: monthly shipments, branches, merchants — P2
+- [ ] Enforced: custom domains — P3
+- [ ] Enforced: riders — P4
+- [ ] Enforced: mobile applications — P6
+- [ ] Enforced: API requests, e-commerce integrations — P7
+- [ ] Enforced: advanced reports, international shipping — P8
+
+## 30. Reliability
+
+- [ ] Transactions with row locks for state changes — P1
+- [ ] Job retries — P1
+- [ ] Failed job handling — P1
+- [ ] Scheduled tasks — P1
+- [ ] Application logging — P1
+- [ ] Audit trail — P1
+- [ ] Health checks — P1
+- [ ] Pagination — P1
+- [ ] Large CSV imports — P2
+- [ ] Queued report generation — P2
+- [ ] Dashboard caching — P2
+- [ ] Duplicate financial request prevention — P5
+- [ ] Database backups — P9
+- [ ] File backups — P9
+- [ ] Restore documentation with tested restore — P9
+- [ ] Error monitoring — P9
+- [ ] Performance monitoring — P9
+- [ ] Configurable data retention — P9
+- [ ] Privacy controls (export, erasure) — P9
+- [ ] Two-factor sign-in — P9
+- [ ] Load testing — P9
+
+## 31–32. Delivery
+
+- [ ] Architecture document — P1
+- [ ] Database design — P1
+- [ ] Module and workflow documentation — P1
+- [ ] Roadmap — P1
+- [ ] Acceptance criteria — P1
+- [ ] Progress document — P1
+- [ ] Tenant isolation tests — P1
+- [ ] Responsive tests — P1
+- [ ] Installation guide — P1
+- [ ] Deployment guide — P1
+- [ ] Demo data — P1
+- [ ] Status transition tests — P2
+- [ ] Pricing tests — P5
+- [ ] COD reconciliation tests — P5
+- [ ] Duplicate payment tests — P5
+- [ ] Ledger balance tests — P5
+- [ ] Mobile sync tests — P6
+- [ ] API response tests — P7
+- [ ] Tenant onboarding wizard extensions (data import, sample shipment) — P9
+- [ ] Deployment automation — P9
+- [ ] Production readiness review — P9

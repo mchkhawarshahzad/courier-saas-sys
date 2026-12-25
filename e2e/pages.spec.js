@@ -1,0 +1,57 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { admin, central, company, states } from './support.js';
+
+const owner = company('karakoram');
+const pages = {
+    guest: [central + '/', central + '/signup', admin + '/login', admin + '/forgot-password', owner + '/app/login', owner + '/app/set-password/gone', company('volta') + '/app/login'],
+    admin: ['/', '/companies', 'a company', 'a pending company', '/companies/new', '/plans', '/plans/create', 'a plan', '/announcements', '/announcements/create', '/admins', '/support-access', '/audit', '/settings', '/profile'],
+    owner: ['/app', '/app/staff', '/app/staff/new', 'a colleague', '/app/roles', '/app/roles/new', 'a role', '/app/settings', '/app/settings/regional', '/app/settings/branding', '/app/subscription', '/app/audit', '/app/support-access', '/app/setup/profile', '/app/setup/branding', '/app/setup/team', '/app/profile'],
+};
+/** Pages whose address contains an id: open the list and follow a link. */
+const viaList = {
+    'a company': ['/companies?q=karakoram', 'td a.main'],
+    'a pending company': ['/companies?status=pending', 'td a.main'],
+    'a plan': ['/plans', 'main a[href$="/edit"]'],
+    'a colleague': ['/app/staff?q=sara', 'main a[href*="/app/staff/0"]'],
+    'a role': ['/app/roles', 'main a[href*="/app/roles/0"]'],
+};
+
+for (const [who, list] of Object.entries(pages)) {
+    test.describe(who, () => {
+        if (who !== 'guest') test.use({ storageState: states[who] });
+        const base = { guest: '', admin, owner }[who];
+
+        for (const path of list) {
+            test(path.replace(/^http:\/\//, ''), async ({ page, viewport }, info) => {
+                const errors = [];
+                page.on('pageerror', (e) => errors.push(String(e)));
+                // A 4xx page is reported in the console too; those statuses are asserted below.
+                page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('status of 4')) errors.push(m.text()); });
+
+                let url = base + path;
+                if (viaList[path]) {
+                    const [from, link] = viaList[path];
+                    await page.goto(base + from);
+                    url = await page.locator(link).first().getAttribute('href');
+                }
+                const response = await page.goto(url);
+                expect(response.status()).toBe(url.includes('volta.') ? 403 : 200);
+                await page.evaluate(() => document.fonts.ready);
+
+                const layout = await page.evaluate(() => {
+                    const content = document.querySelector('.content');
+                    return { overflow: document.documentElement.scrollWidth - innerWidth, share: content ? content.getBoundingClientRect().width / innerWidth : 1 };
+                });
+                expect(layout.overflow, 'horizontal overflow').toBeLessThanOrEqual(0);
+                expect(layout.share, 'width of the main column').toBeGreaterThan(viewport.width < 992 ? 0.9 : 0.6);
+
+                // Rules depend on markup and theme, not on every width: once per theme, and once on a phone.
+                if (['laptop', 'tablet-dark'].includes(info.project.name)) return expect(errors).toEqual([]);
+                const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+                expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join(' | ')}`)).toEqual([]);
+                expect(errors).toEqual([]);
+            });
+        }
+    });
+}

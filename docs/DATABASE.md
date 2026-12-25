@@ -1,0 +1,193 @@
+# Database design
+
+MySQL 8, InnoDB, `utf8mb4_0900_ai_ci`. Tables marked **P1** exist now as migrations. The others are the agreed design and are migrated by the phase that uses them.
+
+## Conventions
+
+- `id` bigint primary key. `ulid` char(26) unique on anything that appears in a URL or API.
+- Tenant tables have `tenant_id` and `UNIQUE (tenant_id, id)`, so children reference `(tenant_id, parent_id)`. Below, **T** marks a tenant table.
+- Tenant indexes start with `tenant_id`. Business codes are unique per tenant.
+- Money `DECIMAL(19,4)` with `currency CHAR(3)`. Rates `DECIMAL(20,10)`. Weight `DECIMAL(10,3)` kg. Size `DECIMAL(10,2)` cm.
+- Times are UTC. Display uses the tenant's time zone.
+- Append-only tables have `created_at` and no `updated_at`.
+- Foreign keys use `RESTRICT` for business and financial data, `CASCADE` only for pure join rows.
+
+## Core relationships
+
+```mermaid
+erDiagram
+  tenants ||--o{ tenant_domains : "is reached by"
+  tenants ||--o{ subscriptions : has
+  plans ||--o{ subscriptions : "sold as"
+  plans ||--o{ plan_prices : "priced by"
+  plans ||--o{ plan_features : limits
+  tenants ||--o{ users : employs
+  users }o--o{ roles : holds
+  roles }o--o{ permissions : grants
+  tenants ||--o{ branches : operates
+  branches ||--o{ shipments : "origin / destination"
+  merchants ||--o{ shipments : books
+  shipments ||--|{ shipment_pieces : contains
+  shipments ||--|{ shipment_events : "history of"
+  shipments ||--o{ delivery_attempts : "attempted in"
+  delivery_attempts ||--o| proofs_of_delivery : "proven by"
+  bags ||--o{ bag_items : holds
+  manifests ||--o{ manifest_items : lists
+  trips ||--o{ manifests : carries
+  shipments ||--o| cod_collections : "cash for"
+  cod_collections ||--o| settlement_items : "settled in"
+  settlements ||--|{ settlement_items : groups
+  settlements ||--o{ payouts : "paid by"
+  journal_entries ||--|{ journal_lines : "balanced by"
+  ledger_accounts ||--o{ journal_lines : "posted to"
+```
+
+## Platform and billing
+
+| Table | Phase | Main columns | Keys and rules |
+|---|---|---|---|
+| tenants | **P1** | ulid, name, slug, status, email, phone, address, city, country, currency, timezone, locale, brand_color, accent_color, logo_file_id, onboarding, approved_at, suspended_at, terminated_at | unique slug |
+| tenant_domains | **P1** | tenant_id, host, type (subdomain, custom), is_primary, verified_at | unique host |
+| platform_admins | **P1** | name, email, password, is_active, last_login_at | unique email |
+| platform_settings | **P1** | key, value (JSON) | unique key |
+| plans | **P1** | ulid, name, slug, description, trial_days, grace_days, is_public, is_active, sort_order | unique slug |
+| plan_prices | **P1** | plan_id, currency, billing_interval, amount | unique (plan, currency, interval) |
+| plan_features | **P1** | plan_id, feature_key, value (null = unlimited) | unique (plan, feature) |
+| subscriptions **T** | **P1** | plan_id, status, billing_interval, currency, amount, trial_ends_at, current_period_start/end, grace_ends_at, cancel_at_period_end, ended_at | one row per tenant; history in subscription_events |
+| subscription_events **T** | **P1** | subscription_id, event, from/to status, plan, amount, reference, note, actor | append-only |
+| tenant_feature_overrides **T** | **P1** | feature_key, value, reason, expires_at | unique (tenant, feature) |
+| announcements, announcement_dismissals | **P1** | title, body, level, starts_at, ends_at, published_at | dismissal unique (announcement, user) |
+| support_access_grants **T** | **P1** | platform_admin_id, reason, access_level, status, requested_minutes, decided_by, expires_at, entry_token_hash | entry token single use, one minute |
+| stored_files **T** | **P1** | ulid, kind, path, mime_type, size | storage usage is the sum of size |
+| audit_logs | **P1** | tenant_id (null = platform), actor type/id/name, action, subject, old/new values, ip, support_grant_id | append-only; index (tenant, created_at) |
+| addons, addon_prices | P9 | code, name, feature_key, provider; price_type (one_time, monthly, annual, usage), currency, amount, unit | unique (addon, currency, type); unlimited add-ons |
+| addon_costs | P9 | addon_id, provider, cost_type, currency, amount, effective_from | drives margin reports |
+| plan_addons | P9 | plan_id, addon_id, included_quantity | bundles |
+| tenant_addons **T** | P9 | addon_id, source (purchased, bundled, complimentary), status, price snapshot, starts_at, expires_at, auto_renew | |
+| coupons, coupon_redemptions | P9 | code, type, value, currency, scope, limits, validity | redemption unique (coupon, invoice) |
+| usage_records **T** | P9 | metric, quantity, occurred_at, source type/id | unique (tenant, metric, source): counted once |
+| shipment_credit_packages | P9 | name, credits, validity_days, prices, overage price | prepaid and postpaid |
+| shipment_credit_entries **T** | P9 | package_id, type (purchase, use, refund, expire, overage), quantity, balance_after, shipment_id | append-only; unique (shipment, type) |
+| platform_invoices, platform_invoice_lines | P9 | tenant_id, number, status, currency, totals; line kind (plan, add-on, usage, overage, discount, tax) | unique number |
+| platform_payments, platform_refunds | P9 | invoice_id, gateway, gateway_reference, amount, status | unique (gateway, reference) |
+| platform_costs | P9 | category, addon_id, tenant_id, amount, incurred_on | profit and loss |
+| platform_tickets, platform_ticket_messages | P9 | tenant_id, subject, priority, status, assignee | |
+
+## Identity
+
+| Table | Phase | Main columns | Keys and rules |
+|---|---|---|---|
+| users **T** | **P1** | ulid, type (staff, support, merchant, customer), name, email, phone, job_title, password, is_active, platform_admin_id, last_login_at | unique (tenant, type, email) |
+| account_tokens | **P1** | tenant_id (null = platform admin), account type/id, purpose (invite, password_reset), token_hash, expires_at, used_at | unique hash; single use; tenant checked on every lookup |
+| permissions | **P1** | key, module, label, description | synced from code |
+| roles **T** | **P1** | ulid, key, name, description, audience, is_system | unique (tenant, name), (tenant, key) |
+| role_permissions **T** | **P1** | role_id, permission_id | composite keys |
+| role_user **T** | **P1** | role_id, user_id | composite keys to both sides |
+| api_keys **T** | P7 | merchant_id, name, prefix, key_hash, scopes, last_used_at, expires_at, revoked_at | unique prefix |
+| api_request_logs **T** | P7 | api_key_id, method, path, status, duration, request_id | partitioned by month |
+| idempotency_keys **T** | P7 | key, request_hash, response, expires_at | unique (tenant, api key, key) |
+| device_tokens **T** | P6 | user_id, platform, token, last_seen_at | push delivery |
+
+## Network, customers and vehicles
+
+| Table | Phase | Main columns | Keys and rules |
+|---|---|---|---|
+| countries, states, cities | P2 | ISO codes, names, postal format, coordinates | platform reference data |
+| branches **T** | P2 | code, name, type, parent_id, manager_id, address, lat/lng, operating_hours, is_active | unique (tenant, code) |
+| branch_user **T** | P2 | branch_id, user_id, scope (branch, region) | staff data scope |
+| branch_coverage **T** | P2 | branch_id, city_id, postal range, pickup, delivery | |
+| franchises **T** | P8 | branch_id, owner_user_id, agreement no., start/end, documents, status | |
+| commission_rules, commission_entries **T** | P8 | party type/id, event (booking, delivery), type, rate; amount, shipment_id, statement_id | entry unique (rule, shipment, event) |
+| merchants **T** | P2 | code, business name, tax no., status, billing_type, credit_limit, settlement cycle, bank details (encrypted) | unique (tenant, code) |
+| merchant_users, merchant_stores **T** | P2–3 | merchant_id, user_id; store name, address, contact | |
+| merchant_documents **T** | P3 | type, file, status, reviewed_by | verification |
+| customers **T** | P3 | user_id, name, phone, email | |
+| addresses **T** | P2 | owner type/id, label, contact, line1/2, city, state, country, postal, lat/lng | address book |
+| vehicles **T** | P4 | registration, type, capacity kg and pieces, branch_id, status | unique (tenant, registration) |
+| riders **T** | P4 | user_id, employee_code, branch_id, vehicle_id, licence, availability | unique (tenant, user) |
+| rider_shifts **T** | P4 | rider_id, starts_at, ends_at, attendance | location allowed only in shift |
+| rider_locations **T** | P6 | rider_id, shift_id, lat/lng, accuracy, recorded_at | partitioned; short retention |
+
+## Shipments and operations
+
+| Table | Phase | Main columns | Keys and rules |
+|---|---|---|---|
+| service_types **T** | P2 | code, name, scope, transit hours, volumetric divisor | unique (tenant, code) |
+| parcel_categories **T** | P2 | name, is_restricted | |
+| tracking_sequences **T** | P2 | scope, prefix, next_value, pattern, check digit | row lock; collision-free |
+| shipments **T** | P2 | ulid, tracking_no, awb_no, source, merchant, store, sender/receiver snapshot, origin/destination branch, current branch, service, status, payment method, pieces, weights, declared value, cod_amount, charges, currency, order_ref, scheduled pickup, expected delivery, rider | unique (tenant, tracking_no), (tenant, awb_no); index (tenant, status, created_at) |
+| shipment_pieces **T** | P2 | shipment_id, piece_no, barcode, weight, l/w/h, contents | unique (tenant, barcode) |
+| shipment_charges **T** | P2/P5 | shipment_id, kind, description, amount, rate_card_version_id | permanent breakdown |
+| shipment_statuses, shipment_status_rules **T** | P2 | code, label, color, category, customer_visible; from, to, permission, required proof | unique (tenant, from, to) |
+| shipment_events **T** | P2 | shipment_id, from/to status, branch, user, rider, lat/lng, remarks, is_public, notification_status, occurred_at, operation_id | append-only; unique (tenant, operation_id) |
+| shipment_attachments **T** | P2 | shipment_id, event_id, kind, path, size | counts toward storage |
+| imports, import_rows **T** | P2 | type, file, status, counts; row no., payload, errors, result id | unique (import, row) makes retry safe |
+| pickup_requests, pickup_request_shipments **T** | P4 | merchant, address, window, rider, status | |
+| delivery_runs **T** | P4 | rider, vehicle, date, status | rider day sheet |
+| delivery_assignments **T** | P4 | run_id, shipment_id, kind, sequence, status | one open assignment per shipment |
+| delivery_attempts **T** | P4 | shipment, assignment, outcome, reason, lat/lng, operation_id | unique (tenant, operation_id) |
+| proofs_of_delivery **T** | P4 | attempt_id, recipient, relation, signature, photo, otp_verified_at, lat/lng, cod_collected | unique (attempt) |
+| delivery_otps **T** | P4 | shipment_id, code_hash, expires_at, attempts | |
+| bags, bag_items **T** | P4 | bag_no, seal_no, origin, destination, status; shipment, scanned in/out | one open bag per piece |
+| manifests, manifest_items **T** | P4 | number, direction, trip, from/to, status; bag or shipment, result (received, missing, extra, damaged) | |
+| trips, trip_stops **T** | P4 | vehicle, driver, route, status; branch, planned/actual times | |
+| custody_events **T** | P4 | piece_id, from/to holder type/id, scan ref | append-only |
+| returns, return_items **T** | P4 | shipment, kind, reason, authorised_by, charge, status; piece, quantity | |
+| delivery_zones **T** | P4 | name, branch_id, polygon or postcodes | |
+| routes, route_stops **T** | P4/P8 | run_id, distance, eta; sequence, window, arrived_at | |
+
+## Pricing
+
+| Table | Phase | Main columns | Keys and rules |
+|---|---|---|---|
+| zones, zone_locations **T** | P5 | name, scope; country, state, city, postal range | |
+| rate_cards **T** | P5 | name, kind (default, contract, promotion), merchant_id, currency | |
+| rate_card_versions **T** | P5 | version, status (draft, published, retired), effective_from/to | published versions are immutable |
+| rate_rules **T** | P5 | version_id, service, from/to zone or city, weight from/to, base, per step, step, distance rate, extra piece, minimum, priority | |
+| surcharges **T** | P5 | version_id, kind (fuel, remote, COD, return, insurance), basis, value, min, max | |
+| tax_rates **T** | P5 | name, rate, applies_to, country, valid from/to | |
+| promotions **T** | P5 | code, type, value, conditions, limits | |
+| exchange_rates **T** | P5/P8 | base, quote, rate, source, effective_at | history, never overwritten |
+
+## COD and accounting
+
+| Table | Phase | Main columns | Keys and rules |
+|---|---|---|---|
+| ledger_accounts **T** | P5 | code, name, type, parent, currency, party type/id | unique (tenant, code) |
+| journal_entries **T** | P5 | number, date, description, source type/id/purpose, reversal_of_id, posted_by | unique (tenant, source type, id, purpose): posts once |
+| journal_lines **T** | P5 | entry_id, account_id, debit, credit, currency, base amount | check: exactly one of debit or credit is positive |
+| fiscal_periods **T** | P5 | starts, ends, closed_at | no posting to closed periods |
+| cod_collections **T** | P5 | shipment_id, rider_id, amount, method, status, operation_id | unique (tenant, shipment); unique (tenant, operation_id) |
+| cash_handovers, cash_handover_items **T** | P5 | from/to holder, declared, counted, difference, status, verified_by | |
+| cash_discrepancies **T** | P5 | handover_id, amount, kind, resolution | |
+| settlements, settlement_items **T** | P5 | merchant, number, period, gross, deductions, net, status, prepared_by, approved_by; kind, shipment | COD item unique per shipment while not void |
+| payouts **T** | P5 | settlement_id, amount, bank reference, status | unique (tenant, reference) |
+| invoices, invoice_items **T** | P5 | number, merchant, period, status, totals; shipment, description, tax | unique (tenant, number) |
+| credit_notes, debit_notes **T** | P5 | invoice_id, number, amount, reason | |
+| payments, payment_allocations **T** | P5 | party, method, amount, reference; invoice_id, amount | unique (tenant, method, reference) |
+| wallet_entries **T** | P5 | merchant_id, type, amount, balance_after | append-only |
+| bank_accounts, expenses **T** | P5 | bank details; category, branch, amount, receipt | |
+
+## Website, communication, integrations, support
+
+| Table | Phase | Main columns | Keys and rules |
+|---|---|---|---|
+| website_settings, website_pages, website_sections **T** | P3 | theme, contact, social; slug, title, SEO, status; type, content, order | unique (tenant, locale, slug) |
+| website_menus, website_banners, testimonials, faqs **T** | P3 | content and ordering | |
+| notifications **T** | P7 | recipient, type, data, read_at | in-app messages; Phase 1 sends email only |
+| notification_templates, notification_channels, notification_logs **T** | P7 | event, channel, locale, body; provider, credentials (encrypted); status, provider id, attempts | |
+| notification_preferences **T** | P7 | party, event, channel, enabled | |
+| webhook_endpoints, webhook_deliveries **T** | P7 | url, secret, events; payload, status, attempts, next_attempt_at | |
+| integrations, integration_orders, integration_logs **T** | P7 | provider, store, credentials (encrypted), settings; external order id, shipment | unique (integration, external order id) |
+| carrier_accounts, carrier_shipments, carrier_invoices **T** | P7–8 | carrier, credentials (encrypted); external number, label; reconciliation | |
+| customs_declarations, customs_items **T** | P8 | shipment, incoterm, invoice no.; HS code, origin, quantity, value | |
+| restricted_commodities **T** | P8 | country, HS prefix or keyword, action | |
+| tickets, ticket_messages, claims, claim_events **T** | P8 | subject, priority, SLA due, assignee; type, amount, resolution | |
+| sla_policies, sla_breaches **T** | P8 | service, target; shipment, breach time | |
+| saved_reports, report_exports **T** | P2 → P8 | definition; status, file, expires_at | |
+
+## Growth
+
+- `shipments`, `shipment_events`, `rider_locations`, `api_request_logs` and `notification_logs` grow without bound. Lists on them use keyset pagination.
+- MySQL cannot combine foreign keys with partitioning. Tables that need partitions (locations, API logs) have no foreign keys and hold no business truth. Old shipment events move to an archive table by retention policy.
+- Dashboard totals come from daily summary tables from Phase 2, rebuilt from events and checked against them by a scheduled job.

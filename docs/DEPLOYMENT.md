@@ -1,0 +1,86 @@
+# Deployment
+
+The files in [`deployment/`](../deployment) are for Ubuntu with NGINX, PHP-FPM 8.3 and Supervisor. Replace `example.com` and `/var/www/courier` in them.
+
+## 1. DNS and certificate
+
+Point `example.com` and `*.example.com` at the server. `*` covers `admin.example.com` and every company. The certificate must be a wildcard, which Let's Encrypt issues only through DNS validation:
+
+```bash
+sudo certbot certonly --dns-<your-provider> -d example.com -d '*.example.com'
+```
+
+## 2. Settings
+
+Copy `.env.example` to `.env`, run `php artisan key:generate`, and change:
+
+| Setting | Value |
+|---|---|
+| `APP_ENV`, `APP_DEBUG` | `production`, `false` |
+| `APP_URL`, `CENTRAL_DOMAIN` | `https://example.com`, `example.com` |
+| `TRUSTED_PROXIES` | Addresses of a load balancer in front of NGINX. Empty if there is none |
+| `DB_*`, `REDIS_*` | Your servers, with strong passwords |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `SESSION_DOMAIN` | Leave as it is. A shared cookie would weaken isolation |
+| `TENANT_DISK`, `AWS_*` | `s3` and the bucket's details. Keep the bucket private |
+| `MAIL_*` | Your SMTP provider, and a sender address on your domain |
+| `LOG_STACK`, `LOG_LEVEL` | `daily`, `warning` |
+
+Keep a copy of `APP_KEY` somewhere safe. Without it, encrypted data cannot be read.
+
+## 3. First release
+
+```bash
+sudo cp deployment/php-fpm.conf /etc/php/8.3/fpm/pool.d/courier.conf
+```
+```bash
+sudo cp deployment/nginx.conf /etc/nginx/conf.d/courier.conf
+```
+```bash
+sudo cp deployment/supervisor.conf /etc/supervisor/conf.d/courier.conf
+```
+```bash
+sudo cp deployment/cron /etc/cron.d/courier
+```
+```bash
+sudo chown -R www-data:www-data storage bootstrap/cache
+```
+```bash
+./deployment/release.sh
+```
+```bash
+php artisan db:seed --force
+```
+```bash
+php artisan platform:admin
+```
+```bash
+sudo nginx -t && sudo systemctl reload nginx && sudo supervisorctl update
+```
+
+Never run `DemoSeeder` in production. It refuses to.
+
+## 4. Later releases
+
+Pull the new code, then run `./deployment/release.sh`. It shows a maintenance page while it migrates. Take a database backup first.
+
+## 5. Watching it
+
+- `https://example.com/up` answers if PHP runs. Use it for a load balancer.
+- `https://example.com/health` checks the database, cache, storage, scheduler and workers. It answers 503 with the failing part named. Point your monitor here.
+- Failed jobs: `php artisan queue:failed`, then `php artisan queue:retry all`.
+- Logs: `storage/logs`.
+
+## 6. Backups
+
+Back up MySQL and the file bucket every day, keep copies outside the server, and practise a restore.
+
+```bash
+mysqldump --single-transaction --routines --triggers courier | gzip > courier-$(date +%F).sql.gz
+```
+
+Turn on binary logs to restore to a point in time, and versioning on the bucket.
+
+## 7. Growing
+
+Web servers and workers keep no state once sessions are in Redis and files in S3, so add more of either. Run the scheduler on every server or one; tasks take a lock in Redis so each runs once. Moving a large company to its own database is described in [ARCHITECTURE.md](ARCHITECTURE.md).

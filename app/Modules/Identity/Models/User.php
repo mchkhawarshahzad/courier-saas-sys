@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Modules\Identity\Models;
+
+use App\Modules\Identity\Enums\UserType;
+use App\Modules\Identity\PermissionCatalogue;
+use App\Modules\Platform\Models\SupportAccessGrant;
+use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+
+/**
+ * An account inside one courier company.
+ *
+ * @property UserType $type
+ * @property Carbon|null $last_login_at
+ */
+class User extends Authenticatable
+{
+    use BelongsToTenant, HasUlids, Notifiable;
+
+    protected $guarded = [];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected $attributes = ['type' => 'staff', 'is_active' => true];
+
+    protected $casts = [
+        'type' => UserType::class,
+        'password' => 'hashed',
+        'is_active' => 'boolean',
+        'email_verified_at' => 'datetime',
+        'last_login_at' => 'datetime',
+    ];
+
+    /** The grant behind a support session; set by EnsureStaffAccess on each request. */
+    public ?SupportAccessGrant $supportGrant = null;
+
+    /** @return list<string> */
+    public function uniqueIds(): array
+    {
+        return ['ulid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    /** @return BelongsToMany<Role, $this> */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'role_user');
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeStaff(Builder $query): void
+    {
+        $query->where('users.type', UserType::Staff);
+    }
+
+    public function isSupport(): bool
+    {
+        return $this->type === UserType::Support;
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->roles->contains(fn (Role $role) => $role->isOwner());
+    }
+
+    public function hasPassword(): bool
+    {
+        return $this->password !== null;
+    }
+
+    /** @return list<string> */
+    public function permissionKeys(): array
+    {
+        if ($this->isSupport()) {
+            return match ($this->supportGrant?->access_level) {
+                'read_only' => array_values(array_filter(PermissionCatalogue::keys(), PermissionCatalogue::isReadOnly(...))),
+                'full' => array_values(array_diff(PermissionCatalogue::keys(), PermissionCatalogue::withheldFromSupport())),
+                default => [],
+            };
+        }
+
+        $this->loadMissing('roles.permissions');
+
+        return $this->roles->flatMap(fn (Role $role) => $role->permissionKeys())->unique()->values()->all();
+    }
+
+    public function hasPermission(string $key): bool
+    {
+        return in_array($key, $this->permissionKeys(), true);
+    }
+
+    /** @param  list<string>  $keys */
+    public function hasAllPermissions(array $keys): bool
+    {
+        return array_diff($keys, $this->permissionKeys()) === [];
+    }
+
+    /** @param  iterable<Role>  $roles */
+    public function setRoles(iterable $roles): void
+    {
+        $this->roles()->sync(
+            collect($roles)->mapWithKeys(fn (Role $role) => [$role->id => ['tenant_id' => $this->tenant_id]])->all()
+        );
+        $this->unsetRelation('roles');
+    }
+
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/', trim($this->name)) ?: [];
+
+        return mb_strtoupper(mb_substr($words[0] ?? '?', 0, 1).(count($words) > 1 ? mb_substr(end($words), 0, 1) : ''));
+    }
+}

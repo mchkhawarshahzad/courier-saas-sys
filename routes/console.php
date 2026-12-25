@@ -1,0 +1,17 @@
+<?php
+
+use App\Core\Health\HealthController;
+use App\Core\Health\QueueHeartbeat;
+use App\Modules\Platform\SupportAccess;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('subscriptions:advance')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::call(fn () => app(TenantContext::class)->runAsPlatform(fn () => app(SupportAccess::class)->expireStale()))
+    ->everyFiveMinutes()->name('support-access:expire')->onOneServer();
+Schedule::command('queue:prune-failed --hours=720')->daily()->onOneServer();
+Schedule::call(function () {
+    Cache::put(HealthController::SCHEDULER_KEY, now()->timestamp, 3600);
+    QueueHeartbeat::dispatch();
+})->everyMinute()->name('health:heartbeat');

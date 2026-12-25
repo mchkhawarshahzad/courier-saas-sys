@@ -1,0 +1,120 @@
+# Roadmap and acceptance criteria
+
+Phases are delivered in order. A phase is complete only when every criterion below is met **and** the definition of done holds. Nothing in the original brief is dropped: each item is assigned to a phase in [FEATURES.md](FEATURES.md).
+
+## Definition of done (every feature)
+
+Migration, service, screens, permission checks, validation, audit entry, automated tests including a cross-tenant test, light and dark mode, 360 px layout, and documentation. No control is shown that does nothing.
+
+## Phase 1 — Foundation
+
+Project architecture, tenant isolation, authentication, roles, platform admin, onboarding, base UI.
+
+- [ ] A tenant-owned model queried without a tenant context throws.
+- [ ] Reads, updates, deletes, route binding, jobs, cache, files and sessions of tenant A cannot reach tenant B.
+- [ ] MySQL rejects a cross-tenant reference written with raw SQL.
+- [ ] A company can sign up, be approved, set a password by email link, and finish setup without developer help.
+- [ ] Suspending, expiring or terminating a tenant blocks its staff on the next request.
+- [ ] Plans, prices and limits are edited in the panel; none are hardcoded.
+- [ ] Staff and storage limits are enforced on the server, including under concurrent requests.
+- [ ] Default roles exist per tenant; custom roles work; nobody can grant a permission they lack or remove the last owner.
+- [ ] Support access needs tenant approval, expires, can be revoked mid-session, and is logged.
+- [ ] Dashboard figures match database queries.
+- [ ] All screens work at 360, 768 and 1440 px, in light and dark mode.
+
+## Phase 2 — Courier operations
+
+Branches, merchants, shipment booking, tracking numbers, labels, lifecycle, public tracking, basic reports, basic rates.
+
+- [ ] Tracking number format is configurable per tenant; 100,000 generated numbers from parallel workers contain no duplicate.
+- [ ] Every allowed transition succeeds and every other pair is refused; a concurrent double update records one event.
+- [ ] Single- and multi-piece bookings from admin, counter and CSV give the same result for the same input.
+- [ ] A 50,000-row import runs in the queue, reports errors by row, and is safe to retry.
+- [ ] Labels and airway bills print with barcodes and QR codes that scan.
+- [ ] Branch staff see only their branch's data.
+- [ ] Public tracking shows only customer-visible events and no personal data, and is rate limited.
+- [ ] Dashboard counters match report totals for the same period.
+
+## Phase 3 — Customer website
+
+Tenant site, CMS, branding, customer registration, online booking, rate calculator, merchant portal, custom domains, languages including right-to-left.
+
+- [ ] Every page in section 5 of the brief exists and is editable by the tenant.
+- [ ] A custom domain works only after DNS verification, and one domain can belong to one tenant.
+- [ ] Merchants see only their own data; merchant employees only what their role allows.
+- [ ] A public booking becomes a real shipment and is trackable.
+- [ ] Uploaded and custom HTML cannot run scripts.
+
+## Phase 4 — Network operations
+
+Pickups, riders, bagging, manifests, hub transfers, dispatch, attempts, returns, live updates.
+
+- [ ] Every parcel has an unbroken custody history from booking to delivery or return.
+- [ ] A manifest with a missing, extra or damaged parcel cannot be closed until resolved.
+- [ ] A sealed bag cannot change without a recorded reopening.
+- [ ] A rider sees and changes only assigned work.
+- [ ] Return to origin, reverse pickup, partial delivery and exchange each complete end to end.
+
+## Phase 5 — Financial management
+
+Pricing engine, COD, cash handover, settlements, invoicing, accounting, financial reports.
+
+- [ ] A table of at least 100 priced examples passes, covering slabs, volumetric weight, minimums, surcharges, tax and rounding.
+- [ ] Debits equal credits for every journal entry and for the whole ledger after a randomised run of 10,000 operations.
+- [ ] Rider, branch, transit and head office balances equal their ledger accounts at every step.
+- [ ] The same collection, payment or payout submitted twice, in sequence or in parallel, posts once.
+- [ ] Posted entries cannot be edited or deleted; reversals restore the balance.
+- [ ] Preparer and approver of a settlement must differ.
+
+## Phase 6 — Mobile application
+
+Flutter rider app for Android and iOS, with scanning, GPS, proof of delivery, COD, offline sync, push.
+
+- [ ] A full delivery day completed offline syncs correctly after reconnection.
+- [ ] Replaying the same sync batch changes nothing.
+- [ ] Location is recorded only during an active shift.
+- [ ] Tokens are stored in the platform keystore and can be revoked from the panel.
+
+## Phase 7 — Integrations
+
+REST API, webhooks, WooCommerce, Shopify, Magento, OpenCart, carrier framework, SMS, WhatsApp, email, push.
+
+- [ ] Every endpoint in section 23 is in the OpenAPI file, and tests validate responses against it.
+- [ ] Repeating a request with the same idempotency key returns the first response.
+- [ ] Webhooks are signed, retried with backoff, and visible in a log.
+- [ ] The same shop order arriving twice creates one shipment.
+- [ ] A provider without credentials shows "not configured" and cannot be used.
+- [ ] Each live provider is tested against its official sandbox before being marked complete.
+
+## Phase 8 — Advanced logistics
+
+Route optimisation, live dispatch map, franchise commissions, international shipping, partner carriers, support and claims, advanced analytics, SLA monitoring.
+
+- [ ] Automatic assignment respects capacity, zone, workload and time window, and explains its choice.
+- [ ] Commission and partner statements reconcile to the ledger.
+- [ ] International shipments cannot leave without required customs data; restricted goods are blocked.
+- [ ] SLA and first-attempt figures match hand-checked samples.
+
+## Phase 9 — Commercialisation
+
+Recurring billing, add-ons, shipment credits, coupons, platform invoices and payments, provider costs and profit reports, platform support tickets, retention, backups, monitoring, deployment automation.
+
+- [ ] Prorated upgrades, renewals, failed payments and refunds produce correct invoices.
+- [ ] Repeated payment webhooks post once.
+- [ ] An add-on activates, renews and expires by itself, and its feature follows.
+- [ ] Shipment credits never go below zero under parallel booking unless overage is enabled, and overage is billed.
+- [ ] Revenue by tenant and by add-on equals the sum of paid invoice lines; profit deducts recorded provider costs.
+- [ ] A backup is restored into a clean environment and passes a ledger check.
+- [ ] Load test: tracking lookup under 100 ms at the 95th percentile with 10 million shipments.
+
+## Needed from the product owner
+
+| Needed | For | Phase |
+|---|---|---|
+| Product name, logo and domain | Production branding and DNS | before launch |
+| Email provider credentials | Real email delivery | before launch |
+| Apple and Google developer accounts, Firebase project | App release, push | 6 |
+| Shopify partner account, WooCommerce test shop | Shop integrations | 7 |
+| DHL, FedEx, UPS, Aramex sandbox accounts | Carrier adapters | 7–8 |
+| SMS and WhatsApp Business accounts | Messaging | 7 |
+| Payment gateway account | Recurring billing | 9 |

@@ -1,0 +1,52 @@
+<?php
+
+use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Http\SecurityHeaders;
+use App\Tenancy\Http\EnterPlatform;
+use App\Tenancy\Http\ResolveTenant;
+use App\Tenancy\TenantContext;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        commands: __DIR__.'/../routes/console.php',
+        using: function () {
+            $central = config('platform.central_domain');
+
+            // Liveness, on any host. Readiness is /health on the central domain.
+            Route::get('/up', fn () => response('ok', 200, ['Content-Type' => 'text/plain']))->name('up');
+
+            Route::domain($central)->middleware([EnterPlatform::class, 'web'])->name('central.')
+                ->group(base_path('routes/central.php'));
+            Route::domain(config('platform.admin_subdomain').'.'.$central)->middleware([EnterPlatform::class, 'web'])->name('platform.')
+                ->group(base_path('routes/platform.php'));
+            // Every other host must belong to a company, or ResolveTenant answers 404.
+            Route::middleware([ResolveTenant::class, 'web'])->name('tenant.')
+                ->group(base_path('routes/tenant.php'));
+        },
+    )
+    ->withCommands([
+        __DIR__.'/../app/Modules/Billing/Console',
+        __DIR__.'/../app/Modules/Identity/Console',
+        __DIR__.'/../app/Modules/Platform/Console',
+    ])
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
+        // The tenant must be known before sessions, sign-in and route binding.
+        $middleware->prependToPriorityList(EncryptCookies::class, ResolveTenant::class);
+        $middleware->prependToPriorityList(EncryptCookies::class, EnterPlatform::class);
+        $middleware->redirectGuestsTo(fn () => route(app(TenantContext::class)->isPlatform() ? 'platform.login' : 'tenant.login'));
+        $middleware->redirectUsersTo(fn () => route(app(TenantContext::class)->isPlatform() ? 'platform.dashboard' : 'tenant.dashboard'));
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
+        $exceptions->dontReport(DomainRuleViolation::class);
+        $exceptions->render(fn (DomainRuleViolation $e, Request $request) => $request->expectsJson()
+            ? response()->json(['message' => $e->getMessage()], 422)
+            : back()->withInput($request->except(['password', 'password_confirmation', 'current_password']))->with('error', $e->getMessage()));
+    })->create();

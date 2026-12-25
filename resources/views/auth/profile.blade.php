@@ -1,0 +1,18 @@
+<x-layouts.panel :title="__('Profile and password')">
+    <x-page-head :title="__('Profile and password')" :text="$account->email" />
+    <div class="split even">
+        <section class="panel"><div class="panel-head"><h2>{{ __('Your details') }}</h2></div><div class="panel-body">
+            <x-form :action="$area->route('profile.update')" method="put" scope="details">
+                <x-field name="name" label="Name" :value="$account->name" autocomplete="name" />
+                @unless ($area->isPlatform())<x-field name="phone" type="tel" label="Phone" :value="$account->phone" optional autocomplete="tel" />@endunless
+                <button class="btn btn-primary" type="submit">{{ __('Save details') }}</button>
+            </x-form></div></section>
+        <section class="panel"><div class="panel-head"><h2>{{ __('Password') }}</h2></div><div class="panel-body">
+            <x-form :action="$area->route('profile.password')" method="put" scope="password">
+                <x-field name="current_password" type="password" label="Current password" autocomplete="current-password" />
+                <x-field name="password" type="password" label="New password" autocomplete="new-password" hint="At least 10 characters, with letters and numbers." />
+                <x-field name="password_confirmation" type="password" label="Repeat new password" autocomplete="new-password" />
+                <button class="btn btn-primary" type="submit">{{ __('Change password') }}</button>
+            </x-form></div></section>
+    </div>
+</x-layouts.panel>

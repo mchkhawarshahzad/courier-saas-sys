@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Modules\Identity\Http;
+
+use App\Modules\Billing\Entitlements;
+use App\Modules\Identity\Models\Role;
+use App\Modules\Identity\Models\User;
+use App\Modules\Identity\StaffManager;
+use App\Tenancy\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class StaffController
+{
+    public function __construct(private readonly StaffManager $staff, private readonly TenantContext $context) {}
+
+    public function index(Request $request, Entitlements $entitlements): View
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'string', 'max:26'],
+            'state' => ['nullable', Rule::in(['active', 'invited', 'inactive'])],
+        ]);
+
+        $users = User::query()->staff()->with('roles')
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->whereAny(['name', 'email', 'phone', 'job_title'], 'like', '%'.addcslashes($term, '%_\\').'%'))
+            ->when($filters['role'] ?? null, fn ($q, $role) => $q->whereHas('roles', fn ($q) => $q->where('ulid', $role)))
+            ->when($filters['state'] ?? null, fn ($q, $state) => match ($state) {
+                'active' => $q->where('is_active', true)->whereNotNull('password'),
+                'invited' => $q->where('is_active', true)->whereNull('password'),
+                default => $q->where('is_active', false),
+            })
+            ->orderBy('name')->paginate(25)->withQueryString();
+
+        $tenant = $this->context->tenantOrFail();
+
+        return view('tenant.staff.index', [
+            'users' => $users,
+            'filters' => $filters,
+            'roles' => Role::query()->where('audience', 'staff')->orderBy('name')->get(),
+            'used' => $entitlements->usage($tenant, 'staff_users'),
+            'limit' => $entitlements->value($tenant, 'staff_users'),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('tenant.staff.form', ['user' => new User, 'roles' => $this->staff->rolesAssignableBy($request->user()), 'mayManage' => true]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        [$details, $roles] = $this->validated($request, null);
+        $user = $this->staff->invite($request->user(), $details, $roles);
+
+        return redirect()->route('tenant.staff.index')->with('status', __('Invitation sent to :email.', ['email' => $user->email]));
+    }
+
+    public function edit(Request $request, User $user): View
+    {
+        abort_if($user->isSupport(), 404);
+
+        return view('tenant.staff.form', [
+            'user' => $user,
+            'roles' => $this->staff->rolesAssignableBy($request->user()),
+            'mayManage' => $request->user()->hasPermission('users.update') && $this->staff->mayManage($request->user(), $user),
+        ]);
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->isSupport(), 404);
+        [$details, $roles] = $this->validated($request, $user);
+        $this->staff->update($request->user(), $user, $details, $roles);
+
+        return redirect()->route('tenant.staff.index')->with('status', __(':name saved.', ['name' => $user->name]));
+    }
+
+    public function active(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->isSupport(), 404);
+        $active = $request->validate(['active' => ['required', 'boolean']])['active'];
+        $this->staff->setActive($request->user(), $user, (bool) $active);
+
+        return back()->with('status', $active ? __(':name can sign in again.', ['name' => $user->name]) : __(':name is deactivated and signed out.', ['name' => $user->name]));
+    }
+
+    public function invite(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->isSupport(), 404);
+        $this->staff->resendInvitation($request->user(), $user);
+
+        return back()->with('status', __('Invitation sent to :email.', ['email' => $user->email]));
+    }
+
+    /** @return array{0: array<string, mixed>, 1: list<string>} */
+    private function validated(Request $request, ?User $user): array
+    {
+        $request->merge(['email' => mb_strtolower((string) $request->input('email'))]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email:rfc', 'max:191', Rule::unique('users')->ignore($user?->id)
+                ->where('tenant_id', $this->context->idOrFail())->where('type', 'staff')],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'job_title' => ['nullable', 'string', 'max:120'],
+            'roles' => ['required', 'array'],
+            'roles.*' => ['string', 'size:26', 'distinct'],
+        ]);
+
+        return [collect($data)->except('roles')->all(), array_values($data['roles'])];
+    }
+}

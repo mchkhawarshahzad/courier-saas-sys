@@ -1,0 +1,16 @@
+# Courier management platform
+
+A multi-tenant SaaS for courier companies: each company gets its own address, brand, team and roles, and its data is kept apart from every other company's. Built with Laravel 13, MySQL 8, Redis and Bootstrap 5.
+
+**Status: Phase 1 of 9 is complete.** It covers tenancy, sign-in, roles, the platform admin panel, sign-up and setup, plans and limits. Shipments, merchants, riders, COD, accounting, the customer website and the rider app are designed but not built yet. See [progress](docs/PROGRESS.md) and the [roadmap](docs/ROADMAP.md).
+
+| Document | What it holds |
+|---|---|
+| [Installation](docs/INSTALLATION.md) | Run it on your machine, demo accounts, tests |
+| [Deployment](docs/DEPLOYMENT.md) | Servers, DNS, TLS, workers, releases, backups |
+| [Architecture](docs/ARCHITECTURE.md) | How it is built, how tenants are kept apart, decisions |
+| [Modules and workflows](docs/MODULES.md) | What each part does, and how shipments and money move |
+| [Database](docs/DATABASE.md) | Every table and relationship |
+| [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, what the product owner must supply |
+| [Feature checklist](docs/FEATURES.md) | All 597 requested features with phase and state |
+| [Progress](docs/PROGRESS.md) | What is done, how it was checked, known limits |
