@@ -62,6 +62,11 @@ class TenantIsolationTest extends TestCase
             'shipment_request_items' => 'join table with composite foreign keys',
             'rider_zone' => 'join table with composite foreign keys',
             'return_items' => 'join table with composite foreign keys',
+            'idempotency_keys' => 'belongs to an API key; Idempotent always filters by it',
+            'api_request_logs' => 'written by ApiAccess for the key in use; PortalApiController filters by tenant and merchant',
+            'message_optouts' => 'MessageWriter and HookController name the tenant themselves',
+            'message_rules' => 'MessageWriter and NotificationController name the tenant themselves',
+            'message_preferences' => 'User names the tenant itself',
             'role_user' => 'join table with composite foreign keys',
         ];
         $guarded = collect(File::allFiles(app_path()))
@@ -223,7 +228,7 @@ class TenantIsolationTest extends TestCase
         RecordTenantJob::dispatch();
         RecordTenantJob::$seen = [];
 
-        Artisan::call('queue:work', ['--stop-when-empty' => true, '--tries' => 1]);
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--tries' => 1, '--memory' => 2048]); // This process has run many tests and is large; the worker must not stop for that.
 
         $this->assertSame([$this->a->id, $this->b->id, $this->a->id, null], RecordTenantJob::$seen);
         $this->assertNull($this->context()->id());

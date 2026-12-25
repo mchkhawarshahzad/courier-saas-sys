@@ -3,7 +3,7 @@
     <x-page-head :title="__('Notifications')" :text="__('Who is told what, and how. Merchants and customers can choose differently for themselves.')" />
     @include('tenant.notifications._tabs', ['tab' => 'index'])
     @foreach (['sms' => 'SMS', 'whatsapp' => 'WhatsApp'] as $c => $name)@unless ($channels->has($c))@php $missing[] = $name; @endphp @endunless @endforeach
-    @isset($missing)<div class="notice mb-3"><i class="bi bi-info-circle" aria-hidden="true"></i><p>{{ __(':names is not set up, so nothing is sent that way.', ['names' => implode(', ', $missing)]) }}</p></div>@endisset
+    @isset($missing)<div class="notice mb-3"><i class="bi bi-info-circle" aria-hidden="true"></i><p>{{ __('Not set up yet: :names. Nothing is sent that way.', ['names' => implode(', ', $missing)]) }}</p></div>@endisset
     <x-form :action="route('tenant.notifications.rules')" method="put"><fieldset @disabled(! $may)><section class="panel"><table class="table table-stack rules"><thead><tr><th scope="col">{{ __('Event') }}</th><th scope="col">{{ __('For') }}</th>@foreach ($short as $name)<th scope="col" class="text-center">{{ __($name) }}</th>@endforeach</tr></thead><tbody>
         @foreach ($events as $event => $e)@foreach (array_keys($e['to']) as $audience)@php $at = "{$event}|{$audience}"; @endphp<tr><td>@if ($loop->first)<strong>{{ __($e['label']) }}</strong>@else<span class="visually-hidden">{{ __($e['label']) }}</span>@endif</td><td data-label="{{ __('For') }}">{{ __(E::AUDIENCES[$audience]) }}</td>
             @foreach ($short as $c => $name)<td class="text-center" data-label="{{ __($name) }}">@if (in_array($c, N::channelsOf($audience), true))<span class="d-inline-flex align-items-center gap-2">

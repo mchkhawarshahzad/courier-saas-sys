@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Api\ApiKeys;
+use App\Modules\Api\Models\WebhookEndpoint;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\Role;
@@ -16,6 +18,8 @@ use App\Modules\Shipments\BookingRules;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\ShipmentBooker;
+use App\Modules\Shops\ShopOrders;
+use App\Modules\Shops\Shops;
 use App\Modules\Website\Models\ContactMessage;
 use App\Modules\Website\Models\Faq;
 use App\Modules\Website\Models\Testimonial;
@@ -111,9 +115,27 @@ class DemoWebsite
         $this->requests->ask($user, 'pickup', $booked->take(2)->pluck('ulid')->all(), ['address' => $store->ulid, 'wanted_date' => now($tenant->timezone)->addDay()->toDateString(), 'wanted_window' => Shipment::PICKUP_WINDOWS[0], 'reason' => 'Ring at the side door.']);
         $this->requests->ask($user, 'cancellation', [$booked->last()->ulid], ['reason' => 'The customer ordered twice.']);
 
+        app(Shops::class)->allowed() && $this->programs($user, $merchant, $receivers->first());
+
         // Someone who applied on the website and waits for an answer.
         $this->team->register(['business_name' => 'Marigold Crafts', 'contact_name' => 'Iris Okoye', 'phone' => $merchant->phone, 'line1' => '8 Kiln Street', 'line2' => null, 'city' => $merchant->city, 'state' => null, 'postal_code' => $merchant->postal_code, 'country' => $merchant->country, 'tax_number' => 'TX-448120', 'monthly_volume' => '51-300', 'website' => 'https://marigold.example'], 'iris@marigold.example', 'en');
         User::query()->where('email', 'iris@marigold.example')->firstOrFail()->forceFill(['password' => DemoSeeder::PASSWORD, 'email_verified_at' => now()])->save();
+    }
+
+    /** A website of the merchant that sends orders, and what belongs to it. The keys of a demo are nobody's: nothing shows them again. */
+    private function programs(User $user, Merchant $merchant, Address $to): void
+    {
+        app(ApiKeys::class)->create($user, $merchant, 'Web shop', ['orders.write', 'shipments.read', 'webhooks.manage'], null);
+        WebhookEndpoint::create(['merchant_id' => $merchant->id, 'url' => 'https://shop.juniper.example/courier', 'events' => ['shipment.status_changed'], 'secret' => Str::random(40), 'is_active' => false, 'failing_since' => now()->subDays(3), 'created_by' => $user->id]);
+        $shop = app(Shops::class)->add($user, $merchant, 'custom', 'juniper.example', null, [], ['book' => 'manual', 'service' => 'STD', 'weight' => '1']);
+        $orders = app(ShopOrders::class);
+        $currency = $user->tenant->currency;
+
+        foreach ([['7411', 'Linen cushion', 2, '0'], ['7412', 'Oak tray', 1, '1450'], ['7413', 'Table lamp', 1, '3200'], ['7414', 'Wool throw', 1, '0']] as $i => [$id, $item, $count, $cod]) {
+            $receiver = [...array_intersect_key($to->contact(), array_flip(Address::CONTACT)), ...($i === 1 ? ['phone' => null] : [])];
+            $order = $orders->take($shop, ['external_id' => $id, 'number' => "#{$id}", 'status' => 'open', 'ordered_at' => now()->subHours(5 - $i)->toIso8601String(), 'currency' => $currency, 'total' => $cod === '0' ? '900' : $cod, 'due' => $cod, 'method' => $cod === '0' ? '' : 'cod', 'paid' => $cod === '0', 'cancelled' => false, 'weight' => '1.2', 'note' => null, 'items' => [['name' => $item, 'quantity' => $count]], 'receiver' => $receiver]);
+            $i < 2 && $order ? $orders->book($order) : null;
+        }
     }
 
     private function customer(Tenant $tenant): void

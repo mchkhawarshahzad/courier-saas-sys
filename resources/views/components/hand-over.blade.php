@@ -9,7 +9,7 @@
 <div class="row g-3"><div class="col-sm-7"><x-field name="recipient" label="Handed to" :value="$name" maxlength="120" autocomplete="off" /></div>
     <div class="col-sm-5"><x-field name="relation" label="Who is that?" :options="array_map(__(...), $back ? ['self' => 'The sender'] + $proofs : $proofs)" value="self" /></div></div>
 @unless ($due->isZero())<x-field name="collected" label="Amount collected" inputmode="decimal" :append="$shipment->currency" value="" :optional="$here->count() > 1" />@endunless
-@if ($settings->needs_code && ! $back)<x-field name="code" label="Delivery code" inputmode="numeric" maxlength="12" autocomplete="off" hint="The receiver got it by email, or can ask your company for it." />@endif
+@if ($settings->needs_code && ! $back)<x-field name="code" label="Delivery code" inputmode="numeric" maxlength="12" autocomplete="off" hint="The receiver got it by message, or can ask your company for it." />@endif
 <fieldset class="mb-3"><legend class="form-label">{{ __('Signature') }}@unless ($settings->needs_signature) <span class="optional">({{ __('optional') }})</span>@endunless</legend>
     <div class="signature" data-signature><canvas width="900" height="300" role="img" aria-label="{{ __('Sign here with a finger or the mouse') }}"></canvas><input type="hidden" name="signature"><span class="signature-hint" aria-hidden="true">{{ __('Sign here') }}</span><button type="button" class="btn btn-sm btn-plain" data-signature-clear>{{ __('Clear') }}</button></div></fieldset>
 <x-field name="photo" type="file" label="Photo" accept="image/*" :capture="$door ? 'environment' : null" data-shrink :optional="! $settings->needs_photo" />

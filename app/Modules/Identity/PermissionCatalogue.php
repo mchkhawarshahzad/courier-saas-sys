@@ -86,6 +86,10 @@ class PermissionCatalogue
                 'notifications.view' => ['label' => 'View notifications', 'description' => 'What is sent to whom, and what became of it'],
                 'notifications.manage' => ['label' => 'Set up notifications', 'description' => 'Events, texts, and accounts for email, SMS and WhatsApp'],
             ],
+            'Carriers' => [
+                'carriers.view' => ['label' => 'View carriers', 'description' => 'Accounts at other carriers'],
+                'carriers.manage' => ['label' => 'Manage carriers', 'description' => 'Add accounts at other carriers and switch them on'],
+            ],
             'Reports' => [
                 'reports.view' => ['label' => 'View reports', 'description' => 'Open reports for their branches'],
                 'reports.export' => ['label' => 'Export reports', 'description' => 'Download reports as CSV, Excel or PDF'],
@@ -122,6 +126,7 @@ class PermissionCatalogue
             'portal.finance' => ['label' => 'View money', 'description' => 'Collected cash, settlements, invoices, prices and bank details'],
             'portal.reports' => ['label' => 'Use reports', 'description' => 'Open and download reports'],
             'portal.profile' => ['label' => 'Manage the business', 'description' => 'Company details and verification documents'],
+            'portal.shops' => ['label' => 'Connect shops', 'description' => 'Bring in orders of web shops and book them'],
             'portal.api' => ['label' => 'Manage the API', 'description' => 'Keys for programs that book and track'],
             'portal.team' => ['label' => 'Manage the team', 'description' => 'Invite colleagues and choose their role'],
         ]];
@@ -211,7 +216,7 @@ class PermissionCatalogue
         return [
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
-                ...$shipping, ...$money, ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
+                ...$shipping, ...$money, ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), ...array_keys(self::modules()['Carriers']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
                 'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
             ]),
             'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'pricing.view', 'cash.view', 'settings.view', ...$team]),

@@ -3,6 +3,7 @@
 use App\Modules\Api\Http\DocsController;
 use App\Modules\Api\Http\PortalApiController;
 use App\Modules\Branches\Http\BranchController;
+use App\Modules\Carriers\Http\CarrierController;
 use App\Modules\Company\Http\CompanyRecordsController;
 use App\Modules\Company\Http\DashboardController;
 use App\Modules\Company\Http\EnsureCompanyOpen;
@@ -104,6 +105,16 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
             Route::put('/staff/{user}/active', [StaffController::class, 'active'])->middleware('can:users.deactivate')->name('staff.active');
             Route::post('/staff/{user}/invite', [StaffController::class, 'invite'])->middleware('can:users.create')->name('staff.invite');
 
+            Route::controller(CarrierController::class)->prefix('carriers')->name('carriers.')->middleware('can:carriers.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::middleware('can:carriers.manage')->group(function () {
+                    Route::post('/', 'store')->name('store');
+                    Route::put('/{account}', 'update')->name('update');
+                    Route::post('/{account}/check', 'check')->middleware('throttle:20,1')->name('check');
+                    Route::post('/{account}/active', 'active')->name('active');
+                    Route::delete('/{account}', 'destroy')->name('destroy');
+                });
+            });
             Route::controller(NotificationController::class)->prefix('notifications')->name('notifications.')->middleware('can:notifications.view')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/log', 'log')->name('log');

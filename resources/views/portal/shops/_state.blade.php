@@ -1,0 +1,1 @@
+<x-tag :tone="! $s->is_active ? ($s->error ? 'bad' : 'mute') : ($s->failing_since ? 'warn' : 'good')">{{ ! $s->is_active ? ($s->error ? __('Not connected') : ($s->provider === 'opencart' && ! $s->imported_until ? __('Not connected yet') : __('Paused'))) : ($s->failing_since ? __('Not answering') : __('Connected')) }}</x-tag>

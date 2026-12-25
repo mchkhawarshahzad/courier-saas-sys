@@ -23,6 +23,7 @@ use App\Modules\Messaging\Http\InboxController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
 use App\Modules\Shipments\Http\ShipmentController;
+use App\Modules\Shops\Http\ShopController;
 use App\Modules\Website\Http\AccountController;
 use App\Modules\Website\Http\EnsureOwnArea;
 use App\Modules\Website\Http\UseLanguage;
@@ -72,6 +73,24 @@ Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':pers
         $own();
         Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
         Route::controller(InboxController::class)->prefix('messages')->name('messages.')->group($messages);
+
+        Route::controller(ShopController::class)->prefix('shops')->name('shops.')->middleware('can:portal.shops')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+            Route::get('/opencart-extension', 'extension')->name('extension');
+            Route::get('/{shop}', 'show')->name('show');
+            Route::get('/{shop}/settings', 'edit')->name('edit');
+            Route::put('/{shop}', 'update')->name('update');
+            Route::delete('/{shop}', 'destroy')->name('destroy');
+            Route::post('/{shop}/check', 'check')->middleware('throttle:20,1')->name('check');
+            Route::post('/{shop}/pause', 'pause')->name('pause');
+            Route::post('/{shop}/import', 'import')->middleware('throttle:10,1')->name('import');
+            Route::post('/{shop}/orders', 'many')->name('orders.many');
+            Route::get('/{shop}/orders/{order}', 'order')->name('orders.show');
+            Route::put('/{shop}/orders/{order}', 'correct')->name('orders.update');
+            Route::post('/{shop}/orders/{order}/tell', 'tell')->name('orders.tell');
+            Route::get('/{shop}/log', 'log')->name('log');
+        });
 
         Route::controller(PortalApiController::class)->prefix('api')->name('api.')->middleware('can:portal.api')->group(function () {
             Route::get('/', 'index')->name('index');

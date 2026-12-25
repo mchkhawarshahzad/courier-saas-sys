@@ -4,6 +4,7 @@ namespace App\Modules\Messaging;
 
 use App\Modules\Api\Webhooks;
 use App\Modules\Messaging\Models\Happening;
+use App\Modules\Shops\ShopOrders;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -35,16 +36,17 @@ class SpreadHappenings implements ShouldBeUniqueUntilProcessing, ShouldQueue
         return (string) $this->tenantId;
     }
 
-    public function handle(MessageWriter $writer, Webhooks $webhooks): void
+    public function handle(MessageWriter $writer, Webhooks $webhooks, ShopOrders $shops): void
     {
         do {
             // Another worker takes the ones after these.
-            $count = DB::transaction(function () use ($writer, $webhooks) {
+            $count = DB::transaction(function () use ($writer, $webhooks, $shops) {
                 $found = Happening::query()->whereNull('spread_at')->orderBy('id')->limit(self::STEP)->lock('for update skip locked')->get();
 
                 if ($found->isNotEmpty()) {
                     $writer->write($found);
                     $webhooks->write($found);
+                    $shops->write($found);
                     Happening::query()->whereKey($found->modelKeys())->update(['spread_at' => now()]);
                 }
 

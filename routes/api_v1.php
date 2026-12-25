@@ -5,6 +5,7 @@ use App\Modules\Api\Http\Idempotent;
 use App\Modules\Api\Http\RequireScope;
 use App\Modules\Api\Http\ShipmentApiController;
 use App\Modules\Api\Http\WebhookApiController;
+use App\Modules\Shops\Http\OrderApiController;
 use Illuminate\Support\Facades\Route;
 
 /* Version 1 of the API for merchants' own programs. Within a version only additions are made; app/Modules/Api/openapi.php describes it. */
@@ -49,6 +50,12 @@ Route::controller(AccountApiController::class)->group(function () use ($scope) {
         Route::get('/invoices/{id}', 'invoice')->name('invoices.show');
         Route::get('/invoices/{id}/pdf', 'invoicePdf')->name('invoices.pdf');
     });
+});
+
+Route::controller(OrderApiController::class)->prefix('orders')->name('orders.')->middleware($scope('orders.write'))->group(function () {
+    Route::post('/', 'store')->middleware(Idempotent::class)->name('store');
+    Route::get('/{id}', 'show')->name('show');
+    Route::post('/{id}/cancel', 'cancel')->middleware(Idempotent::class)->name('cancel');
 });
 
 Route::controller(WebhookApiController::class)->prefix('webhooks')->name('webhooks.')->middleware($scope('webhooks.manage'))->group(function () {

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Api\Models\ApiKey;
+use App\Modules\Api\Models\WebhookDelivery;
+use App\Modules\Api\Webhooks;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
@@ -25,6 +28,9 @@ use App\Modules\Merchants\Models\Address;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantDocument;
 use App\Modules\Merchants\Models\ShipmentRequest;
+use App\Modules\Messaging\EventCatalogue;
+use App\Modules\Messaging\Models\Happening;
+use App\Modules\Messaging\Models\Message;
 use App\Modules\Pricing\Models\RateSurcharge;
 use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\Returns\Returns;
@@ -33,6 +39,9 @@ use App\Modules\Shipments\Models\ParcelCategory;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentStatus;
+use App\Modules\Shops\Models\IntegrationOrder;
+use App\Modules\Shops\ShopCatalogue;
+use App\Modules\Shops\Shops;
 use App\Modules\Website\SiteSettings;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,6 +70,7 @@ class TranslationTest extends TestCase
         'app/Modules/Identity/Http/PasswordController.php', 'app/Modules/Identity/Http/ProfileController.php', 'app/Modules/Identity/Http/SignInController.php', 'app/Modules/Identity/Notifications/PasswordResetLink.php',
         'app/Modules/Pricing/Quoter.php', 'app/Modules/Reports', 'app/Modules/Shipments/Import', 'app/Modules/Shipments/BookingRules.php', 'app/Modules/Shipments/ShipmentBooker.php', 'app/Modules/Shipments/StatusMachine.php',
         'app/Modules/Shipments/Http/BookingForm.php', 'app/Modules/Shipments/Http/ImportController.php', 'app/Modules/Shipments/Http/TrackingController.php', 'app/Core/Mail',
+        'app/Modules/Shops', 'app/Modules/Api/Webhooks.php', 'app/Modules/Api/ApiKeys.php', 'app/Modules/Api/Http/PortalApiController.php', 'app/Modules/Api/Http/DocsController.php', 'app/Modules/Api/Notifications', 'app/Modules/Messaging/Http/InboxController.php', 'app/Modules/Messaging/Http/HookController.php', 'app/Core/Http/PublicAddress.php',
     ];
 
     /** @return array<string, array{string}> */
@@ -126,7 +136,9 @@ class TranslationTest extends TestCase
                 array_column(PermissionCatalogue::portalModules()['Merchant portal'], 'label'), array_values(Address::PLACES), Shipment::PAYMENT, ['Fuel surcharge', 'Insurance', 'Cash on delivery fee', 'Discount'], Merchant::VOLUMES, MerchantDocument::TYPES,
                 array_column(MerchantDocument::STATES, 0), array_column(ShipmentRequest::KINDS, 0), array_column(ShipmentRequest::STATES, 0),
                 array_column([...Run::STATES, ...RunStop::STATES, ...ShipmentReturn::STATES, ...ShipmentReturn::ANSWERS, ...Rider::AVAILABILITY], 0), RunStop::KINDS, ShipmentReturn::KINDS, ShipmentReturn::REASONS, ProofOfDelivery::RELATIONS, array_map(fn ($r) => array_column($r, 0), DeliveryAttempt::REASONS),
-                Statement::TEXTS, Invoice::KINDS, InvoiceController::STATES, Payment::METHODS, RateSurcharge::BASES, array_column([...Settlement::STATES, ...MerchantBankAccount::STATES, ...array_values(CashDifference::STATES)], 0), ['Credited', 'Paid', 'Overdue', 'Open', 'Partly paid']])->flatten()->each(fn ($text) => __($text));
+                ApiKey::SCOPES, Happening::KINDS, EventCatalogue::CHANNELS, array_column([...Message::STATES, ...WebhookDelivery::STATES, ...IntegrationOrder::STATES, ...IntegrationOrder::TOLD], 0),
+                array_map(fn ($e) => [$e['label'], array_map(fn ($to) => [$to['subject'] ?? [], $to['body'] ?? [], $to['short'] ?? []], $e['to'])], EventCatalogue::all()),
+                array_map(fn ($a) => [$a::LABEL, $a::STEPS, array_map(fn ($f) => [$f[0], $f[3] ?? []], $a::FIELDS)], ShopCatalogue::ALL), Statement::TEXTS, Invoice::KINDS, InvoiceController::STATES, Payment::METHODS, RateSurcharge::BASES, array_column([...Settlement::STATES, ...MerchantBankAccount::STATES, ...array_values(CashDifference::STATES)], 0), ['Credited', 'Paid', 'Overdue', 'Open', 'Partly paid']])->flatten()->each(fn ($text) => __($text));
             app()->setLocale('en');
         });
 
@@ -146,6 +158,11 @@ class TranslationTest extends TestCase
         $this->visit($tenant, $user, ['/merchant', '/merchant/shipments', "/merchant/shipments/{$shipment->ulid}", "/merchant/shipments/{$done->ulid}", "/merchant/shipments/print/labels?s[]={$done->ulid}", "/merchant/shipments/print/airway-bills?s[]={$done->ulid}", '/merchant/book', '/merchant/bulk', '/merchant/imports',
             '/merchant/places', '/merchant/places/new', '/merchant/recipients', '/merchant/recipients/new', '/merchant/requests', '/merchant/requests/new/pickup', "/merchant/requests/new/cancellation?s={$shipment->ulid}", '/merchant/business', '/merchant/team', '/merchant/profile',
             '/merchant/reports', '/merchant/reports/booking', '/merchant/reports/delivery', '/merchant/reports/undelivered', '/merchant/reports/ageing', '/merchant/reports/delayed']);
+        $shop = $this->in($tenant, fn () => app(Shops::class)->add($user, $merchant, 'opencart', 'x', 'https://93.184.216.34', [], ['book' => 'manual', 'service' => 'STD']));
+        $order = $this->in($tenant, fn () => IntegrationOrder::create(['integration_id' => $shop->id, 'external_id' => '1', 'number' => '1', 'state' => 'waiting', 'ordered_at' => now(), 'data' => ['currency' => 'PKR', 'due' => '5', 'total' => '5', 'method' => 'cod.cod', 'weight' => null, 'items' => [], 'receiver' => []]]));
+        $endpoint = $this->in($tenant, fn () => app(Webhooks::class)->subscribe($user, $merchant, 'https://93.184.216.34/x', ['shipment.booked']));
+        $page = "/merchant/shops/{$shop->ulid}";
+        $this->visit($tenant, $user, ['/merchant/shops', ...array_map(fn ($p) => "/merchant/shops?add={$p}", array_keys(ShopCatalogue::ALL)), $page, "{$page}/settings", "{$page}/log", "{$page}/orders/{$order->ulid}", '/merchant/api', '/merchant/api/log', "/merchant/api/webhooks/{$endpoint->ulid}", '/merchant/messages', '/merchant/messages/settings']);
         // A rider in the middle of a run, and a return that has come back.
         $rider = $this->rider($tenant, $origin);
         $this->in($tenant, fn () => $rider->user->update(['locale' => $locale]));

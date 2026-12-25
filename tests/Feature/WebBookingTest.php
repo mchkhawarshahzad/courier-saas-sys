@@ -55,6 +55,7 @@ class WebBookingTest extends TestCase
         $quote = $this->send($input, '/book/quote')->assertOk()->json();
         $this->assertSame('436.45', $quote['total']['amount'] ?? preg_replace('/[^\d.]/', '', $quote['total']));
         $this->call_('get', $this->url($this->tenant, '/rates?from_city=Lahore&to_city=Karachi&weight=2.2'))->assertSee('436.45'); // the calculator shows the same
+        $this->freezeSecond(); // The address carries the moment at which it ends.
         $url = $this->send($input)->assertCreated()->json('url');
         $this->assertSame($url, $this->send($input)->assertCreated()->json('url')); // the button pressed twice
         $this->assertSame(1, $this->shipments());

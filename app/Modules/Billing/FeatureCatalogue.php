@@ -23,7 +23,7 @@ class FeatureCatalogue
             'riders' => ['label' => 'Riders', 'type' => 'limit', 'unit' => null, 'phase' => null],
             'mobile_app' => ['label' => 'Rider mobile app', 'type' => 'switch', 'unit' => null, 'phase' => null],
             'api_requests' => ['label' => 'API requests per month', 'type' => 'limit', 'unit' => null, 'phase' => null],
-            'ecommerce' => ['label' => 'E-commerce integrations', 'type' => 'switch', 'unit' => null, 'phase' => 7],
+            'ecommerce' => ['label' => 'E-commerce integrations', 'type' => 'switch', 'unit' => null, 'phase' => null],
             'international' => ['label' => 'International shipping', 'type' => 'switch', 'unit' => null, 'phase' => 8],
             'advanced_reports' => ['label' => 'Advanced reports', 'type' => 'switch', 'unit' => null, 'phase' => 8],
         ];

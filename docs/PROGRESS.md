@@ -7,8 +7,8 @@
 | 3. Customer website | **Complete** | 58 of 58 |
 | 4. Network operations | **Complete** | 89 of 89 |
 | 5. Financial management | **Complete** | 110 of 110 |
-| 6. Mobile application | In progress: built, last checks running | 0 of 27 |
-| 7. Integrations | Not started | 0 of 69 |
+| 6. Mobile application | **Built.** Push waits for a Firebase project | 26 of 27 |
+| 7. Integrations | **Built.** Five services wait for accounts to try them with | 64 of 69 |
 | 8. Advanced logistics | Not started | 0 of 62 |
 | 9. Commercial SaaS | Not started | 0 of 39 |
 
@@ -244,7 +244,7 @@ Every page was opened in the browser at five sizes and in both colour schemes, w
 | A plan without the app | `RiderAppTest` |
 | Packages from the repository | CI jobs for Android and iOS |
 
-`phone_test` is the app on an Android emulator and an iPhone simulator, with the real keystore, database, location and signature. On Android it also takes a photo and starts the scanner's camera. A simulator of an iPhone has no camera. **It has not passed yet:** the first runs are under way, and no box is ticked before they do.
+`phone_test` is the app on an Android emulator and an iPhone simulator, with the real keystore, database, location and signature. On Android it also takes a photo and starts the scanner's camera. A simulator of an iPhone has no camera, and cannot run the code reader of Google's library, so reading codes on an iPhone is still to be tried on a real one. Both runs pass.
 
 ### Defects found by these checks and fixed
 
@@ -269,6 +269,54 @@ Every page was opened in the browser at five sizes and in both colour schemes, w
 - On Android 13 and later a rider can refuse notifications. The location then works, but Android shows its notice only in the list of active apps.
 - The new Arabic and Urdu texts need a native reader, like the earlier ones.
 
-## Next: Phase 7
+## Phase 7
 
-REST API, webhooks, shop plugins, SMS and WhatsApp. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| Every endpoint described, real answers checked | `ApiTest` compares each answer with the OpenAPI file and the file with the routes |
+| A key reaches only its merchant and scopes; shown once, stopped at once | `ApiTest`, `WebhookTest` |
+| The same key of a request twice, also at the same moment | `ApiTest`; `ApiRaceTest` with parallel processes |
+| Limits and the log | `ApiTest` |
+| Examples in PHP, JavaScript and Python | `ApiClientsTest` runs the files and the examples of the page against a real server |
+| Webhooks signed, repeated, visible, not into our network | `WebhookTest` |
+| Twelve events, once, after the change is saved | `MessagingTest` |
+| Texts, preview, unknown placeholders, preferences, the delivery code in no record | `MessagingTest` |
+| One order, one shipment | `ShopTest`; `ShopRaceTest` lets one order arrive six ways at once |
+| Signatures of shops, what goes back, repeating, the waiting list | `ShopTest` |
+| Carriers | `CarrierTest`: the adapter for partners books from one company to another through the real API |
+
+**With real shops.** WooCommerce 5.9 on WordPress and OpenCart 4.1 were installed and connected through the portal. Orders arrived by the shops' own webhooks, were booked once, and the shops showed the tracking number, the delivery, the collected cash and the return. An order without a phone number waited and went through once corrected.
+
+### Defects found by these checks and fixed
+
+- The office page of a run did not show the first result of the day, because the panel for results was not there to be filled. Its state did not follow either.
+- An error page that OpenCart sent with a success code was taken for a success.
+- Names of goods from WooCommerce came with HTML codes in them.
+- The code boxes of the developer page could not be scrolled with the keyboard, and the tick boxes in the table of messages were too small to hit.
+
+### Not finished: needs something from outside
+
+These are written and tested against recorded or stand-in answers, but have never spoken to the real service. Their boxes in the checklist stay open until they have.
+
+| Feature | What was checked | Needed |
+|---|---|---|
+| SMS (Twilio) | requests, signatures, reports of delivery | a Twilio account; its test credentials are enough to begin |
+| WhatsApp Business | templates, signatures, reports of delivery | a Meta business account with a test number |
+| Push | a message made by the server is decrypted as a browser would | a server on the internet, a browser and the push service behind it; for the rider app, Firebase |
+| Shopify | every request is valid against Shopify's official schema | a development store |
+| Magento / Adobe Commerce | the signature equals that of another OAuth library | a test shop |
+
+### Known limits
+
+- Messages are sent at least once: a crash at the wrong moment can repeat one.
+- Error texts that come from a shop, a carrier or a provider are shown as they are, in English.
+- The documentation of the API is in English.
+- Carriers can be connected and tried, but not yet chosen for a shipment. That is Phase 8, with DHL, FedEx, UPS and Aramex.
+- The OpenCart extension is for version 4.1.
+- The new Arabic and Urdu texts need a native reader, like the earlier ones.
+
+## Next: Phase 8
+
+International shipping, partner carriers, route optimisation, franchise commissions, support and claims, SLA monitoring. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).

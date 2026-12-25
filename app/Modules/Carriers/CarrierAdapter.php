@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Modules\Carriers;
+
+use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Http\PublicAddress;
+use App\Modules\Carriers\Models\CarrierAccount;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+
+/**
+ * Another company that carries parcels for us. A carrier is one class that names its credentials and what it can do.
+ * What it cannot do it does not pretend: the methods here refuse, and only an answer of the carrier becomes a result.
+ */
+abstract class CarrierAdapter
+{
+    public const LABEL = '';
+
+    /** @var array<string, array{0: string, 1: bool, 2: bool, 3?: string}> credential => label, secret, needed, hint */
+    public const FIELDS = [];
+
+    /** Of: rates, booking, label, tracking, cancellation, pickup. @var list<string> */
+    public const CAN = [];
+
+    /** @return string the name of the account at the carrier, as a proof that the credentials work */
+    abstract public function check(CarrierAccount $account): string;
+
+    /**
+     * @param  array<string, mixed>  $parcel  receiver, sender, pieces, cod_amount
+     * @return list<array{service: string, name: string, total: string, currency: string}>
+     */
+    public function rates(CarrierAccount $account, array $parcel): array
+    {
+        $this->cannot('rates');
+    }
+
+    /**
+     * @param  array<string, mixed>  $parcel  as for rates, with service and order_ref
+     * @param  string  $key  the same for the same parcel, so a repeated call books once
+     * @return array{number: string, status: string}
+     */
+    public function book(CarrierAccount $account, array $parcel, string $key): array
+    {
+        $this->cannot('booking');
+    }
+
+    /** @return string a PDF */
+    public function label(CarrierAccount $account, string $number): string
+    {
+        $this->cannot('label');
+    }
+
+    /** @return array{status: string, group: string, events: list<array{at: string, status: string, city: string|null}>} */
+    public function track(CarrierAccount $account, string $number): array
+    {
+        $this->cannot('tracking');
+    }
+
+    /** @return string open, accepted or declined */
+    public function cancel(CarrierAccount $account, string $number, string $reason, string $key): string
+    {
+        $this->cannot('cancellation');
+    }
+
+    /** @param  array{date?: string, parcels?: int, shipments?: list<string>}  $pickup */
+    public function pickup(CarrierAccount $account, array $pickup, string $key): string
+    {
+        $this->cannot('pickup');
+    }
+
+    private function cannot(string $what): never
+    {
+        throw new CarrierError(static::LABEL." does not offer this: {$what}.");
+    }
+
+    /** @param  callable(PendingRequest): Response  $call */
+    protected function call(string $url, callable $call): Response
+    {
+        try {
+            $response = $call(PublicAddress::http($url, 25)->acceptJson());
+        } catch (ConnectionException|RequestException) {
+            throw new CarrierError('No connection to the carrier.', true);
+        } catch (DomainRuleViolation $e) {
+            throw new CarrierError($e->getMessage());
+        }
+
+        if (! $response->successful()) {
+            $said = is_array($response->json()) && is_string($response->json('message')) ? ': '.mb_substr(strip_tags($response->json('message')), 0, 300) : '.';
+            throw new CarrierError("The carrier answered with {$response->status()}{$said}", $response->status() === 429 || $response->status() >= 500);
+        }
+
+        return $response;
+    }
+}

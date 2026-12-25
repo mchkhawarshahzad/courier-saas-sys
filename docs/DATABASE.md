@@ -193,15 +193,15 @@ The prepaid wallet has no table of its own: it is the ledger balance "Merchant c
 | website_settings **T** | P3 | default locale, locales, contact, social, texts per locale, switches, favicon | one row per tenant |
 | website_pages, website_sections **T** | P3 | locale, slug, kind, title, SEO, status, is_starter, version; type, content (JSON checked against the section catalogue), position, is_visible | unique (tenant, locale, slug) and (tenant, locale, kind) |
 | website_menus, website_banners, testimonials, faqs, contact_messages **T** | P3 | menu tree per place and locale; content, order and dates; messages from the contact form | |
-| happenings **T** | P7 | ulid, event, shipment, merchant or customer, subject, data, occurred_at, spread_at | written with the change itself; unique (tenant, event, subject) |
-| inbox_messages **T** | P7 | user, event, title, body, link, read_at | messages in the app |
+| happenings **T** | P7 | ulid, kind, merchant, subject, data, spread_at | written with the change itself; the log of what messages, webhooks and shops are told |
+| messages **T** | P7 | event, audience, channel, user or recipient, locale, subject, body, link, state, attempts, provider id, error, next try, read_at | unique per happening, channel and recipient; also the messages in the panel; the text of a delivery code is not kept; deleted after 90 days |
+| message_channels, message_rules, message_texts **T** | P7 | provider and credentials (encrypted), checked_at; event, audience, channel, on or off; own text per event, audience, channel and locale | unique per tenant and those columns |
+| message_preferences, message_optouts **T** | P7 | what a person switched off; addresses of receivers that want nothing more | |
 | push_subscriptions **T** | P7 | user, endpoint, keys | unique endpoint; deleted when the browser no longer answers |
-| message_templates, message_channels **T** | P7 | event, channel, locale, subject, body; provider, credentials (encrypted), checked_at | unique (tenant, event, channel, locale) |
-| messages **T** | P7 | happening, channel, recipient, locale, status, attempts, provider id, error, next_attempt_at | unique (happening, channel, recipient); the text of a delivery code is not kept |
-| message_preferences **T** | P7 | user or address of a receiver, event, channel, enabled | |
-| webhook_endpoints, webhook_deliveries **T** | P7 | merchant, url, secret (encrypted), events, disabled_at; happening, status, attempts, last answer, next_attempt_at | unique (endpoint, happening) |
-| integrations, integration_orders, integration_logs **T** | P7 | merchant, provider, store, credentials (encrypted), settings; external order id, content, status, reason, shipment; what was sent back and its answer | unique (integration, external order id) |
-| carrier_accounts, carrier_shipments, carrier_invoices **T** | P7–8 | carrier, credentials (encrypted); external number, label; reconciliation | |
+| webhook_endpoints, webhook_deliveries **T** | P7 | merchant, url, secret (encrypted), events, is_active, failing_since; content, state, attempts, last answer, next try | unique (endpoint, happening); deliveries are deleted after 30 days |
+| integrations, integration_orders, integration_logs **T** | P7 | merchant, provider, address, credentials (encrypted), settings; order number of the shop, content, state, reason, shipment, what the shop was told; calls without content | unique (integration, external order id), and one shipment per order |
+| carrier_accounts **T** | P7 | carrier, credentials (encrypted), checked_at | |
+| carrier_shipments, carrier_invoices **T** | P8 | external number, label; reconciliation | |
 | customs_declarations, customs_items **T** | P8 | shipment, incoterm, invoice no.; HS code, origin, quantity, value | |
 | restricted_commodities **T** | P8 | country, HS prefix or keyword, action | |
 | tickets, ticket_messages, claims, claim_events **T** | P8 | subject, priority, SLA due, assignee; type, amount, resolution | |

@@ -94,55 +94,55 @@ Pricing engine, COD, cash handover, settlements, invoicing, accounting, financia
 
 One Flutter app for the riders of every company, for Android and iOS, in `mobile/rider_app`. It talks to a versioned API on each company's own address.
 
-- [ ] A full delivery day done without a connection (shift, loading, start, deliveries with signature, photo and cash, a pickup, a failed stop) arrives complete and once after reconnection, checked with the app's own code against a real server.
-- [ ] Sending the same batch again, or twice at the same moment, changes nothing: one proof, one collection, one ledger entry.
-- [ ] An action that no longer fits is refused with its reason and waits for staff in a list, with its proof files and any cash the rider reported. It is never dropped silently, on the phone or on the server.
-- [ ] The time of an offline action is the time it happened, also when the phone's clock is wrong.
-- [ ] The app cannot get around a rule: required proof, the amount to collect, and scanning are decided by the same server code as on the web pages.
-- [ ] A photo that was interrupted during upload is sent again without a second copy.
-- [ ] Location is recorded only while the rider is on shift and not on a break. Points outside of that are refused by the server too, and old ones are deleted.
-- [ ] The sign-in token is kept in the keystore of the phone and only as a hash on the server. Staff see a rider's phones and can sign one out. Deactivation, a new password and a new email address sign out every phone.
-- [ ] A rider sees only their own work, and only in their own company.
-- [ ] Barcodes and QR codes are read with the camera; a number can always be typed.
+- [x] A full delivery day done without a connection (shift, loading, start, deliveries with signature, photo and cash, a pickup, a failed stop) arrives complete and once after reconnection, checked with the app's own code against a real server.
+- [x] Sending the same batch again, or twice at the same moment, changes nothing: one proof, one collection, one ledger entry.
+- [x] An action that no longer fits is refused with its reason and waits for staff in a list, with its proof files and any cash the rider reported. It is never dropped silently, on the phone or on the server.
+- [x] The time of an offline action is the time it happened, also when the phone's clock is wrong.
+- [x] The app cannot get around a rule: required proof, the amount to collect, and scanning are decided by the same server code as on the web pages.
+- [x] A photo that was interrupted during upload is sent again without a second copy.
+- [x] Location is recorded only while the rider is on shift and not on a break. Points outside of that are refused by the server too, and old ones are deleted.
+- [x] The sign-in token is kept in the keystore of the phone and only as a hash on the server. Staff see a rider's phones and can sign one out. Deactivation, a new password and a new email address sign out every phone.
+- [x] A rider sees only their own work, and only in their own company.
+- [x] Barcodes and QR codes are read with the camera; a number can always be typed.
 - [ ] A change of the work reaches the phone by push message. The message holds no personal data. Without a Firebase project the app asks the server by itself, and no screen promises push.
-- [ ] The app works in English, Arabic and Urdu, right to left, in light and dark, with large text and with a screen reader.
-- [ ] A plan without the rider app does not let its riders sign in to it.
-- [ ] The Android package and the iOS app are built from the repository by the CI.
+- [x] The app works in English, Arabic and Urdu, right to left, in light and dark, with large text and with a screen reader.
+- [x] A plan without the rider app does not let its riders sign in to it.
+- [x] The Android package and the iOS app are built from the repository by the CI.
 
 ## Phase 7 — Integrations
 
 REST API, webhooks, notifications by email, SMS, WhatsApp, push and in the app, shop integrations, and the framework for carriers.
 
 API
-- [ ] Every endpoint of section 23 is in the OpenAPI file, and the tests check real responses against that file.
-- [ ] A key reaches only its own merchant, and only what its scopes allow. Another merchant's or company's numbers answer like numbers that do not exist.
-- [ ] A key is shown once and stored as a hash. Revoking it, its end date and a suspended merchant stop it at once.
-- [ ] Repeating a request with the same idempotency key returns the first response, also when both arrive at the same moment. The same key with other content is refused.
-- [ ] Requests are limited per minute and by the plan per month, and every request is in a log without names, addresses or secrets.
-- [ ] The PHP, JavaScript and Python examples are run by a test against a real server.
+- [x] Every endpoint of section 23 is in the OpenAPI file, and the tests check real responses against that file.
+- [x] A key reaches only its own merchant, and only what its scopes allow. Another merchant's or company's numbers answer like numbers that do not exist.
+- [x] A key is shown once and stored as a hash. Revoking it, its end date and a suspended merchant stop it at once.
+- [x] Repeating a request with the same idempotency key returns the first response, also when both arrive at the same moment. The same key with other content is refused.
+- [x] Requests are limited per minute and by the plan per month, and every request is in a log without names, addresses or secrets.
+- [x] The PHP, JavaScript and Python examples are run by a test against a real server.
 
 Webhooks
-- [ ] Webhooks are signed, retried with growing delays, and visible in a log, from which one can be sent again.
-- [ ] An address inside our own network cannot be called, also not through DNS or a redirect.
+- [x] Webhooks are signed, retried with growing delays, and visible in a log, from which one can be sent again.
+- [x] An address inside our own network cannot be called, also not through DNS or a redirect.
 
 Notifications
-- [ ] Each of the twelve events reaches the right people once, only after the change is saved, and a failing provider never stops the work itself.
-- [ ] Companies change the texts per event, channel and language, and see a preview. An unknown placeholder is refused.
-- [ ] Every message is in a log with its state. Delivery codes never appear in a log, a webhook or the panel.
-- [ ] People switch off what they do not want. The delivery code cannot be switched off.
-- [ ] A provider without credentials shows "not set up" and cannot be used.
+- [x] Each of the twelve events reaches the right people once, only after the change is saved, and a failing provider never stops the work itself.
+- [x] Companies change the texts per event, channel and language, and see a preview. An unknown placeholder is refused.
+- [x] Every message is in a log with its state. Delivery codes never appear in a log, a webhook or the panel.
+- [x] People switch off what they do not want. The delivery code cannot be switched off.
+- [x] A provider without credentials shows "not set up" and cannot be used.
 
 Shops
-- [ ] The same order arriving twice, by webhook and by import at the same moment, creates one shipment.
-- [ ] A webhook from a shop without a valid signature changes nothing.
-- [ ] Tracking number, status, collected cash and returns go back to the shop. What fails is tried again and is visible.
-- [ ] An order that cannot be booked waits in a list with its reason, and can be put right.
+- [x] The same order arriving twice, by webhook and by import at the same moment, creates one shipment.
+- [x] A webhook from a shop without a valid signature changes nothing.
+- [x] Tracking number, status, collected cash and returns go back to the shop. What fails is tried again and is visible.
+- [x] An order that cannot be booked waits in a list with its reason, and can be put right.
 
 Carriers
-- [ ] A new carrier is one class. Without credentials no carrier can book, and no screen shows a made-up result.
+- [x] A new carrier is one class. Without credentials no carrier can book, and no screen shows a made-up result.
 
 Outside services
-- [ ] Each live provider is tested against its official sandbox before its box in the checklist is ticked: Twilio, WhatsApp, Shopify, WooCommerce, Magento and OpenCart.
+- [ ] Each live provider is tested against its official sandbox before its box in the checklist is ticked: Twilio, WhatsApp, Shopify, WooCommerce, Magento and OpenCart. Done for WooCommerce and OpenCart; the others need accounts.
 
 ## Phase 8 — Advanced logistics
 

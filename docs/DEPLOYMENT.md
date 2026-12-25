@@ -36,6 +36,9 @@ Copy `.env.example` to `.env`, run `php artisan key:generate`, and change:
 | `MAIL_*` | Your SMTP provider, and a sender address on your domain |
 | `RIDER_APP_MIN_VERSION` | Oldest version of the rider app that may work. Raise it only after the new version is in both stores |
 | `FCM_CREDENTIALS` | Path to the service account file of your Firebase project, outside of the web folder and readable by PHP only. Empty: no push messages |
+| `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` | Both from `php artisan webpush:keys`, once. New keys end every push subscription of a browser. Empty: no push messages in browsers |
+| `OUTBOUND_ALLOW_PRIVATE` | Leave it out. It lets webhooks and shop addresses reach your own network and is meant for development only |
+| `SHOPIFY_API_VERSION`, `WHATSAPP_API_VERSION` | Leave them out unless Shopify or Meta retires the version in `config/services.php` |
 | `LOG_STACK`, `LOG_LEVEL` | `daily`, `warning` |
 
 Keep a copy of `APP_KEY` somewhere safe. Without it, encrypted data cannot be read.
@@ -101,6 +104,9 @@ The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, 
 - Two kinds of worker run: `courier-worker` for everything short and for imports, `courier-reports` for exports. Large imports delay other jobs of the first kind only if all its processes are busy; raise `numprocs` then.
 - `courier-live` (Reverb) tells open pages when something changes. NGINX passes `/live/` on to it. If it stops, work goes on and pages ask every 20 seconds.
 - `rider-app:prune` deletes positions of riders after 30 days and files that no action used after 14 days, every night.
+- `messages:sweep` runs every minute and finds messages, webhooks and calls to shops whose job got lost. `shops:poll` asks the shops for new orders every five minutes. Both need the scheduler.
+- Kept for 30 days: the logs of the API, webhooks and shops. For 90 days: messages, and the content of shop orders. Every night the rest is deleted.
+- A provider or shop that is down is not a fault of the server: it shows in the log of the company or merchant, not in `failed_jobs`.
 - Exports are deleted after 7 days by the scheduler.
 - Logs: `storage/logs`.
 
@@ -118,7 +124,21 @@ Turn on binary logs to restore to a point in time, and versioning on the bucket.
 
 With several web servers, run `courier-live` on one, reachable from the others only, and point `REVERB_HOST` and the `/live/` block of NGINX at it. Web servers and workers keep no state once sessions are in Redis and files in S3, so add more of either. Run the scheduler on every server or one; tasks take a lock in Redis so each runs once. Moving a large company to its own database is described in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## 8. The rider app
+## 8. Messages, shops and carriers
+
+Each company enters its own accounts under Notifications and Carriers, and each merchant its shops in the portal. Nothing of that belongs in `.env`. What they need:
+
+| Service | Needed |
+|---|---|
+| SMS | A Twilio account with a number or a messaging service |
+| WhatsApp | A WhatsApp Business account at Meta, a permanent token, and a template approved by Meta for each text. The page of a text shows what to submit |
+| Shopify | An app in Shopify's Dev Dashboard, in the organization of the store, with access to customer data approved |
+| Magento / Adobe Commerce | An integration in the shop's admin |
+| WooCommerce, OpenCart | A key made in the shop; our extension, downloaded from the portal |
+
+The addresses at which Twilio, Meta and the shops report must be reachable from the internet, with a valid certificate.
+
+## 9. The rider app
 
 One app serves all companies. You need a developer account at Google and at Apple, in the name of your business.
 

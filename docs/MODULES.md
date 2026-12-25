@@ -343,6 +343,7 @@ Push messages go through Firebase, from the queue, and say only that something c
 | `requests.write` | pickup requests |
 | `rates.read` | rate quotation, services, branches |
 | `finance.read` | COD statement, settlements, invoices |
+| `orders.write` | orders of the merchant's own website |
 | `webhooks.manage` | webhook subscriptions |
 
 - **Same request twice:** writes need an `Idempotency-Key`. The first request stores a row under a unique key before it works; a second one waits for its result and gets the same answer. Keys are kept for 24 hours.
@@ -367,34 +368,42 @@ A happening is written in the same transaction as the change, so it is neither l
 | Event | Sender or merchant | Receiver |
 |---|---|---|
 | Booking confirmation, pickup confirmation | yes | – |
-| Dispatched, in transit | in the app only | yes, off at first |
-| Out for delivery | – | yes |
-| Delivery code | – | always, on every channel that is set up |
+| Dispatched, in transit | yes, off at first | yes, off at first |
+| Out for delivery | yes, off at first | yes |
+| Delivery code | – | always, on every channel that is set up and for which the shipment has an address or number |
 | Delivered, failed delivery | yes | yes |
 | Return initiated | yes | – |
 | COD settlement completed, invoice generated, payment received | yes | – |
 
 - **Texts:** the company changes them per event, channel and language. Placeholders come from a fixed list per event. Without an own text the standard text of the language is used.
+- **Which bookings:** single bookings of a merchant and of a customer are confirmed. Bulk bookings and returns are not, because the person has just seen the list.
+- **Sent at least once:** if a worker is killed after a provider took the message and before that is written down, the message goes out twice. The other way round it would be lost.
 - **Providers:** email through the company's own SMTP server, or the platform's; SMS through Twilio; WhatsApp through Meta's Cloud API, which needs templates approved by Meta; push to browsers by the Web Push standard, and to the rider app through Firebase. Credentials are encrypted, never shown again, and can be tried with a message to oneself.
 - **Failures:** a temporary error is retried after 1, 5, 30 and 120 minutes. A final one, such as a wrong number, is not.
 - **Preferences:** merchants and customers choose event and channel in their account. Receivers without an account stop email with a link in the message, and SMS by replying STOP at Twilio.
 
 ### Webhooks (Phase 7)
 
-`POST` with JSON. `X-Courier-Signature: t=<time>,v1=<HMAC-SHA256 of "time.body">`. Any 2xx answer within 10 seconds counts as received. Otherwise it is sent again after 1, 5 and 30 minutes, 2, 6, 12 and 24 hours. After 3 days without any success the endpoint is switched off and the merchant told. The order is not guaranteed; each event has an id and a time. Only HTTPS, only public addresses, no redirects; the address that was checked is the one connected to.
+`POST` with JSON. `X-Courier-Signature: t=<time>,v1=<HMAC-SHA256 of "time.body">`. Any 2xx answer within 10 seconds counts as received. Otherwise it is sent again after 1, 5 and 30 minutes, 2, 6, 12 and 24 hours. After 3 days without any success the endpoint is switched off and the merchant told. The order is not guaranteed; each event has an id and a time, and the same id may come twice. The events are those of the notifications, one kind for every status change, and `ping` for a trial. Staff see a merchant's keys and webhooks on the merchant's page and can revoke a key. Only HTTPS, only public addresses, no redirects; the address that was checked is the one connected to.
 
 ### Shops (Phase 7)
 
 | Shop | Orders come by | Results go back by |
 |---|---|---|
 | WooCommerce | signed webhook and import through its REST API | order note, status and meta data |
-| Shopify | signed webhook and import through its GraphQL Admin API | fulfilment with tracking number, order marked as paid |
+| Shopify | signed webhook, and import through its GraphQL Admin API | fulfilment with tracking number, order marked as paid |
 | Magento / Adobe Commerce | import through its REST API every 5 minutes | shipment with track, order comment |
 | OpenCart | our extension, signed | the same extension |
 | Custom PHP website | our PHP client | webhooks |
 | Anything else | `POST /api/v1/orders` | webhooks |
 
-An order becomes one row, unique for shop and order number, before anything is booked. The merchant chooses whether orders are booked at once or wait for a click, which states of an order count, where parcels are collected, and which service is used. An order that cannot be booked keeps its reason in the list. Every call to a shop is in the log of the integration, without credentials.
+An order becomes one row, unique for shop and order number, before anything is booked. The merchant chooses whether orders are booked at once or wait for a click, which states of an order count, where parcels are collected, and which service is used. An order that cannot be booked keeps its reason in the list. Every call to a shop is in the log of the integration for 30 days, without credentials or content. The content of an order is deleted after 90 days; what remains is its number, so that it is not booked again.
+
+- **What fails** is tried again after 1, 5 and 30 minutes, 2, 6 and 12 hours. After that it stays in the list, and the merchant can start it again.
+- **What the merchant corrects** in an order stays, also when the shop sends the order again.
+- **Cancelled in the shop** after booking: a cancellation request goes to the company, which decides.
+- **Magento** has no webhooks of its own, so new orders arrive within five minutes. For the other shops the same question every five minutes finds webhooks that got lost.
+- **OpenCart** has no suitable API for orders, so we supply an extension, which the merchant downloads from the portal.
 
 ### Carriers (Phase 7, used in Phase 8)
 

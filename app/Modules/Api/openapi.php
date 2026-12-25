@@ -4,6 +4,7 @@ use App\Modules\Api\Models\ApiKey;
 use App\Modules\Messaging\Models\Happening;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
+use App\Modules\Shops\Models\IntegrationOrder;
 
 /*
  * The description of the API, as OpenAPI 3.1. ApiTest compares it with the routes and with real answers,
@@ -62,7 +63,7 @@ return static function (string $server, string $company): array {
         'info' => ['title' => "{$company} API", 'version' => '1.0.0', 'description' => 'Book and track shipments from your own program. Every request needs a key: `Authorization: Bearer ck_…`. Times are in UTC, amounts are text with four decimals. Within version 1 fields and addresses are only added, so ignore what you do not know.'],
         'servers' => [['url' => $server.'/api/v1']],
         'security' => [['key' => []]],
-        'tags' => array_map(fn ($name) => ['name' => $name], ['Account', 'Shipments', 'Pickups', 'Prices', 'Money', 'Webhooks']),
+        'tags' => array_map(fn ($name) => ['name' => $name], ['Account', 'Shipments', 'Pickups', 'Prices', 'Money', 'Orders', 'Webhooks']),
         'paths' => [
             '/me' => ['get' => $operation('Account', 'Try your key', null, [200 => $one('Me')])],
             '/shipments' => [
@@ -94,6 +95,13 @@ return static function (string $server, string $company): array {
             '/invoices' => ['get' => $operation('Money', 'List invoices and notes', 'finance.read', [200 => $paged('Invoice')], ['parameters' => $pages])],
             '/invoices/{id}' => ['get' => $operation('Money', 'Show an invoice', 'finance.read', [200 => $one('InvoiceWithItems')], ['parameters' => [$path('id', 'Id of the invoice')]])],
             '/invoices/{id}/pdf' => ['get' => $operation('Money', 'Download an invoice', 'finance.read', [200 => $file('application/pdf')], ['parameters' => [$path('id', 'Id of the invoice')]])],
+            '/orders' => ['post' => $operation('Orders', 'Send an order of your shop', 'orders.write', [201 => $one('Order')], ['idempotent' => true, 'body' => $input([
+                'shop' => $maybe('Id of the shop in the portal; needed when you have several of your own'), 'id' => $text('Your id of the order. The same id is the same order, however often it comes', '1001'), 'number' => $text('What people see', 'ORDER-1001'),
+                'receiver' => $ref('NewContact'), 'items' => $list($input(['name' => $text('', 'Blue cup'), 'quantity' => ['type' => 'integer', 'minimum' => 1]], ['name', 'quantity'])), 'weight' => [...$amount, 'description' => 'Kilograms. Left out, the usual weight of the shop is used'],
+                'cod_amount' => [...$amount, 'description' => 'To collect at the door. Nothing means it is paid'], 'currency' => $maybe('Your own when left out', 'PKR'), 'service' => $maybe('The usual one of the shop when left out'), 'note' => $maybe('For the rider'),
+            ], ['id', 'receiver']), 'about' => 'Unlike a shipment, an order never fails because something is missing: it waits in the portal with the reason, where a person can put it right. With automatic booking it has a shipment moments later; a webhook tells you, or ask for the order.'])],
+            '/orders/{id}' => ['get' => $operation('Orders', 'Show an order', 'orders.write', [200 => $one('Order')], ['parameters' => [$path('id', 'Id from the answer to the order')]])],
+            '/orders/{id}/cancel' => ['post' => $operation('Orders', 'Cancel an order', 'orders.write', [200 => $one('Order')], ['idempotent' => true, 'needs' => false, 'body' => $input([]), 'parameters' => [$path('id', 'Id from the answer to the order')], 'about' => 'If it is booked already, we ask the company to cancel the shipment.'])],
             '/webhooks' => [
                 'get' => $operation('Webhooks', 'List webhooks', 'webhooks.manage', [200 => $many('Webhook')]),
                 'post' => $operation('Webhooks', 'Add a webhook', 'webhooks.manage', [201 => $one('NewWebhook')], ['idempotent' => true, 'body' => $input(['url' => $text('Starts with https://', 'https://shop.example/courier'), 'events' => $list(['type' => 'string', 'enum' => array_keys(Happening::KINDS)])], ['url', 'events']), 'about' => 'The secret to check signatures with is only in this answer.']),
@@ -104,6 +112,7 @@ return static function (string $server, string $company): array {
         'components' => [
             'securitySchemes' => ['key' => ['type' => 'http', 'scheme' => 'bearer', 'description' => 'Made in the merchant portal under API. Scopes: '.implode(', ', array_keys(ApiKey::SCOPES))]],
             'schemas' => [
+                'Order' => $object(['id' => $text(), 'order_id' => $text('Your id', '1001'), 'number' => $text('', 'ORDER-1001'), 'state' => ['type' => 'string', 'enum' => array_keys(IntegrationOrder::STATES)], 'reason' => $maybe('Why it is not booked'), 'shipment' => $maybe('Tracking number', 'TRK2600001372')]),
                 'Webhook' => $object($webhook = ['id' => $text(), 'url' => $text(), 'events' => $list(['type' => 'string']), 'is_active' => ['type' => 'boolean'], 'failing_since' => $noTime]),
                 'NewWebhook' => $object([...$webhook, 'secret' => $text('', 'whsec_…')]),
                 'Event' => $object(['id' => $text('The same when an event is sent again'), 'type' => ['type' => 'string', 'enum' => [...array_keys(Happening::KINDS), 'ping']], 'created_at' => $time, 'data' => ['type' => 'object', 'description' => 'For shipments: number, order_ref, status, status_label, status_group, at, city, cash_on_delivery. Otherwise the same fields as the request, settlement or invoice has in this API; a payment has number, received_on, method, amount.']]),

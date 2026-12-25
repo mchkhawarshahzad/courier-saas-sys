@@ -37,6 +37,8 @@ use App\Modules\Shipments\Models\ShipmentPiece;
 use App\Modules\Shipments\ShipmentBooker;
 use App\Modules\Shipments\StatusMachine;
 use App\Modules\Shipments\TrackingNumbers;
+use App\Modules\Shops\Models\Integration;
+use App\Modules\Shops\ShopOrders;
 use App\Modules\Website\DomainManager;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
@@ -149,6 +151,14 @@ $action = match ($scenario) {
             $response = $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request);
             file_put_contents("{$input['dir']}/{$worker}", $response->getStatusCode().' '.$response->getContent());
         };
+    },
+    // The same order of a shop, by webhook and by the regular round at the same moment.
+    'shop' => function () use ($app, $context, $tenant) {
+        $context->enter($tenant);
+        $shop = Integration::query()->firstOrFail();
+        $orders = $app->make(ShopOrders::class);
+
+        return fn () => $orders->book($orders->take($shop, json_decode((string) getenv('RACE_INPUT'), true)))->state === 'booked' ?: throw new DomainRuleViolation('Not booked.');
     },
     'domain' => function () use ($app, $context, $tenant, $worker) {
         $context->enter($tenant);

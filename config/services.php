@@ -49,5 +49,8 @@ return [
     // The keys browsers use to recognise our push messages: php artisan webpush:keys
     'webpush' => ['public' => env('WEBPUSH_PUBLIC_KEY'), 'private' => env('WEBPUSH_PRIVATE_KEY')],
 
+    // Shopify supports each version for a year.
+    'shopify' => ['version' => env('SHOPIFY_API_VERSION', '2026-10')],
+
     'whatsapp' => ['version' => env('WHATSAPP_API_VERSION', 'v26.0')],
 ];

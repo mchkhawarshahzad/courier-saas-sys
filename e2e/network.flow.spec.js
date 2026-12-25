@@ -70,6 +70,7 @@ test('a rider delivers on the phone while the office watches', async ({ page: of
 
     // The office did not touch its page.
     await expect(office.locator('main li', { hasText: number }).getByText('Done')).toBeVisible({ timeout: 8000 });
+    await expect(office.locator('.page-head').getByText('On the road')).toBeVisible();
     await office.goto(`${site}/app/shipments?q=${number}`);
     await office.locator('td a.main').first().click();
     await expect.poll(() => office.locator('.proof-files img').evaluate((i) => i.naturalWidth)).toBeGreaterThan(100);

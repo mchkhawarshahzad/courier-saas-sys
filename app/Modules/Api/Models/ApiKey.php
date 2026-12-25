@@ -25,7 +25,7 @@ class ApiKey extends Model
     use BelongsToTenant, HasPublicId;
 
     public const SCOPES = [
-        'shipments.read' => 'See shipments, labels and proof of delivery', 'shipments.write' => 'Book and cancel shipments', 'requests.write' => 'Ask for pickups',
+        'shipments.read' => 'See shipments, labels and proof of delivery', 'shipments.write' => 'Book and cancel shipments', 'orders.write' => 'Send orders of a shop', 'requests.write' => 'Ask for pickups',
         'rates.read' => 'Prices, services and branches', 'finance.read' => 'Collected cash, settlements and invoices', 'webhooks.manage' => 'Set up webhooks',
     ];
 

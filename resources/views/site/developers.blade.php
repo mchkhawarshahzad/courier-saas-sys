@@ -7,18 +7,18 @@
 <div class="w-tool"><div class="wrap w-docs">
     <nav aria-label="On this page"><ul><li><a href="#start">Start</a></li><li><a href="#rules">Rules</a></li><li><a href="#webhooks">Webhooks</a></li><li><a href="#requests">Requests</a></li><li><a href="#fields">Fields</a></li></ul></nav>
     <div class="w-prose">
-        <h2 id="start">Start</h2><ol><li>Sign in to the <a href="/merchant/api">merchant portal</a>, open API and webhooks, and make a key.</li><li>Try it:<pre class="code">curl {{ $base }}/me -H "Authorization: Bearer ck_YOUR_KEY"</pre></li><li>Take a client, or make your own from the <a href="/developers/openapi.json">OpenAPI file</a>. Each client is one file without packages; it repeats what failed for a moment and checks webhook signatures.</li></ol>
+        <h2 id="start">Start</h2><ol><li>Sign in to the <a href="/merchant/api">merchant portal</a>, open API and webhooks, and make a key.</li><li>Try it:<pre class="code" tabindex="0">curl {{ $base }}/me -H "Authorization: Bearer ck_YOUR_KEY"</pre></li><li>Take a client, or make your own from the <a href="/developers/openapi.json">OpenAPI file</a>. Each client is one file without packages; it repeats what failed for a moment and checks webhook signatures.</li></ol>
         <p>@foreach ($clients as $k => [$name])<a class="btn btn-plain me-2 mb-2" href="/developers/clients/{{ $k }}">{{ $name }}</a>@endforeach</p>
         @php $order = ['service' => $service, 'receiver' => ['name' => 'Sana Malik', 'phone' => '+92 300 1234567', 'line1' => '12 Mall Road', 'city' => 'Karachi'], 'pieces' => [['weight' => '1.2', 'contents' => 'Books']], 'cod_amount' => '3000', 'order_ref' => '1001'];
             $json = str_replace(['":', '","', '},"', '],"'], ['": ', '", "', '}, "', '], "'], json_encode($order)); $php = strtr($json, ['{' => '[', '}' => ']', '": ' => "' => ", '"' => "'"]); @endphp
-        <details open><summary>PHP</summary><pre class="code">require 'courier.php';
+        <details open><summary>PHP</summary><pre class="code" tabindex="0">require 'courier.php';
 $courier = new Courier('{{ $base }}', getenv('COURIER_KEY'));
 
 $shipment = $courier->post('/shipments', {{ $php }}, ['Idempotency-Key' => 'order-1001'])['data'];
 
 echo $shipment['number'];
 file_put_contents('label.pdf', $courier->get("/shipments/{$shipment['number']}/label", [], 'application/pdf'));</pre></details>
-        <details><summary>JavaScript</summary><pre class="code">import { writeFile } from 'node:fs/promises';
+        <details><summary>JavaScript</summary><pre class="code" tabindex="0">import { writeFile } from 'node:fs/promises';
 import { Courier } from './courier.mjs';
 const courier = new Courier('{{ $base }}', process.env.COURIER_KEY);
 
@@ -26,7 +26,7 @@ const { data: shipment } = await courier.post('/shipments', {{ $json }}, { 'Idem
 
 console.log(shipment.number);
 await writeFile('label.pdf', await courier.get(`/shipments/${shipment.number}/label`, {}, 'application/pdf'));</pre></details>
-        <details><summary>Python</summary><pre class="code">import os
+        <details><summary>Python</summary><pre class="code" tabindex="0">import os
 from courier import Courier
 courier = Courier("{{ $base }}", os.environ["COURIER_KEY"])
 
@@ -44,7 +44,7 @@ open("label.pdf", "wb").write(courier.get(f"/shipments/{shipment['number']}/labe
         <h3>Versions</h3><p>This is version 1. We add fields and requests without a new version, so ignore what you do not know. What would break your program gets a new address, and version 1 stays for at least a year after that.</p>
         <h2 id="webhooks">Webhooks</h2><p>We call your address with <code>POST</code> when something happens. Answer with any 2xx within 10 seconds, and do slow work afterwards.</p>
         <table><thead><tr><th scope="col">Event</th><th scope="col">When</th></tr></thead><tbody>@foreach ($api['webhooks'] as $k => $w)<tr><td><code>{{ $k }}</code></td><td>{{ $w['post']['summary'] }}</td></tr>@endforeach</tbody></table>
-        <pre class="code">{"id": "01JX…", "type": "shipment.status_changed", "created_at": "2026-06-15T09:30:00Z",
+        <pre class="code" tabindex="0">{"id": "01JX…", "type": "shipment.status_changed", "created_at": "2026-06-15T09:30:00Z",
  "data": {"number": "TRK2600001372", "order_ref": "1001", "status": "delivered", "status_group": "delivered", …}}</pre>
         <p><strong>Check the signature.</strong> <code>X-Courier-Signature: t=TIME,v1=HEX</code> is the HMAC-SHA256 of <code>TIME.BODY</code> with the secret of your webhook. The clients do it: <code>Courier::event($body, $header, $secret)</code>. Refuse events older than five minutes.</p>
         <p><strong>An event can arrive twice, or after a later one.</strong> Remember the <code>id</code> and ignore what you know. For the present state ask for the shipment.</p>

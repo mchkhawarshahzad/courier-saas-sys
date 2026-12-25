@@ -9,11 +9,11 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | 3 | 58 | 58 |
 | 4 | 89 | 89 |
 | 5 | 110 | 110 |
-| 6 | 0 | 27 |
-| 7 | 0 | 69 |
+| 6 | 26 | 27 |
+| 7 | 64 | 69 |
 | 8 | 0 | 62 |
 | 9 | 0 | 39 |
-| **All** | **400** | **597** |
+| **All** | **490** | **597** |
 
 ## 2. Multi-tenant architecture
 
@@ -37,8 +37,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Independent financial records — P5
 - [x] Independent pricing configuration — P5
 - [x] Multiple currencies per tenant — P5
-- [ ] Independent notification templates — P7
-- [ ] Isolation of APIs — P7
+- [x] Independent notification templates — P7
+- [x] Isolation of APIs — P7
 - [ ] Independent franchises — P8
 
 ## 3. SaaS super admin
@@ -64,8 +64,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Platform settings — P1
 - [x] Shipment limits — P2
 - [x] Branch limits — P2
-- [ ] API usage limits — P7
-- [ ] Global notification settings — P7
+- [x] API usage limits — P7
+- [x] Global notification settings — P7
 - [ ] Automated recurring billing — P9
 - [ ] Invoice and payment history — P9
 - [ ] Coupons and discounts — P9
@@ -75,7 +75,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 3b. Add-ons, credits and platform profit
 
-- [ ] Premium carrier connectors: activation and expiry switch — P7
+- [x] Premium carrier connectors: activation and expiry switch — P7
 - [ ] Unlimited add-ons — P9
 - [ ] Add-on pricing in several currencies — P9
 - [ ] One-time, monthly, annual and usage prices — P9
@@ -177,8 +177,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Booking from merchant portal — P3
 - [x] Booking from public website — P3
 - [x] Assigned rider — P4
-- [ ] Booking through REST API — P7
-- [ ] Booking from shop integrations — P7
+- [x] Booking through REST API — P7
+- [x] Booking from shop integrations — P7
 
 ## 7. Lifecycle and tracking
 
@@ -188,7 +188,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Invalid transition prevention — P2
 - [x] Unauthorised change prevention — P2
 - [x] GPS on events — P4
-- [ ] Notification status on events — P7
+- [x] Notification status on events — P7
 
 ## 8. Branches and franchises
 
@@ -292,9 +292,9 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Account statements — P5
 - [x] Outstanding balance — P5
 - [x] Rate card — P5
-- [ ] API credentials — P7
-- [ ] Webhook configuration — P7
-- [ ] Notifications — P7
+- [x] API credentials — P7
+- [x] Webhook configuration — P7
+- [x] Notifications — P7
 - [ ] Support tickets — P8
 
 ## 12. Rider management
@@ -318,34 +318,34 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] COD collection — P5
 - [x] Cash handover — P5
 - [x] Delivery commission — P5
-- [ ] Live location in working periods — P6
+- [x] Live location in working periods — P6
 
 ## 13. Flutter rider app
 
-- [ ] Secure login — P6
-- [ ] Dashboard — P6
-- [ ] Assigned pickups — P6
-- [ ] Assigned deliveries — P6
-- [ ] Barcode scanner — P6
-- [ ] QR scanner — P6
-- [ ] Navigation — P6
-- [ ] Delivery route — P6
-- [ ] Recipient contact — P6
-- [ ] Delivery instructions — P6
-- [ ] OTP verification — P6
-- [ ] Electronic signature — P6
-- [ ] Delivery photo — P6
-- [ ] GPS capture — P6
-- [ ] COD collection — P6
-- [ ] Payment confirmation — P6
-- [ ] Failed delivery reason — P6
-- [ ] Return collection — P6
-- [ ] Daily cash summary — P6
-- [ ] Offline operation — P6
-- [ ] Automatic sync — P6
+- [x] Secure login — P6
+- [x] Dashboard — P6
+- [x] Assigned pickups — P6
+- [x] Assigned deliveries — P6
+- [x] Barcode scanner — P6
+- [x] QR scanner — P6
+- [x] Navigation — P6
+- [x] Delivery route — P6
+- [x] Recipient contact — P6
+- [x] Delivery instructions — P6
+- [x] OTP verification — P6
+- [x] Electronic signature — P6
+- [x] Delivery photo — P6
+- [x] GPS capture — P6
+- [x] COD collection — P6
+- [x] Payment confirmation — P6
+- [x] Failed delivery reason — P6
+- [x] Return collection — P6
+- [x] Daily cash summary — P6
+- [x] Offline operation — P6
+- [x] Automatic sync — P6
 - [ ] Push notifications — P6
-- [ ] Delivery history — P6
-- [ ] Duplicate delivery and COD prevention in sync — P6
+- [x] Delivery history — P6
+- [x] Duplicate delivery and COD prevention in sync — P6
 
 ## 14. Proof of delivery
 
@@ -460,19 +460,19 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 ## 19. Notifications
 
 - [x] Transactional platform email (sign-up, approval, invitation, reset, suspension, expiry) — P1
-- [ ] Email with tenant provider — P7
+- [x] Email with tenant provider — P7
 - [ ] SMS — P7
 - [ ] WhatsApp Business — P7
 - [ ] Push — P7
-- [ ] In-app — P7
-- [ ] Webhooks — P7
-- [ ] Twelve shipment and finance events — P7
-- [ ] Tenant templates — P7
-- [ ] Template languages — P7
-- [ ] Provider configuration — P7
-- [ ] Delivery logs — P7
-- [ ] Retries — P7
-- [ ] Preferences — P7
+- [x] In-app — P7
+- [x] Webhooks — P7
+- [x] Twelve shipment and finance events — P7
+- [x] Tenant templates — P7
+- [x] Template languages — P7
+- [x] Provider configuration — P7
+- [x] Delivery logs — P7
+- [x] Retries — P7
+- [x] Preferences — P7
 
 ## 20. International
 
@@ -494,8 +494,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 21. Carriers and partners
 
-- [ ] Carrier adapter framework — P7
-- [ ] Carrier account configuration — P7
+- [x] Carrier adapter framework — P7
+- [x] Carrier account configuration — P7
 - [ ] DHL — P8
 - [ ] FedEx — P8
 - [ ] UPS — P8
@@ -515,50 +515,50 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 22. E-commerce
 
-- [ ] WooCommerce — P7
+- [x] WooCommerce — P7
 - [ ] Shopify — P7
 - [ ] Magento / Adobe Commerce — P7
-- [ ] OpenCart — P7
-- [ ] Custom PHP sites — P7
-- [ ] Generic REST — P7
-- [ ] Automatic order import — P7
-- [ ] Manual order import — P7
-- [ ] Shipment creation — P7
-- [ ] Tracking number sync — P7
-- [ ] Order status sync — P7
-- [ ] COD sync — P7
-- [ ] Return sync — P7
-- [ ] Webhook processing — P7
-- [ ] Duplicate order prevention — P7
-- [ ] Integration logs — P7
-- [ ] Failed sync retry — P7
+- [x] OpenCart — P7
+- [x] Custom PHP sites — P7
+- [x] Generic REST — P7
+- [x] Automatic order import — P7
+- [x] Manual order import — P7
+- [x] Shipment creation — P7
+- [x] Tracking number sync — P7
+- [x] Order status sync — P7
+- [x] COD sync — P7
+- [x] Return sync — P7
+- [x] Webhook processing — P7
+- [x] Duplicate order prevention — P7
+- [x] Integration logs — P7
+- [x] Failed sync retry — P7
 
 ## 23. Developer API
 
-- [ ] Authentication — P7
-- [ ] Create shipment — P7
-- [ ] Bulk create — P7
-- [ ] Track — P7
-- [ ] Cancel — P7
-- [ ] Pickup requests — P7
-- [ ] Rate quotation — P7
-- [ ] Labels — P7
-- [ ] Proof of delivery — P7
-- [ ] COD statements — P7
-- [ ] Settlements — P7
-- [ ] Invoices — P7
-- [ ] Branch locations — P7
-- [ ] Webhook subscriptions — P7
-- [ ] API keys — P7
-- [ ] Scoped permissions — P7
-- [ ] Rate limiting — P7
-- [ ] Idempotency — P7
-- [ ] Request logs — P7
-- [ ] Versioning — P7
-- [ ] OpenAPI documentation — P7
-- [ ] PHP, JavaScript and Python examples — P7
-- [ ] Webhook signatures — P7
-- [ ] Retry policies — P7
+- [x] Authentication — P7
+- [x] Create shipment — P7
+- [x] Bulk create — P7
+- [x] Track — P7
+- [x] Cancel — P7
+- [x] Pickup requests — P7
+- [x] Rate quotation — P7
+- [x] Labels — P7
+- [x] Proof of delivery — P7
+- [x] COD statements — P7
+- [x] Settlements — P7
+- [x] Invoices — P7
+- [x] Branch locations — P7
+- [x] Webhook subscriptions — P7
+- [x] API keys — P7
+- [x] Scoped permissions — P7
+- [x] Rate limiting — P7
+- [x] Idempotency — P7
+- [x] Request logs — P7
+- [x] Versioning — P7
+- [x] OpenAPI documentation — P7
+- [x] PHP, JavaScript and Python examples — P7
+- [x] Webhook signatures — P7
+- [x] Retry policies — P7
 
 ## 24. Roles
 
@@ -650,8 +650,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Enforced: monthly shipments, branches, merchants — P2
 - [x] Enforced: custom domains — P3
 - [x] Enforced: riders — P4
-- [ ] Enforced: mobile applications — P6
-- [ ] Enforced: API requests, e-commerce integrations — P7
+- [x] Enforced: mobile applications — P6
+- [x] Enforced: API requests, e-commerce integrations — P7
 - [ ] Enforced: advanced reports, international shipping — P8
 
 ## 30. Reliability
@@ -696,8 +696,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] COD reconciliation tests — P5
 - [x] Duplicate payment tests — P5
 - [x] Ledger balance tests — P5
-- [ ] Mobile sync tests — P6
-- [ ] API response tests — P7
+- [x] Mobile sync tests — P6
+- [x] API response tests — P7
 - [ ] Tenant onboarding wizard extensions (data import, sample shipment) — P9
 - [ ] Deployment automation — P9
 - [ ] Production readiness review — P9

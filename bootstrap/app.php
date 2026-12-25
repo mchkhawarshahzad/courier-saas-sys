@@ -48,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Modules/Reports/Console',
         __DIR__.'/../app/Modules/RiderApp/Console',
         __DIR__.'/../app/Modules/Shipments/Console',
+        __DIR__.'/../app/Modules/Shops/Console',
         __DIR__.'/../app/Modules/Website/Console',
     ])
     ->withMiddleware(function (Middleware $middleware): void {

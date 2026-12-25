@@ -17,6 +17,8 @@ Schedule::command('exports:prune')->hourly()->onOneServer();
 Schedule::command('rider-app:prune')->dailyAt('02:20')->withoutOverlapping()->onOneServer();
 Schedule::command('messages:sweep')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('messages:prune')->dailyAt('02:50')->withoutOverlapping()->onOneServer();
+Schedule::command('shops:poll')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('shops:prune')->dailyAt('03:00')->withoutOverlapping()->onOneServer();
 Schedule::command('api:prune')->dailyAt('02:40')->withoutOverlapping()->onOneServer();
 Schedule::command('queue:prune-failed --hours=720')->daily()->onOneServer();
 Schedule::call(function () {

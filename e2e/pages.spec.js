@@ -5,7 +5,7 @@ import { admin, central, company, states } from './support.js';
 const owner = company('karakoram');
 const pages = {
     guest: [central + '/', central + '/signup', admin + '/login', admin + '/forgot-password', owner + '/app/login', owner + '/app/set-password/gone', company('volta') + '/app/login', owner + '/track', owner + '/track?n=TRK0000000000',
-        ...['/', '/about', '/services', '/book', '/rates', '/rates?from_city=Lahore&to_city=Karachi&weight=2', '/domestic-shipping', '/international-shipping', '/cash-on-delivery', '/ecommerce-shipping', '/branches', '/contact', '/faq', '/support', '/terms', '/privacy', '/prohibited-items', '/merchants', '/customer-login', '/merchant-login', '/merchant/login', '/account/login', '/ur', '/ur/track', '/ur/rates?weight=2', '/ur/book'].map((path) => owner + path),
+        ...['/', '/about', '/services', '/book', '/rates', '/rates?from_city=Lahore&to_city=Karachi&weight=2', '/domestic-shipping', '/international-shipping', '/cash-on-delivery', '/ecommerce-shipping', '/branches', '/contact', '/faq', '/support', '/terms', '/privacy', '/prohibited-items', '/merchants', '/customer-login', '/merchant-login', '/merchant/login', '/account/login', '/developers', '/ur', '/ur/track', '/ur/rates?weight=2', '/ur/book'].map((path) => owner + path),
         company('delta-parcel') + '/ar', company('delta-parcel') + '/ar/services', company('baltica') + '/'],
     admin: ['/', '/companies', 'a company', 'a pending company', '/companies/new', '/plans', '/plans/create', 'a plan', '/announcements', '/announcements/create', '/admins', '/support-access', '/audit', '/settings', '/profile'],
     owner: ['/app', '/app/staff', '/app/staff/new', 'a colleague', '/app/roles', '/app/roles/new', 'a role', '/app/settings', '/app/settings/regional', '/app/settings/branding', '/app/subscription', '/app/audit', '/app/support-access', '/app/setup/profile', '/app/setup/branding', '/app/setup/team', '/app/profile',
@@ -20,10 +20,10 @@ const pages = {
         '/app/cash', '/app/cash/transfers', 'a cash transfer', '/app/settlements', '/app/settlements?view=open', '/app/settlements?view=done', 'a settlement', 'a new settlement', '/app/payouts', '/app/settlements/banks', '/app/invoices', 'an invoice', 'the account of a merchant',
         '/app/accounts', '/app/accounts/journal', 'a journal entry', '/app/accounts/new', '/app/accounts/expenses', '/app/accounts/banks', '/app/accounts/check',
         ...['cod-collection', 'cod-outstanding', 'cod-settlements', 'rider-cash', 'branch-cash', 'cash-book', 'revenue-branches', 'revenue-services', 'expenses', 'profit', 'invoices', 'tax', 'outstanding', 'trial-balance', 'financial-audit'].map((r) => `/app/reports/${r}`),
-        '/app/requests', '/app/requests?status=all', '/app/website/pages', 'a website page', '/app/website/banners', '/app/website/banners/new', '/app/website/testimonials', '/app/website/faqs', '/app/website/images', '/app/website/menus', '/app/website/settings', '/app/website/domains', '/app/website/messages'],
+        '/app/carriers', '/app/notifications', 'the text of a message', '/app/notifications/channels', '/app/notifications/log', '/app/requests', '/app/requests?status=all', '/app/website/pages', 'a website page', '/app/website/banners', '/app/website/banners/new', '/app/website/testimonials', '/app/website/faqs', '/app/website/images', '/app/website/menus', '/app/website/settings', '/app/website/domains', '/app/website/messages'],
     rider: ['/rider', '/rider/cash', 'my run', 'my stop', '/rider/history', '/rider/profile'],
-    merchant: ['/merchant', '/merchant/money', '/merchant/settlements', 'my settlement', '/merchant/invoices', 'my invoice', '/merchant/prices', '/merchant/bank', '/merchant/returns', '/merchant/reports/returns', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
-    customer: ['/account', 'a customer shipment', '/book', '/account/places', '/account/recipients', '/account/recipients/new', '/account/profile'],
+    merchant: ['/merchant', '/merchant/money', '/merchant/settlements', 'my settlement', '/merchant/invoices', 'my invoice', '/merchant/prices', '/merchant/bank', '/merchant/returns', '/merchant/reports/returns', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/shops', '/merchant/shops?add=opencart', 'my shop', 'an order', 'the settings of my shop', '/merchant/api', '/merchant/api/log', 'a webhook', '/merchant/messages', '/merchant/messages/settings', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
+    customer: ['/account', 'a customer shipment', '/book', '/account/places', '/account/recipients', '/account/recipients/new', '/account/messages', '/account/messages/settings', '/account/profile'],
 };
 /** Pages whose address contains an id: open the list and follow a link. */
 const viaList = {
@@ -65,6 +65,11 @@ const viaList = {
     'the account of a merchant': ['a merchant', 'main a[href$="/account"]'],
     'a journal entry': ['/app/accounts/journal', 'td a'],
     'my settlement': ['/merchant/settlements', 'td a.main'],
+    'my shop': ['/merchant/shops', 'td a.main'],
+    'an order': ['my shop', 'td a.main'],
+    'the settings of my shop': ['my shop', 'main a[href$="/settings"]'],
+    'a webhook': ['/merchant/api', 'main a[href*="/api/webhooks/0"]'],
+    'the text of a message': ['/app/notifications', 'main td a'],
     'my invoice': ['/merchant/invoices', 'td a.main'],
     'a role': ['/app/roles', 'main a[href*="/app/roles/0"]'],
 };

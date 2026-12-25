@@ -37,6 +37,8 @@
 .form-label { font-weight: 500; margin-bottom: .3rem; }
 .form-text { color: var(--ink-soft); font-size: .875rem; }
 .optional { color: var(--ink-soft); font-weight: 400; }
+// A tick box alone in a table cell has no label beside it to press, so it is larger.
+.table td .form-check-input.m-0 { width: 1.5rem; height: 1.5rem; }
 .form-check-input { border-color: var(--line-strong); background-color: var(--surface);
     &:checked { background-color: var(--brand-text); border-color: var(--brand-text); }
     &:focus { box-shadow: none; }
