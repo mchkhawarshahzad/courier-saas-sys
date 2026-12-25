@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentEvent;
 use App\Modules\Shipments\Models\ShipmentStatus;
@@ -58,10 +59,12 @@ class ShipmentStatusTest extends TestCase
                 foreach ($all as $from => $category) {
                     foreach (array_keys($all) as $to) {
                         $allowed = in_array($to, $rules[$from] ?? [], true) || ($local && in_array("{$to}*", $rules[$from] ?? [], true)) || ($from === 'on_hold' && $to === 'sorting');
+                        // Handing over needs its proof; the delivery form gives it as the cause.
+                        $cause = in_array($all[$to], [StatusCategory::Delivered, StatusCategory::Returned], true) ? ['cause' => 'delivery'] : [];
                         DB::table('shipments')->where('id', $s->id)->update(['status' => $from, 'category' => $category->value, 'held_from_status' => $from === 'on_hold' ? 'sorting' : null, 'closed_at' => $category->isClosed() ? now() : null, 'current_branch_id' => $this->lahore->id]);
 
                         try {
-                            app(StatusMachine::class)->move($s, $to, $owner, ['operation_id' => (string) Str::uuid(), 'branch' => $to === 'received_destination' ? $destination : $this->lahore, 'remarks' => 'r', 'received_by' => 'x']);
+                            app(StatusMachine::class)->move($s, $to, $owner, ['operation_id' => (string) Str::uuid(), 'branch' => $to === 'received_destination' ? $destination : $this->lahore, 'remarks' => 'r', 'received_by' => 'x', ...$cause]);
                             $moved = true;
                         } catch (DomainRuleViolation) {
                             $moved = false;
@@ -90,15 +93,17 @@ class ShipmentStatusTest extends TestCase
         $this->step($now(), ['to' => 'received_destination', 'branch' => $this->karachi->ulid])->assertSessionHas('status');
         $this->step($now(), ['to' => 'out_for_delivery']);
         $this->step($now(), ['to' => 'delivery_attempted'])->assertSessionHas('error'); // needs a remark
-        $this->step($now(), ['to' => 'delivered'])->assertSessionHas('error'); // needs a name
-        $this->step($now(), ['to' => 'delivered', 'received_by' => 'Rafiq', 'file' => UploadedFile::fake()->image('proof.jpg')])->assertSessionHas('status');
+        $this->step($now(), ['to' => 'delivered', 'received_by' => 'Rafiq'])->assertSessionHas('error'); // needs the delivery form
+        $form = $this->url($this->tenant, "/app/shipments/{$s->ulid}/hand-over");
+        $this->call_('get', $form)->assertOk()->assertSee('Record a delivery');
+        $this->call_('post', $form, ['from' => $now()->status, 'operation_id' => (string) Str::uuid()])->assertSessionHasErrors('recipient');
+        $this->call_('post', $form, ['from' => $now()->status, 'operation_id' => (string) Str::uuid(), 'recipient' => 'Rafiq', 'photo' => UploadedFile::fake()->image('proof.jpg')])->assertSessionHas('status');
         $done = $now();
         $this->assertNotNull($done->delivered_at);
         $this->assertNotNull($done->closed_at);
-        $proof = $this->in($this->tenant, fn () => $done->attachments()->firstOrFail());
-        $this->assertNotNull($proof->event_id);
-        $this->call_('delete', $this->url($this->tenant, "/app/shipments/{$s->ulid}/files/{$proof->ulid}"))->assertSessionHas('error'); // proof stays
-        $this->call_('get', $this->url($this->tenant, "/app/shipments/{$s->ulid}"))->assertOk()->assertSee('Received by Rafiq')->assertSee('proof.jpg');
+        $proof = $this->in($this->tenant, fn () => $done->proofs()->firstOrFail());
+        $this->assertNotNull($proof->photo_file_id);
+        $this->call_('get', $this->url($this->tenant, "/app/shipments/{$s->ulid}"))->assertOk()->assertSee('Rafiq')->assertSee('Proof of delivery')->assertSee("/proofs/{$proof->ulid}/photo", false);
     }
 
     public function test_a_repeated_or_outdated_request_changes_nothing(): void

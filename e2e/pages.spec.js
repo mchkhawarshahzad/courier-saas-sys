@@ -13,8 +13,12 @@ const pages = {
         '/app/imports', '/app/branches', '/app/branches/new', 'a branch', 'a branch to edit', '/app/merchants', '/app/merchants/new', 'a merchant', 'a merchant to edit',
         '/app/operations/services', '/app/operations/services/new', 'a service', '/app/operations/charges', '/app/operations/numbers', '/app/operations/statuses', '/app/operations/statuses/new', 'a status',
         '/app/reports', '/app/reports/booking', '/app/reports/delivery', '/app/reports/undelivered', '/app/reports/ageing', '/app/reports/delayed', '/app/reports/lost-damaged', '/app/reports/branches', '/app/reports/merchants', 'public tracking',
+        '/app/dispatch', '/app/dispatch?kind=pickup', '/app/dispatch?kind=return', '/app/dispatch/map', '/app/dispatch/settings', 'an area', '/app/runs', 'a run', '/app/riders', '/app/riders/new', 'a rider', 'a rider to edit', '/app/riders/attendance', '/app/vehicles',
+        '/app/hub/receive', '/app/hub/bags', 'a bag', '/app/hub/manifests', 'a manifest', 'a closed manifest', '/app/hub/trips', 'a trip', '/app/returns', 'a completed return',
+        '/app/reports/riders', '/app/reports/routes', '/app/reports/success', '/app/reports/hubs', '/app/reports/returns',
         '/app/requests', '/app/requests?status=all', '/app/website/pages', 'a website page', '/app/website/banners', '/app/website/banners/new', '/app/website/testimonials', '/app/website/faqs', '/app/website/images', '/app/website/menus', '/app/website/settings', '/app/website/domains', '/app/website/messages'],
-    merchant: ['/merchant', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
+    rider: ['/rider', 'my run', 'my stop', '/rider/history', '/rider/profile'],
+    merchant: ['/merchant', '/merchant/returns', '/merchant/reports/returns', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
     customer: ['/account', 'a customer shipment', '/book', '/account/places', '/account/recipients', '/account/recipients/new', '/account/profile'],
 };
 /** Pages whose address contains an id: open the list and follow a link. */
@@ -36,13 +40,24 @@ const viaList = {
     'a website page': ['/app/website/pages', 'td a.main'],
     'a merchant shipment': ['/merchant/shipments', 'td a.main'],
     'a customer shipment': ['/account', 'main a[href*="/account/shipments/0"]'],
+    'an area': ['/app/dispatch/settings', 'main a[href*="/zones/0"]'],
+    'a run': ['/app/runs', 'td a.main'],
+    'a rider': ['/app/riders', 'td a.main'],
+    'a rider to edit': ['a rider', 'main a[href$="/edit"]'],
+    'a bag': ['/app/hub/bags', 'td a.main'],
+    'a manifest': ['/app/hub/manifests', 'td a.main'],
+    'a closed manifest': ['/app/hub/manifests?view=closed', 'td a.main'],
+    'a trip': ['/app/hub/trips', 'td a.main'],
+    'a completed return': ['/app/returns?view=done', 'td a.main'],
+    'my run': ['/rider', 'a.run-card'],
+    'my stop': ['my run', 'a.stop-link, main ul.log a'],
     'a role': ['/app/roles', 'main a[href*="/app/roles/0"]'],
 };
 
 for (const [who, list] of Object.entries(pages)) {
     test.describe(who, () => {
         if (who !== 'guest') test.use({ storageState: states[who] });
-        const base = { guest: '', admin, owner, merchant: owner, customer: owner }[who];
+        const base = { guest: '', admin, owner, merchant: owner, customer: owner, rider: owner }[who];
 
         for (const path of list) {
             test(path.replace(/^http:\/\//, ''), async ({ page, viewport }, info) => {

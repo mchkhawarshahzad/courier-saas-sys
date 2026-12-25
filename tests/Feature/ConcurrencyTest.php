@@ -2,18 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Hub\Manifests;
+use App\Modules\Hub\Trips;
 use App\Modules\Identity\Models\User;
+use App\Modules\Riders\Models\Vehicle;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
-use Tests\Support\Operations;
+use Tests\Support\Network;
 use Tests\TestCase;
 
 /** Real parallel processes against committed data, because a single connection cannot race with itself. */
 class ConcurrencyTest extends TestCase
 {
-    use DatabaseTruncation, Operations;
+    use DatabaseTruncation, Network;
 
     private function race(int $workers, string $scenario, Tenant $tenant, array $more = []): array
     {
@@ -109,6 +112,42 @@ class ConcurrencyTest extends TestCase
             $this->assertSame(['ok' => 2, 'refused' => 3], collect($this->race(5, $scenario, $tenant))->sortKeys()->all(), $scenario);
             $this->assertSame(2, DB::table($feature)->where('tenant_id', $tenant->id)->count());
         }
+    }
+
+    public function test_parallel_riders_assignments_and_arrivals(): void
+    {
+        $this->platformReady();
+        $tenant = $this->tenant('race');
+        $this->rates($tenant);
+        [$here, $there] = [$this->branch($tenant, 'LHE'), $this->branch($tenant, 'KHI', 'Karachi')];
+        DB::table('tenant_feature_overrides')->insert(['tenant_id' => $tenant->id, 'feature_key' => 'riders', 'value' => 4, 'reason' => 'Test', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame(['ok' => 4, 'refused' => 2], collect($this->race(6, 'rider', $tenant))->sortKeys()->all());
+        $this->assertSame(4, DB::table('riders')->count());
+
+        // Whoever comes last keeps the parcel, and it is never on two runs.
+        $parcel = $this->ready($tenant, $here);
+        $this->race(4, 'assign', $tenant);
+        $this->assertSame(1, DB::table('run_stops')->where('shipment_id', $parcel->id)->whereIn('status', ['assigned', 'loaded'])->count());
+        $this->assertSame(DB::table('run_stops')->where('status', 'assigned')->value('open_shipment'), $parcel->id);
+
+        $far = $this->tenant('second');
+        $this->rates($far);
+        [$here, $there] = [$this->branch($far, 'LHE'), $this->branch($far, 'KHI', 'Karachi')];
+        $parcel = $this->book($far, $here, ['destination_branch' => $there->ulid]);
+        $this->scanIn($far, $here, $parcel);
+        $this->in($far, function () use ($far, $here, $there, $parcel) {
+            $owner = $this->owner($far);
+            $manifests = app(Manifests::class);
+            $manifest = $manifests->start($owner, $here, $there, 'forward');
+            $manifests->add($owner, $manifest, $parcel->pieces()->value('barcode'));
+            $van = Vehicle::create(['registration' => 'V1', 'type' => 'van', 'branch_id' => $here->id]);
+            $manifests->putOn($manifest->refresh(), app(Trips::class)->plan($owner, $van, [['branch' => $here->id, 'at' => null], ['branch' => $there->id, 'at' => null]], ['driver_name' => 'D']));
+            $manifests->dispatch($owner, $manifest->refresh());
+        });
+        $this->race(5, 'arrive', $far);
+        $this->assertSame(1, DB::table('shipment_events')->where('shipment_id', $parcel->id)->where('to_status', 'received_destination')->count());
+        $this->assertSame(1, DB::table('custody_events')->where('shipment_id', $parcel->id)->where('to_type', 'branch')->where('to_id', $there->id)->count());
+        $this->assertChain($far, $parcel);
     }
 
     protected function tearDown(): void

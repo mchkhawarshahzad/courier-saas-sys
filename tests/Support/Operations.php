@@ -87,7 +87,7 @@ trait Operations
     protected function move(Tenant $tenant, Shipment $shipment, string $to, ?Branch $branch = null, array $more = []): Shipment
     {
         return $this->in($tenant, function () use ($tenant, $shipment, $to, $branch, $more) {
-            app(StatusMachine::class)->move($shipment, $to, $this->owner($tenant), ['operation_id' => (string) Str::uuid(), 'branch' => $branch, 'remarks' => 'A reason', 'received_by' => 'Rafiq', ...$more]);
+            app(StatusMachine::class)->move($shipment, $to, $this->owner($tenant), ['operation_id' => (string) Str::uuid(), 'branch' => $branch, 'remarks' => 'A reason', 'received_by' => 'Rafiq', 'cause' => 'delivery', ...$more]);
 
             return $shipment;
         });

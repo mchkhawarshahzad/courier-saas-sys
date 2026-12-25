@@ -9,11 +9,18 @@ use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\SubscriptionManager;
 use App\Modules\Branches\BranchManager;
+use App\Modules\Branches\Models\Branch;
+use App\Modules\Dispatch\Dispatcher;
+use App\Modules\Hub\Manifests;
+use App\Modules\Hub\Models\Manifest;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
 use App\Modules\Merchants\MerchantManager;
+use App\Modules\Riders\Models\Rider;
+use App\Modules\Riders\RiderManager;
 use App\Modules\Shipments\Models\Shipment;
+use App\Modules\Shipments\Models\ShipmentPiece;
 use App\Modules\Shipments\ShipmentBooker;
 use App\Modules\Shipments\StatusMachine;
 use App\Modules\Shipments\TrackingNumbers;
@@ -65,6 +72,28 @@ $action = match ($scenario) {
         $context->enter($tenant);
 
         return fn () => $app->make(MerchantManager::class)->create(User::query()->firstOrFail(), ['business_name' => "Shop {$worker}", 'contact_name' => 'A', 'phone' => '+92 300 1112223', 'line1' => '1 Road', 'city' => 'Lahore', 'country' => 'PK', 'billing_type' => 'cash']);
+    },
+    'rider' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+        $branch = Branch::query()->firstOrFail();
+
+        return fn () => $app->make(RiderManager::class)->create(User::query()->firstOrFail(), ['name' => "R{$worker}", 'email' => "r{$worker}@race.example", 'phone' => '1'], ['branch' => $branch->ulid], ['deliveries']);
+    },
+    // Every worker sends the same parcel out with another rider.
+    'assign' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+        $rider = Rider::query()->with('user')->orderBy('id')->skip((int) $worker)->firstOrFail();
+        $shipment = Shipment::query()->firstOrFail();
+
+        return fn () => $app->make(Dispatcher::class)->assign(User::query()->firstOrFail(), $rider, today()->toDateString(), [$shipment->ulid]);
+    },
+    // The same van is scanned in at several gates.
+    'arrive' => function () use ($app, $context, $tenant) {
+        $context->enter($tenant);
+        $manifest = Manifest::query()->firstOrFail();
+        $code = ShipmentPiece::query()->value('barcode');
+
+        return fn () => $app->make(Manifests::class)->receive(User::query()->firstOrFail(), $manifest, $code, []);
     },
     'domain' => function () use ($app, $context, $tenant, $worker) {
         $context->enter($tenant);

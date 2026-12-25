@@ -59,9 +59,9 @@ class PermissionsTest extends TestCase
     /** A new route in the panel must either check a permission or be listed here. */
     public function test_every_panel_route_checks_a_permission(): void
     {
-        $open = ['dashboard', 'logout', 'search', 'announcements.dismiss', 'profile', 'profile.update', 'profile.password', 'subscription', 'portal.dashboard'];
-        // Everyone may do these; a customer account shows nothing but the person's own records.
-        $own = '/^((portal|account)\.(logout|profile(\..+)?)|account\..+)$/';
+        $open = ['dashboard', 'logout', 'search', 'announcements.dismiss', 'profile', 'profile.update', 'profile.password', 'subscription', 'portal.dashboard', 'live.auth']; // the live channel checks for itself
+        // Everyone may do these; a customer account shows nothing but the person's own records, and a rider's area only their own runs.
+        $own = '/^((portal|account)\.(logout|profile(\..+)?)|account\..+|rider\..+)$/';
 
         foreach (Route::getRoutes() as $route) {
             if (! str_starts_with((string) $route->getName(), 'tenant.') || ! in_array('auth:web', $route->gatherMiddleware(), true)) {

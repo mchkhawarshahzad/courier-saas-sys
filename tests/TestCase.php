@@ -112,7 +112,7 @@ abstract class TestCase extends BaseTestCase
     {
         $this->flushSession();
         $this->app['auth']->forgetGuards();
-        $area = ['staff' => '/app', 'merchant' => '/merchant', 'customer' => '/account'][$user->type->value];
+        $area = ['staff' => '/app', 'merchant' => '/merchant', 'customer' => '/account', 'rider' => '/rider'][$user->type->value];
         $this->post($this->url($tenant, $area.'/login'), ['email' => $user->email, 'password' => self::PASSWORD])->assertRedirect();
         $this->app['auth']->forgetGuards();
 

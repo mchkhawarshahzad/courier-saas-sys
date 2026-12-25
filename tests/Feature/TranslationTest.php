@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Dispatch\Models\DeliveryAttempt;
+use App\Modules\Dispatch\Models\ProofOfDelivery;
+use App\Modules\Dispatch\Models\Run;
+use App\Modules\Dispatch\Models\RunStop;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\PermissionCatalogue;
 use App\Modules\Merchants\MerchantRequests;
@@ -9,6 +13,9 @@ use App\Modules\Merchants\Models\Address;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantDocument;
 use App\Modules\Merchants\Models\ShipmentRequest;
+use App\Modules\Returns\Models\ShipmentReturn;
+use App\Modules\Returns\Returns;
+use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\Models\ParcelCategory;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\Shipment;
@@ -18,20 +25,22 @@ use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Support\Operations;
+use Tests\Support\Network;
 use Tests\TestCase;
 
 /** Everything a visitor, a customer or a merchant can read exists in every language the website offers. */
 class TranslationTest extends TestCase
 {
-    use Operations, RefreshDatabase;
+    use Network, RefreshDatabase;
 
     /** Screens and messages of these people. The staff panel is in English. */
     private const PLACES = [
-        'resources/views/site', 'resources/views/portal', 'resources/views/account', 'resources/views/auth', 'resources/views/tenant/imports', 'resources/views/tenant/reports', 'resources/views/errors',
+        'resources/views/site', 'resources/views/portal', 'resources/views/account', 'resources/views/rider', 'resources/views/auth', 'resources/views/tenant/imports', 'resources/views/tenant/reports', 'resources/views/errors',
         'resources/views/tenant/shipments/print-labels.blade.php', 'resources/views/tenant/shipments/print-airway-bills.blade.php',
-        'resources/views/components/layouts', 'resources/views/components/field.blade.php', 'resources/views/components/network-map.blade.php',
+        'resources/views/components/layouts', 'resources/views/components/field.blade.php', 'resources/views/components/network-map.blade.php', 'resources/views/components/scan.blade.php', 'resources/views/components/hand-over.blade.php', 'resources/views/components/proof.blade.php', 'resources/views/components/stop-work.blade.php', 'resources/views/components/stop-place.blade.php',
+        'resources/views/tenant/shipments/proof-pdf.blade.php', 'app/Modules/Dispatch', 'app/Modules/Riders/RiderManager.php', 'app/Modules/Riders/Notifications', 'app/Modules/Returns/Http/ReturnController.php', 'app/Modules/Returns/Returns.php',
         'app/Modules/Merchants/Http/Portal', 'app/Modules/Merchants/Notifications', 'app/Modules/Merchants/AddressBook.php', 'app/Modules/Merchants/MerchantDocuments.php', 'app/Modules/Merchants/MerchantRequests.php', 'app/Modules/Merchants/MerchantTeam.php',
         'app/Modules/Website/Notifications', 'app/Modules/Website/Http/ContactController.php', 'app/Modules/Website/Http/QuoteController.php', 'app/Modules/Website/Http/RegistrationController.php',
         'app/Modules/Identity/Http/PasswordController.php', 'app/Modules/Identity/Http/ProfileController.php', 'app/Modules/Identity/Http/SignInController.php', 'app/Modules/Identity/Notifications/PasswordResetLink.php',
@@ -100,7 +109,8 @@ class TranslationTest extends TestCase
             app()->setLocale($locale);
             collect([ShipmentStatus::query()->pluck('label'), ServiceType::query()->pluck('name'), ParcelCategory::query()->pluck('name'), Role::query()->where('audience', 'merchant')->pluck('name'),
                 array_column(PermissionCatalogue::portalModules()['Merchant portal'], 'label'), array_values(Address::PLACES), Shipment::PAYMENT, ['Fuel surcharge', 'Insurance', 'Cash on delivery fee', 'Discount'], Merchant::VOLUMES, MerchantDocument::TYPES,
-                array_column(MerchantDocument::STATES, 0), array_column(ShipmentRequest::KINDS, 0), array_column(ShipmentRequest::STATES, 0)])->flatten()->each(fn ($text) => __($text));
+                array_column(MerchantDocument::STATES, 0), array_column(ShipmentRequest::KINDS, 0), array_column(ShipmentRequest::STATES, 0),
+                array_column([...Run::STATES, ...RunStop::STATES, ...ShipmentReturn::STATES, ...ShipmentReturn::ANSWERS, ...Rider::AVAILABILITY], 0), RunStop::KINDS, ShipmentReturn::KINDS, ShipmentReturn::REASONS, ProofOfDelivery::RELATIONS, array_map(fn ($r) => array_column($r, 0), DeliveryAttempt::REASONS)])->flatten()->each(fn ($text) => __($text));
             app()->setLocale('en');
         });
 
@@ -120,6 +130,20 @@ class TranslationTest extends TestCase
         $this->visit($tenant, $user, ['/merchant', '/merchant/shipments', "/merchant/shipments/{$shipment->ulid}", "/merchant/shipments/{$done->ulid}", "/merchant/shipments/print/labels?s[]={$done->ulid}", "/merchant/shipments/print/airway-bills?s[]={$done->ulid}", '/merchant/book', '/merchant/bulk', '/merchant/imports',
             '/merchant/places', '/merchant/places/new', '/merchant/recipients', '/merchant/recipients/new', '/merchant/requests', '/merchant/requests/new/pickup', "/merchant/requests/new/cancellation?s={$shipment->ulid}", '/merchant/business', '/merchant/team', '/merchant/profile',
             '/merchant/reports', '/merchant/reports/booking', '/merchant/reports/delivery', '/merchant/reports/undelivered', '/merchant/reports/ageing', '/merchant/reports/delayed']);
+        // A rider in the middle of a run, and a return that has come back.
+        $rider = $this->rider($tenant, $origin);
+        $this->in($tenant, fn () => $rider->user->update(['locale' => $locale]));
+        [$first, $second, $back] = [$this->ready($tenant, $origin, ['merchant' => $merchant->ulid, 'payment_method' => 'account']), $this->ready($tenant, $origin), $this->ready($tenant, $origin, ['merchant' => $merchant->ulid, 'payment_method' => 'account'])];
+        $pickup = $this->book($tenant, $origin, ['pickup_date' => today()->toDateString()]);
+        $run = $this->sendOut($tenant, $rider, $first, $second);
+        $this->assignTo($tenant, $rider, $pickup);
+        $this->handOver($tenant, $first);
+        $this->in($tenant, function () use ($tenant, $back) {
+            $return = app(Returns::class)->ask($this->owner($tenant), $back->refresh(), ['kind' => 'origin', 'reason' => 'merchant']);
+            app(Returns::class)->handOver($this->owner($tenant), $return, ['operation_id' => (string) Str::uuid(), 'recipient' => 'Sender']);
+        });
+        $this->visit($tenant, $rider->user, ['/rider', "/rider/runs/{$run->ulid}", ...array_map(fn ($s) => '/rider/stops/'.$this->stopOf($tenant, $s)->ulid, [$first, $second, $pickup]), '/rider/history', '/rider/profile']);
+        $this->visit($tenant, $user, ['/merchant/returns', '/merchant/reports/returns', '/merchant/reports/success', "/merchant/shipments/{$first->ulid}"]);
         $this->visit($tenant, $customer, ['/account', '/account/places', '/account/places/new', '/account/recipients', '/account/profile']);
 
         $this->assertSame([], array_keys($missing));
@@ -139,7 +163,7 @@ class TranslationTest extends TestCase
     {
         $keys = [];
 
-        foreach ([resource_path('js/site.js'), resource_path('js/booking.js'), resource_path('js/branch-map.js'), ...glob(resource_path('js/booking/*.vue'))] as $file) {
+        foreach ([resource_path('js/site.js'), resource_path('js/booking.js'), resource_path('js/branch-map.js'), ...glob(resource_path('js/booking/*.vue')), resource_path('js/modules/scan.js'), resource_path('js/modules/hand-over.js')] as $file) {
             preg_match_all('/\bt\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"([^"]*)")/', File::get($file), $m, PREG_SET_ORDER);
             $keys = [...$keys, ...array_map(fn ($x) => stripslashes(end($x)), $m)];
         }

@@ -6,7 +6,7 @@ export const central = `http://courier.localhost:${port}`;
 export const admin = `http://admin.courier.localhost:${port}`;
 export const company = (slug) => `http://${slug}.courier.localhost:${port}`;
 export const password = 'demo-password-1';
-export const states = { admin: 'storage/e2e/admin.json', owner: 'storage/e2e/owner.json', merchant: 'storage/e2e/merchant.json', customer: 'storage/e2e/customer.json' };
+export const states = { admin: 'storage/e2e/admin.json', owner: 'storage/e2e/owner.json', merchant: 'storage/e2e/merchant.json', customer: 'storage/e2e/customer.json', rider: 'storage/e2e/rider.json' };
 
 export async function signIn(page, base, email, secret = password, area = '/app') {
     await page.goto(base + (base === admin ? '/login' : `${area}/login`));
@@ -14,7 +14,7 @@ export async function signIn(page, base, email, secret = password, area = '/app'
     await page.getByLabel('Email').first().fill(email);
     await page.getByLabel('Password', { exact: true }).fill(secret);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('button', { name: area === '/account' ? 'Sign out' : 'Your account' })).toBeVisible();
+    await expect(page.getByRole('button', { name: ['/account', '/rider'].includes(area) ? 'Sign out' : 'Your account' })).toBeVisible();
 }
 
 /** The newest link sent to this address, read from the mail log. */
