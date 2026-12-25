@@ -8,9 +8,13 @@ phone=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | gr
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone"
 
+# Giving a permission stops the app, so it happens before the test.
+flutter build ios --simulator --debug --no-pub || exit 1
+xcrun simctl install "$phone" build/ios/iphonesimulator/Runner.app
+xcrun simctl privacy "$phone" grant location com.couriersaas.riderApp
+
 (
     for i in $(seq 1 1500); do
-        xcrun simctl privacy "$phone" grant location com.couriersaas.riderApp >/dev/null 2>&1
         xcrun simctl location "$phone" set "31.52,74.35$((i % 90 + 10))" >/dev/null 2>&1
         sleep 2
     done

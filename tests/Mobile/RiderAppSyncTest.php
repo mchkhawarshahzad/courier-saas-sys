@@ -52,7 +52,7 @@ class RiderAppSyncTest extends TestCase
 
     private function phone(string $part, array $data = []): void
     {
-        $process = new Process([getenv('FLUTTER') ?: 'flutter', 'test', '--no-pub', 'test/server/day_test.dart'], base_path('mobile/rider_app'), ['PHONE_PART' => $part, 'PHONE_DIR' => $this->phone, 'PHONE_PORT' => (string) self::PORT, 'PHONE_DATA' => json_encode($data)], null, 90);
+        $process = new Process([getenv('FLUTTER') ?: 'flutter', 'test', '--no-pub', '--reporter=expanded', 'test/server/day_test.dart'], base_path('mobile/rider_app'), ['PHONE_PART' => $part, 'PHONE_DIR' => $this->phone, 'PHONE_PORT' => (string) self::PORT, 'PHONE_DATA' => json_encode($data)], null, 90);
         $process->run();
         $this->assertTrue($process->isSuccessful(), "The phone failed in the {$part}:\n".$process->getOutput().$process->getErrorOutput());
         $this->assertStringContainsString('All tests passed', $process->getOutput());
