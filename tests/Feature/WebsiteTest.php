@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Modules\Shipments\OperationsSettings;
 use App\Modules\Website\Models\ContactMessage;
 use App\Modules\Website\Models\WebsitePage;
 use App\Modules\Website\PageKinds;
@@ -229,8 +228,7 @@ class WebsiteTest extends TestCase
 
     public function test_public_prices_are_the_companys_own_rates(): void
     {
-        $this->rates($this->tenant);
-        $this->in($this->tenant, fn () => app(OperationsSettings::class)->saveSettings(['fuel_percent' => '10', 'tax_percent' => '0']));
+        $this->prices($this->tenant, [['weight_to' => '1', 'amount' => '200'], ['weight_to' => '5', 'amount' => '350'], ['weight_to' => null, 'amount' => '350', 'per_step' => '40']], ['fuel' => '10']);
         $ask = fn (string $weight, string $to = 'PK') => $this->open("/rates?from_country=PK&from_city=Lahore&to_country={$to}&to_city=Karachi&weight={$weight}");
         $ask('0.8')->assertSee('220.00')->assertSee('Fuel surcharge 10%');
         $ask('7')->assertSee('473.00'); // 350 + 2 × 40, plus fuel

@@ -26,7 +26,7 @@
         </div>
     @elseif ($shipping)
         <section class="panel mb-4"><x-empty icon="box-seam" :title="$shipping['hasBranch'] ? __('Ready for the first shipment') : __('Start with a branch')"><p>{{ $shipping['hasBranch'] ? __('Figures and charts appear here as soon as shipments are booked.') : __('Shipments are booked from a branch. Add your first office, then set your rates.') }}</p>
-            <div class="d-flex flex-wrap gap-2 justify-content-center">@if (! $shipping['hasBranch'])@can('branches.manage')<a class="btn btn-primary" href="{{ route('tenant.branches.create') }}">{{ __('Add a branch') }}</a>@endcan @else @can('shipments.create')<a class="btn btn-primary" href="{{ route('tenant.shipments.create') }}">{{ __('Book a shipment') }}</a>@endcan @endif @can('operations.manage')<a class="btn btn-plain" href="{{ route('tenant.operations.services') }}">{{ __('Set rates') }}</a>@endcan</div></x-empty></section>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">@if (! $shipping['hasBranch'])@can('branches.manage')<a class="btn btn-primary" href="{{ route('tenant.branches.create') }}">{{ __('Add a branch') }}</a>@endcan @else @can('shipments.create')<a class="btn btn-primary" href="{{ route('tenant.shipments.create') }}">{{ __('Book a shipment') }}</a>@endcan @endif @can('pricing.manage')<a class="btn btn-plain" href="{{ route('tenant.prices.index') }}">{{ __('Set rates') }}</a>@endcan</div></x-empty></section>
     @endif
     <div class="split">
         <div class="stack">

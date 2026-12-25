@@ -7,9 +7,7 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\MerchantManager;
 use App\Modules\Shipments\Models\Import;
-use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\Shipment;
-use App\Modules\Shipments\OperationsSettings;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -78,7 +76,7 @@ class BookingTest extends TestCase
     {
         $this->send()->assertCreated();
         $before = $this->last();
-        $this->in($this->tenant, fn () => app(OperationsSettings::class)->saveRates(ServiceType::query()->where('code', 'STD')->firstOrFail(), 'domestic', [['weight_to' => null, 'amount' => '999']]));
+        $this->prices($this->tenant, [['weight_to' => null, 'amount' => '999']]);
         $this->assertSame($before->total_amount, $this->last()->total_amount);
         $this->send()->assertCreated();
         $this->assertSame('999.0000', $this->last()->charges->firstWhere('kind', 'freight')->amount);
@@ -157,12 +155,12 @@ class BookingTest extends TestCase
 
     public function test_the_monthly_limit_starts_again_with_the_companys_own_month(): void
     {
-        $this->travelTo('2026-05-31 18:30:00'); // 23:30 in Karachi
+        $this->travelTo('2027-05-31 18:30:00'); // 23:30 in Karachi
         $this->context()->runAsPlatform(fn () => TenantFeatureOverride::query()->create(['tenant_id' => $this->tenant->id, 'feature_key' => 'monthly_shipments', 'value' => 2, 'reason' => 'Test']));
         $this->send()->assertCreated();
         $this->send()->assertCreated();
         $this->send()->assertUnprocessable();
-        $this->travelTo('2026-05-31 19:01:00'); // 1 June there
+        $this->travelTo('2027-05-31 19:01:00'); // 1 June there
         $this->send()->assertCreated();
         $this->assertSame(3, $this->in($this->tenant, fn () => Shipment::query()->count()));
     }

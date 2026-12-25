@@ -7,11 +7,13 @@ use App\Modules\Branches\BranchManager;
 use App\Modules\Hub\ScanDesk;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\MerchantManager;
+use App\Modules\Pricing\Models\RateCard;
+use App\Modules\Pricing\Models\TaxRate;
+use App\Modules\Pricing\RateCards;
 use App\Modules\Shipments\BookingCatalogue;
 use App\Modules\Shipments\BookingRules;
 use App\Modules\Shipments\CounterDesk;
 use App\Modules\Shipments\Models\ServiceType;
-use App\Modules\Shipments\OperationsSettings;
 use App\Modules\Shipments\ShipmentBooker;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
@@ -39,7 +41,7 @@ class DemoShipments
 
     public function __construct(
         private readonly TenantContext $context, private readonly BranchManager $branches, private readonly MerchantManager $merchants,
-        private readonly OperationsSettings $operations, private readonly ShipmentBooker $booker, private readonly CounterDesk $desk, private readonly DemoNetwork $network,
+        private readonly RateCards $cards, private readonly ShipmentBooker $booker, private readonly CounterDesk $desk, private readonly DemoNetwork $network,
     ) {}
 
     public function build(Tenant $tenant, Carbon $real): void
@@ -67,12 +69,22 @@ class DemoShipments
             app(BranchAccess::class)->assign($owner, User::query()->where('name', 'Peter Novak')->firstOrFail(), [$branches[0]->ulid => 'branch']);
             $services = ServiceType::query()->get()->keyBy('code');
 
+            $money = fn (float $n) => number_format($n * $factor, 2, '.', '');
+            $rules = [];
+
             foreach (['STD' => 1, 'EXP' => 2] as $code => $times) {
-                $price = fn (float $n) => number_format($n * $factor * $times, 2, '.', '');
-                $this->operations->saveRates($services[$code], 'domestic', [['weight_to' => '1', 'amount' => $price(4)], ['weight_to' => '3', 'amount' => $price(6)], ['weight_to' => '10', 'amount' => $price(12)], ['weight_to' => null, 'amount' => $price(12), 'per_extra_kg' => $price(1.1)]]);
+                $rules[] = ['service' => $services[$code]->ulid, 'scope' => 'domestic', 'extra_piece' => $money(0.5 * $times), 'slabs' => [
+                    ['weight_to' => '1', 'amount' => $money(4 * $times)], ['weight_to' => '3', 'amount' => $money(6 * $times)], ['weight_to' => '10', 'amount' => $money(12 * $times)], ['weight_to' => null, 'amount' => $money(12 * $times), 'step' => '1', 'per_step' => $money(1.1 * $times)],
+                ]];
             }
 
-            $this->operations->saveSettings(['fuel_percent' => '8', 'insurance_percent' => '1', 'cod_fee_percent' => '1.5', 'cod_fee_minimum' => (string) $factor, 'tax_name' => 'VAT', 'tax_percent' => '15']);
+            $prices = $this->cards->draft(RateCard::query()->firstOrFail());
+            $this->cards->save($prices, ['weight_step' => '0.500', 'note' => null, 'rules' => $rules, 'surcharges' => [
+                ['kind' => 'fuel', 'name' => 'Fuel surcharge', 'basis' => 'freight', 'value' => '8'], ['kind' => 'cod', 'name' => 'Cash on delivery fee', 'basis' => 'cod', 'value' => '1.5', 'minimum' => $money(1)],
+                ['kind' => 'insurance', 'name' => 'Insurance', 'basis' => 'value', 'value' => '1'], ['kind' => 'return', 'name' => 'Return charge', 'basis' => 'freight', 'value' => '50'],
+            ]]);
+            $this->cards->publish($prices, $owner, now($tenant->timezone)->toDateString());
+            TaxRate::create(['name' => 'VAT', 'percent' => '15']);
             $merchants = [];
 
             foreach ([['Juniper Home', 'account'], ['Bright Books', 'cash'], ['Northlight Electronics', 'account'], ['Willow Pharmacy', 'cash']] as $i => [$name, $billing]) {

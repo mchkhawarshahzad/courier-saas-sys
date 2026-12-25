@@ -17,6 +17,7 @@ use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\ShipmentBooker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -40,7 +41,7 @@ class BookingForm
             ...$this->shared($urls, $again), 'mode' => $counter ? 'counter' : 'staff', 'mayPrice' => $booker->maySetPrices(), 'mayCollect' => true,
             'origins' => $workplaces->map(fn (Branch $b) => ['value' => $b->ulid, 'label' => $b->title()])->values(),
             'branches' => $this->catalogue->branches->map(fn (Branch $b) => ['value' => $b->ulid, 'label' => $b->title()])->values(),
-            'merchants' => $merchants->map(fn (Merchant $m) => ['value' => $m->ulid, 'label' => $m->business_name.' · '.$m->code, 'account' => $m->billing_type === 'account', 'sender' => BookingRules::senderFrom($m)])->values(),
+            'merchants' => $merchants->map(fn (Merchant $m) => ['value' => $m->ulid, 'label' => $m->business_name.' · '.$m->code, 'account' => $m->billing_type !== 'cash', 'currency' => $m->currency, 'sender' => BookingRules::senderFrom($m)])->values(),
             'payments' => array_map(__(...), Shipment::PAYMENT),
             'initial' => $this->initial($again, $workplaces->first()),
         ];
@@ -66,7 +67,7 @@ class BookingForm
             $initial = $this->fromCalculator($request, $initial);
         }
 
-        $payments = array_diff_key(Shipment::PAYMENT, $booker->merchant?->billing_type === 'account' ? [] : ['account' => 1]);
+        $payments = array_diff_key(Shipment::PAYMENT, in_array($booker->merchant?->billing_type, ['account', 'prepaid'], true) ? [] : ['account' => 1]);
 
         return [
             ...$this->shared($urls, $again), 'mode' => 'online', 'mayPrice' => false, 'mayCollect' => $booker->isMerchant(), 'mayRemember' => $user !== null,
@@ -103,8 +104,10 @@ class BookingForm
     /** The price while the form is being filled in. Incomplete input is not an error here. */
     public function quote(Request $request, Booker $booker, BookingCatalogue $catalogue): JsonResponse
     {
-        $rules = collect(BookingRules::rules())->only(['service', 'cod_amount', 'declared_value', 'discount', 'freight', 'insured', 'pieces', 'pieces.*.weight', 'pieces.*.length', 'pieces.*.width', 'pieces.*.height', 'sender.country', 'receiver.country'])->all();
-        $input = $request->validate([...$rules, 'receiver.city' => ['nullable', 'string', 'max:120'], 'receiver.postal_code' => ['nullable', 'string', 'max:20']], BookingRules::messages(), BookingRules::names());
+        $rules = collect(BookingRules::rules())->only(['service', 'merchant', 'origin_branch', 'destination_branch', 'currency', 'promo_code', 'cod_amount', 'declared_value', 'discount', 'freight', 'insured', 'pieces', 'pieces.*.weight', 'pieces.*.length', 'pieces.*.width', 'pieces.*.height', 'sender.country', 'receiver.country'])->all();
+        $rules['merchant'] = $rules['origin_branch'] = $rules['destination_branch'];
+        $loose = ['city' => ['nullable', 'string', 'max:120'], 'postal_code' => ['nullable', 'string', 'max:20']];
+        $input = $request->validate([...$rules, ...Arr::prependKeysWith($loose, 'sender.'), ...Arr::prependKeysWith($loose, 'receiver.')], BookingRules::messages(), BookingRules::names());
         $quote = app(ShipmentBooker::class)->quote($input, $booker, $catalogue);
 
         return response()->json([
@@ -136,7 +139,7 @@ class BookingForm
         $tenant = $this->catalogue->tenant;
 
         return [
-            'operationId' => (string) Str::uuid(), 'urls' => $urls, 'currency' => $tenant->currency,
+            'operationId' => (string) Str::uuid(), 'urls' => $urls, 'currency' => $tenant->currency, 'currencies' => $this->catalogue->prices->currencies(),
             'countries' => array_map(fn ($code, $name) => ['value' => $code, 'label' => $name], array_keys(Regions::countries()), Regions::countries()),
             'services' => $this->catalogue->services->map(fn (ServiceType $s) => ['value' => $s->ulid, 'label' => self::serviceLabel($s), 'scope' => $s->scope])->values(),
             'categories' => $this->catalogue->categories->map(fn ($c) => ['value' => $c->ulid, 'label' => __($c->name)])->values(),

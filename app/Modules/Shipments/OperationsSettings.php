@@ -4,15 +4,12 @@ namespace App\Modules\Shipments;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
-use App\Modules\Pricing\BasicRate;
 use App\Modules\Shipments\Models\ParcelCategory;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentStatus;
 use App\Modules\Shipments\Models\ShipmentStatusRule;
 use App\Modules\Shipments\Models\ShippingSettings;
-use App\Tenancy\TenantContext;
-use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,13 +17,7 @@ use Illuminate\Support\Str;
 /** Changes to how a company works. None of them touches shipments that are already booked. */
 class OperationsSettings
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
-
-    /** @return Collection<int, BasicRate> in the company's current currency, lightest slab first */
-    public function rates(): Collection
-    {
-        return BasicRate::query()->where('currency', $this->context->tenantOrFail()->currency)->orderByRaw('weight_to IS NULL')->orderBy('weight_to')->get()->toBase();
-    }
+    public function __construct(private readonly AuditLogger $audit) {}
 
     /** @param  array<string, mixed>  $data */
     public function saveService(ServiceType $service, array $data): ServiceType
@@ -37,40 +28,6 @@ class OperationsSettings
             : $this->audit->recordChanges('service.updated', "Updated the service {$service->name}", $service);
 
         return $service;
-    }
-
-    /** @param  list<array{weight_to?: ?string, amount: string, per_extra_kg?: ?string}>  $slabs */
-    public function saveRates(ServiceType $service, string $scope, array $slabs): void
-    {
-        $open = array_filter($slabs, fn ($s) => blank($s['weight_to'] ?? null));
-        $weights = array_map(fn ($s) => (string) BigDecimal::of($s['weight_to'])->toScale(3), array_filter($slabs, fn ($s) => filled($s['weight_to'] ?? null)));
-
-        if (count($open) > 1) {
-            throw new DomainRuleViolation(__('Only one row can be without an upper weight.'));
-        }
-
-        if (count(array_unique($weights)) !== count($weights)) {
-            throw new DomainRuleViolation(__('Two rows have the same weight.'));
-        }
-
-        if (array_filter($slabs, fn ($s) => filled($s['weight_to'] ?? null) && filled($s['per_extra_kg'] ?? null))) {
-            throw new DomainRuleViolation(__('A price per extra kg belongs to the row without an upper weight.'));
-        }
-
-        DB::transaction(function () use ($service, $scope, $slabs) {
-            $currency = $this->context->tenantOrFail()->currency;
-            $service->newQuery()->whereKey($service->id)->lockForUpdate()->first();
-            $query = fn () => BasicRate::query()->where('service_type_id', $service->id)->where('scope', $scope)->where('currency', $currency);
-            $describe = fn () => $query()->orderByRaw('weight_to IS NULL')->orderBy('weight_to')->get()->map(fn ($r) => ($r->weight_to ?? '+').': '.$r->amount.($r->per_extra_kg ? " + {$r->per_extra_kg}/kg" : ''))->all();
-            $before = $describe();
-            $query()->delete();
-
-            foreach ($slabs as $slab) {
-                BasicRate::create(['service_type_id' => $service->id, 'scope' => $scope, 'currency' => $currency, 'weight_to' => ($slab['weight_to'] ?? null) ?: null, 'amount' => $slab['amount'], 'per_extra_kg' => filled($slab['per_extra_kg'] ?? null) ? $slab['per_extra_kg'] : null]);
-            }
-
-            $this->audit->record('rates.updated', "Changed the {$scope} rates of {$service->name}", $service, ['rates' => $before], ['rates' => $describe()]);
-        });
     }
 
     public function addCategory(string $name): void
@@ -90,7 +47,7 @@ class OperationsSettings
     {
         $settings = ShippingSettings::current();
         $settings->fill($data)->save();
-        $this->audit->recordChanges('operations.updated', 'Changed charges or number formats', $settings);
+        $this->audit->recordChanges('operations.updated', 'Changed number formats or online booking', $settings);
     }
 
     /** @return Collection<string, Collection<int, ShipmentStatusRule>> */

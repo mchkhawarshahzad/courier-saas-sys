@@ -8,9 +8,12 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Pricing\Distance;
+use App\Modules\Pricing\Models\Promotion;
 use App\Modules\Pricing\NoRate;
 use App\Modules\Pricing\Quote;
 use App\Modules\Pricing\Quoter;
+use App\Modules\Pricing\Route;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentStatus;
@@ -47,7 +50,16 @@ class ShipmentBooker
     public function quote(array $input, User|Booker $actor, BookingCatalogue $catalogue): Quote
     {
         $service = $catalogue->services->firstWhere('ulid', $input['service']) ?? throw new DomainRuleViolation(__('Choose a service that is in use.'));
-        $scope = $input['sender']['country'] === $input['receiver']['country'] ? 'domestic' : 'international';
+        $actor = Booker::of($actor);
+        $place = fn (string $party) => array_intersect_key($input[$party], ['country' => 1, 'city' => 1, 'postal_code' => 1]);
+        $branch = fn (?string $ulid) => $ulid ? $catalogue->branches->firstWhere('ulid', $ulid) : null;
+        [$from, $to] = [$place('sender'), $place('receiver')];
+        $start = ($actor->isStaff() ? $branch($input['origin_branch'] ?? null) : null) ?? $catalogue->collectorFor($from['country'], (string) ($from['city'] ?? ''), $from['postal_code'] ?? null);
+        $end = ($actor->isStaff() ? $branch($input['destination_branch'] ?? null) : null) ?? $catalogue->branchFor($to['country'], (string) ($to['city'] ?? ''), $to['postal_code'] ?? null);
+        $route = new Route($from, $to, Distance::between($start, $end));
+        $scope = $route->scope();
+        $merchant = $actor->isMerchant() ? $actor->merchant : ($actor->isStaff() && ($input['merchant'] ?? null) ? $catalogue->merchant($input['merchant']) : null);
+        $currency = $this->currency($input, $merchant, $catalogue);
 
         if (! $service->serves($scope)) {
             throw new DomainRuleViolation(__(':service is not available for :scope shipments.', ['service' => __($service->name), 'scope' => __($scope)]));
@@ -56,14 +68,14 @@ class ShipmentBooker
         // A typed freight of zero is a price too; a discount of zero is not a discount.
         $priced = filled($input['freight'] ?? null) || trim((string) ($input['discount'] ?? ''), '0.') !== '';
 
-        if ($priced && ! Booker::of($actor)->maySetPrices()) {
+        if ($priced && ! $actor->maySetPrices()) {
             throw new DomainRuleViolation(__('You need the permission "Set prices" to give a discount or type a freight price.'));
         }
 
         try {
-            return $this->quoter->quote($service, $scope, $input['pieces'], $input, $catalogue->settings, $catalogue->rates, $catalogue->tenant->currency);
+            return $this->quoter->quote($catalogue->prices, $service, $route, $input['pieces'], $input, $currency, $merchant?->id);
         } catch (NoRate $e) {
-            throw Booker::of($actor)->isStaff() ? $e : new DomainRuleViolation(__('We have no online price for this parcel. Please contact us.'));
+            throw $actor->isStaff() ? $e : new DomainRuleViolation(__('We have no online price for this parcel. Please contact us.'));
         }
     }
 
@@ -95,7 +107,7 @@ class ShipmentBooker
             default => null,
         };
 
-        if ($input['payment_method'] === 'account' && $merchant?->billing_type !== 'account') {
+        if ($input['payment_method'] === 'account' && ! in_array($merchant?->billing_type, ['account', 'prepaid'], true)) {
             throw new DomainRuleViolation(__('This merchant pays per shipment and has no account to charge.'));
         }
 
@@ -122,6 +134,7 @@ class ShipmentBooker
             'actual_weight' => $quote->actualWeight, 'volumetric_weight' => $quote->volumetricWeight, 'chargeable_weight' => $quote->chargeableWeight,
             'declared_value' => ($input['declared_value'] ?? null) ?: '0', 'is_insured' => (bool) ($input['insured'] ?? false), 'cod_amount' => ($input['cod_amount'] ?? null) ?: '0',
             'payment_method' => $input['payment_method'], 'total_amount' => $quote->total->amount(), 'currency' => $quote->total->currency,
+            'rate_card_version_id' => $quote->versionId, 'promotion_id' => $quote->promotionId, 'exchange_rate' => $quote->exchangeRate,
             'instructions' => $input['instructions'] ?? null, 'pickup_date' => $input['pickup_date'] ?? null, 'pickup_window' => $input['pickup_window'] ?? null,
             'expected_delivery_at' => $starts->copy()->addHours($service->transit_hours),
             'delivery_window' => $input['delivery_window'] ?? null,
@@ -175,6 +188,7 @@ class ShipmentBooker
         $count = count($prepared);
         $now = now();
         $local = $now->copy()->setTimezone($tenant->timezone);
+        $this->usePromotions($prepared);
         $status = ShipmentStatus::query()->where('category', StatusCategory::Booked)->where('is_system', true)->firstOrFail();
         $tracking = $this->numbers->reserve('tracking', $count);
         $awb = $this->numbers->reserve('awb', $count);
@@ -267,6 +281,36 @@ class ShipmentBooker
             ?? $catalogue->collectorFor($sender['country'], $sender['city'], $sender['postal_code'] ?? null)
             ?? $catalogue->branches->firstWhere('id', $catalogue->settings->online_branch_id)
             ?? throw new DomainRuleViolation(__('We do not collect in :city yet. Please contact us.', ['city' => $sender['city']]));
+    }
+
+    /**
+     * One currency per shipment, for charges, declared value and cash on delivery.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function currency(array $input, ?Merchant $merchant, BookingCatalogue $catalogue): string
+    {
+        $currency = ($input['currency'] ?? null) ?: ($merchant->currency ?? $catalogue->tenant->currency);
+
+        return in_array($currency, $catalogue->prices->currencies(), true) ? $currency
+            : throw new DomainRuleViolation(__('There is no exchange rate for :currency. Add one under Prices, Currencies.', ['currency' => $currency]));
+    }
+
+    /**
+     * Counts each use. The condition in the statement holds the limit when many book at once.
+     *
+     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared
+     */
+    private function usePromotions(array $prepared): void
+    {
+        $uses = array_count_values(array_filter(array_map(fn (array $b) => $b['quote']->promotionId, $prepared)));
+        ksort($uses);
+
+        foreach ($uses as $id => $count) {
+            if (Promotion::query()->whereKey($id)->where(fn ($q) => $q->whereNull('usage_limit')->orWhereRaw('used + ? <= usage_limit', [$count]))->increment('used', $count) === 0) {
+                throw new DomainRuleViolation(__('A promotion in this booking has just been used up. Check the price and book again.'));
+            }
+        }
     }
 
     private function branch(BookingCatalogue $catalogue, string $ulid): Branch

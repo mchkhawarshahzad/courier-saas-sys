@@ -3,6 +3,7 @@
 namespace App\Modules\Shipments\Http;
 
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Pricing\PriceBook;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\ParcelCategory;
 use App\Modules\Shipments\Models\ServiceType;
@@ -17,18 +18,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Services, rates, charges, number formats and statuses. */
+/** Services, online booking, number formats and statuses. */
 class OperationsController
 {
     public function __construct(private readonly OperationsSettings $settings, private readonly TenantContext $context) {}
 
-    public function services(): View
+    public function services(PriceBook $prices): View
     {
         return view('tenant.operations.services', [
             'services' => ServiceType::query()->orderByDesc('is_active')->orderBy('transit_hours')->get(),
-            'rates' => $this->settings->rates()->groupBy('service_type_id'),
+            'prices' => collect($prices->versionsFor(null, $prices->tenant->currency))->flatMap->rules->countBy('service_type_id'),
             'categories' => ParcelCategory::query()->orderBy('id')->get(),
-            'currency' => $this->context->tenantOrFail()->currency,
         ]);
     }
 
@@ -36,17 +36,14 @@ class OperationsController
     {
         $service ??= new ServiceType;
 
-        return view('tenant.operations.service', [
-            'service' => $service, 'currency' => $this->context->tenantOrFail()->currency,
-            'rates' => $service->exists ? $this->settings->rates()->where('service_type_id', $service->id)->groupBy('scope') : collect(),
-        ]);
+        return view('tenant.operations.service', ['service' => $service]);
     }
 
     public function storeService(Request $request): RedirectResponse
     {
         $service = $this->settings->saveService(new ServiceType, $this->serviceData($request, null));
 
-        return redirect()->route('tenant.operations.service', $service)->with('status', __('Service added. Now set its rates.'));
+        return redirect()->route('tenant.operations.service', $service)->with('status', __('Service added. Now add its prices to a price list.'));
     }
 
     public function updateService(Request $request, ServiceType $service): RedirectResponse
@@ -54,20 +51,6 @@ class OperationsController
         $this->settings->saveService($service, $this->serviceData($request, $service));
 
         return back()->with('status', __(':name saved.', ['name' => $service->name]));
-    }
-
-    public function rates(Request $request, ServiceType $service, string $scope): RedirectResponse
-    {
-        $amount = 'regex:/^\d{1,13}(\.\d{1,4})?\z/';
-        $data = $request->validate([
-            'slabs' => ['nullable', 'array', 'max:60'],
-            'slabs.*.weight_to' => ['nullable', 'string', 'regex:/^(?!0+(\.0+)?\z)\d{1,5}(\.\d{1,3})?\z/'],
-            'slabs.*.amount' => ['required', 'string', $amount],
-            'slabs.*.per_extra_kg' => ['nullable', 'string', $amount],
-        ], ['regex' => __('The :attribute is not valid.')], ['slabs.*.weight_to' => __('weight'), 'slabs.*.amount' => __('price'), 'slabs.*.per_extra_kg' => __('price per extra kg')]);
-        $this->settings->saveRates($service, $scope, array_values($data['slabs'] ?? []));
-
-        return back()->with('status', __('Rates saved. Shipments already booked keep their price.'));
     }
 
     public function storeCategory(Request $request): RedirectResponse
@@ -85,28 +68,20 @@ class OperationsController
         return back()->with('status', __(':name saved.', ['name' => $category->name]));
     }
 
-    public function charges(): View
+    public function online(): View
     {
-        return view('tenant.operations.charges', [
-            'settings' => $settings = ShippingSettings::current(), 'currency' => $this->context->tenantOrFail()->currency,
-            'branches' => $branches = Branch::query()->where('is_active', true)->orderBy('name')->get(), 'online' => $branches->firstWhere('id', $settings->online_branch_id)?->ulid,
+        return view('tenant.operations.online', [
+            'branches' => $branches = Branch::query()->where('is_active', true)->orderBy('name')->get(), 'online' => $branches->firstWhere('id', ShippingSettings::current()->online_branch_id)?->ulid,
         ]);
     }
 
-    public function updateCharges(Request $request): RedirectResponse
+    public function updateOnline(Request $request): RedirectResponse
     {
-        $percent = ['required', 'string', 'regex:/^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)\z/'];
-        $data = $request->validate([
-            'online_branch' => ['nullable', 'string', 'size:26'],
-            'weight_step' => ['required', Rule::in(['0.100', '0.250', '0.500', '1.000'])],
-            'fuel_percent' => $percent, 'insurance_percent' => $percent, 'cod_fee_percent' => $percent, 'tax_percent' => $percent,
-            'cod_fee_minimum' => ['required', 'string', 'regex:/^\d{1,13}(\.\d{1,4})?\z/'],
-            'tax_name' => ['required', 'string', 'max:30'],
-        ], ['regex' => __('The :attribute is not valid.')]);
+        $data = $request->validate(['online_branch' => ['nullable', 'string', 'size:26']]);
         $branch = ($data['online_branch'] ?? null) ? Branch::query()->where('is_active', true)->where('ulid', $data['online_branch'])->firstOrFail()->id : null;
-        $this->settings->saveSettings([...collect($data)->except('online_branch')->all(), 'online_branch_id' => $branch]);
+        $this->settings->saveSettings(['online_branch_id' => $branch]);
 
-        return back()->with('status', __('Charges saved. Shipments already booked keep their price.'));
+        return back()->with('status', __('Online booking saved.'));
     }
 
     public function numbers(): View

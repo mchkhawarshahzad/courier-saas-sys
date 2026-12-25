@@ -5,7 +5,7 @@ namespace App\Modules\Shipments;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Branches\Models\BranchCoverage;
 use App\Modules\Merchants\Models\Merchant;
-use App\Modules\Pricing\BasicRate;
+use App\Modules\Pricing\PriceBook;
 use App\Modules\Shipments\Models\ParcelCategory;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\ShippingSettings;
@@ -29,8 +29,7 @@ class BookingCatalogue
     /** @var Collection<int, Branch> */
     public readonly Collection $branches;
 
-    /** @var Collection<int, BasicRate> */
-    public readonly Collection $rates;
+    public readonly PriceBook $prices;
 
     /** @var Collection<string, Collection<int, BranchCoverage>> */
     private readonly Collection $coverage;
@@ -45,7 +44,7 @@ class BookingCatalogue
         $this->services = ServiceType::query()->where('is_active', true)->orderBy('transit_hours')->get();
         $this->categories = ParcelCategory::query()->where('is_active', true)->orderBy('id')->get();
         $this->branches = Branch::query()->where('is_active', true)->orderBy('name')->get();
-        $this->rates = BasicRate::query()->where('currency', $this->tenant->currency)->get();
+        $this->prices = new PriceBook($context);
         $this->coverage = BranchCoverage::query()->get()->toBase()->groupBy(fn (BranchCoverage $c) => $this->place($c->country, $c->city));
     }
 

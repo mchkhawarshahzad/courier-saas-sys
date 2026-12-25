@@ -10,9 +10,12 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\MerchantManager;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Pricing\Models\RateCard;
+use App\Modules\Pricing\Models\RateCardVersion;
+use App\Modules\Pricing\Models\TaxRate;
+use App\Modules\Pricing\RateCards;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\Shipment;
-use App\Modules\Shipments\OperationsSettings;
 use App\Modules\Shipments\ShipmentBooker;
 use App\Modules\Shipments\StatusMachine;
 use App\Tenancy\Models\Tenant;
@@ -31,10 +34,25 @@ trait Operations
     /** Up to 1 kg 200, up to 5 kg 350, then 350 + 40 per kg. Fuel 7.5%, COD 1.5% (at least 50), insurance 1%, tax 16%. */
     protected function rates(Tenant $tenant): void
     {
-        $this->in($tenant, function () {
-            $settings = app(OperationsSettings::class);
-            $settings->saveRates(ServiceType::query()->where('code', 'STD')->firstOrFail(), 'domestic', [['weight_to' => '1', 'amount' => '200'], ['weight_to' => '5', 'amount' => '350'], ['weight_to' => null, 'amount' => '350', 'per_extra_kg' => '40']]);
-            $settings->saveSettings(['fuel_percent' => '7.5', 'cod_fee_percent' => '1.5', 'cod_fee_minimum' => '50', 'insurance_percent' => '1', 'tax_name' => 'GST', 'tax_percent' => '16']);
+        $this->in($tenant, fn () => TaxRate::create(['name' => 'GST', 'percent' => '16']));
+        $this->prices($tenant, [['weight_to' => '1', 'amount' => '200'], ['weight_to' => '5', 'amount' => '350'], ['weight_to' => null, 'amount' => '350', 'per_step' => '40']]);
+    }
+
+    /** Publishes a price list from today on, with one price for the standard service anywhere in the country. */
+    protected function prices(Tenant $tenant, array $slabs, array $surcharges = ['fuel' => '7.5', 'cod' => '1.5', 'insurance' => '1'], array $rule = []): RateCardVersion
+    {
+        return $this->in($tenant, function () use ($tenant, $slabs, $surcharges, $rule) {
+            $cards = app(RateCards::class);
+            $card = RateCard::query()->whereNull('merchant_id')->first() ?? $cards->create('Standard prices', $tenant->currency);
+            $draft = $cards->draft($card);
+            $kinds = ['fuel' => ['Fuel surcharge', 'freight', null], 'cod' => ['Cash on delivery fee', 'cod', '50'], 'insurance' => ['Insurance', 'value', null]];
+            $cards->save($draft, [
+                'weight_step' => '0.500', 'rules' => [['service' => ServiceType::query()->where('code', 'STD')->value('ulid'), 'scope' => 'domestic', 'slabs' => $slabs, ...$rule]],
+                'surcharges' => array_map(fn ($kind, $value) => ['kind' => $kind, 'name' => $kinds[$kind][0], 'basis' => $kinds[$kind][1], 'minimum' => $kinds[$kind][2], 'value' => $value], array_keys($surcharges), $surcharges),
+            ]);
+            $cards->publish($draft, $this->owner($tenant), now($tenant->timezone)->toDateString());
+
+            return $draft;
         });
     }
 

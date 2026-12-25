@@ -36,8 +36,8 @@ class PermissionCatalogue
                 'merchants.view' => ['label' => 'View merchants', 'description' => 'Merchant accounts and contacts'],
                 'merchants.manage' => ['label' => 'Manage merchants', 'description' => 'Add and edit merchant accounts'],
                 'merchants.approve' => ['label' => 'Decide on merchants', 'description' => 'Approve, reject and suspend merchant accounts'],
-                'operations.view' => ['label' => 'View services and rates', 'description' => 'Services, rates, statuses and number formats'],
-                'operations.manage' => ['label' => 'Manage services and rates', 'description' => 'Change services, rates, statuses and number formats'],
+                'operations.view' => ['label' => 'View services', 'description' => 'Services, statuses and number formats'],
+                'operations.manage' => ['label' => 'Manage services', 'description' => 'Change services, statuses and number formats'],
             ],
             'Dispatch' => [
                 'dispatch.view' => ['label' => 'View dispatch', 'description' => 'Runs, stops and the live map of their branches'],
@@ -53,6 +53,28 @@ class PermissionCatalogue
                 'returns.view' => ['label' => 'View returns', 'description' => 'Return requests, stock and history'],
                 'returns.create' => ['label' => 'Ask for returns', 'description' => 'Open a return, a reverse pickup or an exchange, and hand parcels back'],
                 'returns.authorise' => ['label' => 'Authorise returns', 'description' => 'Approve or decline returns and set their charge'],
+            ],
+            'Prices' => [
+                'pricing.view' => ['label' => 'View prices', 'description' => 'Price lists, areas, taxes, promotions and the calculator'],
+                'pricing.manage' => ['label' => 'Prepare prices', 'description' => 'Edit drafts of price lists, areas and contracts'],
+                'pricing.publish' => ['label' => 'Publish prices', 'description' => 'Put a price list in force, set taxes, promotions and exchange rates'],
+            ],
+            'Cash' => [
+                'cash.view' => ['label' => 'View cash', 'description' => 'Cash of riders and branches, and what is on the way'],
+                'cash.handle' => ['label' => 'Handle cash', 'description' => 'Receive and count cash from riders, send it to another branch or the bank'],
+                'cash.settle' => ['label' => 'Decide on cash differences', 'description' => 'Charge a shortage to the rider or write it off'],
+                'payments.record' => ['label' => 'Record payments', 'description' => 'Take payments from merchants and pay out of the till'],
+            ],
+            'Finance' => [
+                'invoices.view' => ['label' => 'View invoices', 'description' => 'Invoices, credit notes, payments and merchant accounts'],
+                'invoices.manage' => ['label' => 'Manage invoices', 'description' => 'Issue invoices, credit and debit notes, set credit limits'],
+                'settlements.view' => ['label' => 'View settlements', 'description' => 'What is owed to merchants, settlements and payouts'],
+                'settlements.prepare' => ['label' => 'Prepare settlements', 'description' => 'Put collected cash and deductions together for a merchant'],
+                'settlements.approve' => ['label' => 'Approve settlements', 'description' => 'Approve what someone else prepared, and check bank accounts'],
+                'settlements.pay' => ['label' => 'Pay out', 'description' => 'Send approved settlements to the bank and record the result'],
+                'finance.view' => ['label' => 'View accounts', 'description' => 'Chart of accounts, journal, expenses and financial reports'],
+                'finance.post' => ['label' => 'Post entries', 'description' => 'Record expenses, supplier bills and manual entries, and reverse them'],
+                'finance.close' => ['label' => 'Close periods', 'description' => 'Set up accounts and stop postings before a day'],
             ],
             'Website' => [
                 'website.view' => ['label' => 'View the website panel', 'description' => 'Pages, menus, banners and settings of the website'],
@@ -93,6 +115,7 @@ class PermissionCatalogue
             'portal.book' => ['label' => 'Book shipments', 'description' => 'One at a time, in bulk or from a file'],
             'portal.requests' => ['label' => 'Send requests', 'description' => 'Ask for a pickup, a cancellation or a return'],
             'portal.addresses' => ['label' => 'Manage addresses', 'description' => 'Stores, warehouses, pickup addresses and recipients'],
+            'portal.finance' => ['label' => 'View money', 'description' => 'Collected cash, settlements, invoices, prices and bank details'],
             'portal.reports' => ['label' => 'Use reports', 'description' => 'Open and download reports'],
             'portal.profile' => ['label' => 'Manage the business', 'description' => 'Company details and verification documents'],
             'portal.team' => ['label' => 'Manage the team', 'description' => 'Invite colleagues and choose their role'],
@@ -175,30 +198,31 @@ class PermissionCatalogue
         $desk = [...$look, 'shipments.create', 'shipments.update', 'merchants.view'];
         $floor = [...$look, 'shipments.handle', 'shipments.exceptions', 'hub.view', 'returns.view'];
         $dispatch = ['dispatch.view', 'dispatch.manage', 'riders.view'];
-        $branch = [...$desk, 'shipments.import', 'shipments.price', 'shipments.handle', 'shipments.deliver', 'shipments.exceptions', 'shipments.cancel', 'merchants.manage', 'operations.view', 'reports.view', 'reports.export', ...$dispatch, 'riders.manage', 'hub.view', 'hub.settle', 'returns.view', 'returns.create', 'returns.authorise'];
+        $branch = [...$desk, 'shipments.import', 'shipments.price', 'shipments.handle', 'shipments.deliver', 'shipments.exceptions', 'shipments.cancel', 'merchants.manage', 'operations.view', 'reports.view', 'reports.export', ...$dispatch, 'riders.manage', 'hub.view', 'hub.settle', 'returns.view', 'returns.create', 'returns.authorise', 'pricing.view', 'cash.view', 'cash.handle', 'payments.record', 'invoices.view'];
+        $money = [...array_keys(self::modules()['Prices']), ...array_keys(self::modules()['Cash']), ...array_keys(self::modules()['Finance'])];
         $shipping = [...array_keys(self::modules()['Shipments']), ...array_keys(self::modules()['Network']), ...array_keys(self::modules()['Dispatch']), ...array_keys(self::modules()['Hub']), ...array_keys(self::modules()['Returns']), ...array_keys(self::modules()['Reports'])];
         $role = fn (string $name, string $description, array $permissions = [], string $audience = 'staff') => compact('name', 'audience', 'description', 'permissions');
 
         return [
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
-                ...$shipping, ...array_keys(self::modules()['Website']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
+                ...$shipping, ...$money, ...array_keys(self::modules()['Website']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
                 'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
             ]),
-            'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'settings.view', ...$team]),
+            'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'pricing.view', 'cash.view', 'settings.view', ...$team]),
             'regional_manager' => $role('Regional manager', 'Oversees the branches of one region', [...$branch, ...$team]),
             'branch_manager' => $role('Branch manager', 'Runs one branch and its staff', [...$branch, ...$team]),
             'booking_officer' => $role('Booking officer', 'Books shipments at the counter', $desk),
             'warehouse_officer' => $role('Warehouse officer', 'Receives and stores parcels', $floor),
             'sorting_officer' => $role('Sorting officer', 'Sorts and bags parcels', $floor),
             'dispatch_officer' => $role('Dispatch officer', 'Assigns riders and dispatches vehicles', [...$floor, 'shipments.deliver', ...$dispatch, 'returns.create']),
-            'finance_manager' => $role('Finance manager', 'Approves settlements and closes periods', ['settings.view', 'subscription.view', 'audit.view', ...$everywhere, ...$look, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
-            'accountant' => $role('Accountant', 'Posts entries, invoices and settlements', ['subscription.view', ...$everywhere, ...$look, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
-            'cashier' => $role('Cashier', 'Receives and counts cash'),
+            'finance_manager' => $role('Finance manager', 'Approves settlements and closes periods', ['settings.view', 'subscription.view', 'audit.view', ...$everywhere, ...$look, ...$money, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
+            'accountant' => $role('Accountant', 'Posts entries, invoices and settlements', ['subscription.view', ...$everywhere, ...$look, ...array_values(array_diff($money, ['pricing.publish', 'settlements.approve', 'finance.close', 'cash.settle'])), 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
+            'cashier' => $role('Cashier', 'Receives and counts cash', [...$look, 'cash.view', 'cash.handle', 'payments.record', 'invoices.view', 'merchants.view', 'reports.view']),
             'franchise_owner' => $role('Franchise owner', 'Runs a franchise office', $branch),
             'pickup_rider' => $role('Pickup rider', 'Collects parcels from senders', ['rider.pickups'], 'rider'),
             'delivery_rider' => $role('Delivery rider', 'Delivers parcels and collects cash', ['rider.deliveries'], 'rider'),
-            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages', 'dispatch.view', 'returns.view', 'returns.create']),
+            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages', 'dispatch.view', 'returns.view', 'returns.create', 'pricing.view', 'invoices.view', 'settlements.view']),
             'auditor' => $role('Auditor', 'Reads everything, changes nothing', array_values(array_filter(self::keys(), self::isReadOnly(...)))),
             'merchant_admin' => $role('Merchant administrator', 'Manages a merchant account', self::portalKeys(), 'merchant'),
             'merchant_employee' => $role('Merchant employee', 'Books and tracks for a merchant', ['portal.shipments', 'portal.book', 'portal.requests', 'portal.addresses'], 'merchant'),

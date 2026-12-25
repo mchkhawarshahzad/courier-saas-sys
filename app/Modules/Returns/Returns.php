@@ -188,7 +188,7 @@ class Returns
         $size = fn (ShipmentPiece $p) => ['weight' => $p->weight, 'length' => $p->length, 'width' => $p->width, 'height' => $p->height, 'contents' => $p->contents];
         $party = fn (string $side) => collect(['name', 'company', 'phone', 'email', 'line1', 'line2', 'city', 'state', 'postal_code', 'country'])->mapWithKeys(fn ($k) => [$k => $shipment->getAttribute("{$side}_{$k}")])->all();
         // The merchant pays: on account, or in cash when the parcel comes back.
-        $account = $shipment->merchant?->billing_type === 'account';
+        $account = in_array($shipment->merchant?->billing_type, ['account', 'prepaid'], true);
         $common = [
             'service' => $shipment->service->ulid, 'merchant' => $shipment->merchant?->ulid, 'order_ref' => $shipment->order_ref, 'parent_id' => $shipment->id,
             'category' => $shipment->parcelCategory?->ulid, 'insured' => false, 'instructions' => $return->number,

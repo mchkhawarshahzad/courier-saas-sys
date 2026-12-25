@@ -26,7 +26,7 @@ class Merchant extends Model
     /** Parcels a month, as applicants estimate it. */
     public const VOLUMES = ['1-50' => 'Up to 50', '51-300' => '51 to 300', '301-1000' => '301 to 1,000', '1000+' => 'More than 1,000'];
 
-    public const BILLING = ['cash' => 'Pays per shipment', 'account' => 'Billed to account'];
+    public const BILLING = ['cash' => 'Pays per shipment', 'account' => 'Billed to account', 'prepaid' => 'Prepaid balance'];
 
     protected $guarded = [];
 

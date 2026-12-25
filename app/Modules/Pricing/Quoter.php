@@ -4,11 +4,15 @@ namespace App\Modules\Pricing;
 
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
+use App\Modules\Pricing\Models\Promotion;
+use App\Modules\Pricing\Models\RateCardVersion;
+use App\Modules\Pricing\Models\RateRule;
+use App\Modules\Pricing\Models\RateSurcharge;
+use App\Modules\Pricing\Models\TaxRate;
 use App\Modules\Shipments\Models\ServiceType;
-use App\Modules\Shipments\Models\ShippingSettings;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * Chargeable weight and the price of a shipment. Every line is rounded to the
@@ -16,59 +20,66 @@ use Illuminate\Support\Collection;
  */
 class Quoter
 {
+    private const STEP = '0.500';
+
     /**
      * @param  list<array{weight: string, length?: ?string, width?: ?string, height?: ?string}>  $pieces
-     * @param  Collection<int, BasicRate>  $rates  this company's rates in $currency
-     * @param  array{declared_value?: ?string, insured?: bool, cod_amount?: ?string, discount?: ?string, freight?: ?string}  $terms
+     * @param  array{declared_value?: ?string, insured?: bool, cod_amount?: ?string, discount?: ?string, freight?: ?string, promo_code?: ?string}  $terms  amounts in $currency
+     * @param  RateCardVersion|null  $only  try this version, published or not, instead of the ones in use
      */
-    public function quote(ServiceType $service, string $scope, array $pieces, array $terms, ShippingSettings $settings, Collection $rates, string $currency): Quote
+    public function quote(PriceBook $book, ServiceType $service, Route $route, array $pieces, array $terms, string $currency, ?int $merchantId = null, ?RateCardVersion $only = null): Quote
     {
-        $actual = $volume = BigDecimal::zero();
-
-        foreach ($pieces as $piece) {
-            $actual = $actual->plus($piece['weight']);
-
-            if (($piece['length'] ?? null) !== null) {
-                $volume = $volume->plus(BigDecimal::of($piece['length'])->multipliedBy($piece['width'])->multipliedBy($piece['height'])
-                    ->dividedBy($service->volumetric_divisor, 3, RoundingMode::HalfUp));
-            }
-        }
-
-        $step = BigDecimal::of($settings->weight_step);
-        $heavier = $actual->isGreaterThan($volume) ? $actual : $volume;
-        $chargeable = $heavier->dividedBy($step, 0, RoundingMode::Up)->multipliedBy($step)->toScale(3);
-
-        $round = fn (BigDecimal|string $amount) => Money::of(
-            BigDecimal::of($amount)->toScale(Money::minorDigits($currency), RoundingMode::HalfUp), $currency
-        );
-        $percent = fn (string $of, string $rate) => $round(BigDecimal::of($of)->multipliedBy($rate)->dividedBy(100, 8, RoundingMode::HalfUp));
         $given = fn (string $key) => ($terms[$key] ?? null) !== null && $terms[$key] !== '' ? (string) $terms[$key] : null;
+        $versions = $only ? [$only] : $book->versionsFor($merchantId, $currency);
+        $version = $versions[0] ?? null;
+        $rule = null;
 
-        $freight = $given('freight') !== null ? $round($given('freight')) : $round($this->freight($rates, $service, $scope, $chargeable));
-        $lines = [['kind' => 'freight', 'description' => $service->name, 'amount' => $freight]];
-        $add = function (string $kind, string $description, Money $amount) use (&$lines) {
+        foreach ($versions as $candidate) {
+            if ($rule = $book->rule($candidate, $service->id, $route)) {
+                $version = $candidate;
+                break;
+            }
+        }
+
+        [$actual, $volume, $chargeable] = $this->weights($service, $pieces, $version->weight_step ?? self::STEP);
+        $factor = $version ? $book->factor($version->card->currency, $currency) : BigDecimal::one();
+        $round = fn (BigDecimal|string $amount) => self::round($amount, $currency);
+
+        if ($given('freight') !== null) {
+            $freight = $round($given('freight'));
+        } else {
+            $freight = $rule ? $round($this->freight($rule, $service, $chargeable, count($pieces), $route)->multipliedBy($factor))
+                : throw new NoRate(__('There is no :scope price for :service on this route. Add one under Prices, or type a freight price.', ['scope' => __($route->scope()), 'service' => $service->name]));
+        }
+
+        $lines = [['kind' => 'freight', 'description' => $service->name, 'amount' => $freight, 'taxable' => true]];
+        $add = function (string $kind, string $description, Money $amount, bool $taxable = true) use (&$lines) {
             if (! $amount->isZero()) {
-                $lines[] = compact('kind', 'description', 'amount');
+                $lines[] = compact('kind', 'description', 'amount', 'taxable');
             }
         };
-        $label = fn (string $name, string $rate) => $name.' '.BigDecimal::of($rate)->strippedOfTrailingZeros().'%';
 
-        $add('fuel', $label('Fuel surcharge', $settings->fuel_percent), $percent($freight->amount(), $settings->fuel_percent));
+        $due = ['cod' => $given('cod_amount') ?? '0', 'insurance' => ($terms['insured'] ?? false) ? $given('declared_value') ?? '0' : '0'];
 
-        if ($given('cod_amount') !== null && BigDecimal::of($given('cod_amount'))->isPositive()) {
-            $fee = $percent($given('cod_amount'), $settings->cod_fee_percent);
-            $minimum = $round($settings->cod_fee_minimum);
-            $add('cod', 'Cash on delivery fee', $fee->minus($minimum)->isNegative() ? $minimum : $fee);
+        foreach (['fuel', 'remote', 'other', 'cod', 'insurance'] as $kind) {
+            foreach ($version->surcharges ?? [] as $s) {
+                if ($s->kind === $kind && $book->applies($s, $service->id, $route) && (! isset($due[$kind]) || BigDecimal::of($due[$kind])->isPositive())) {
+                    $add($kind, $this->label($s), $round($this->surcharge($s, $freight, $chargeable, $due['cod'], $given('declared_value') ?? '0', $factor)), $s->is_taxable);
+                }
+            }
         }
 
-        if ($terms['insured'] ?? false) {
-            $add('insurance', $label('Insurance', $settings->insurance_percent), $percent($given('declared_value') ?? '0', $settings->insurance_percent));
-        }
-
-        // By reference: the lines grow between the two times it is called.
-        $sum = function () use (&$lines, $currency) {
-            return array_reduce($lines, fn (Money $total, array $line) => $total->plus($line['amount']), Money::zero($currency));
+        // By reference: the lines grow between the times it is called.
+        $sum = function (bool $taxable = false) use (&$lines, $currency) {
+            return array_reduce($lines, fn (Money $total, array $line) => $taxable && ! $line['taxable'] ? $total : $total->plus($line['amount']), Money::zero($currency));
         };
+        $before = $sum();
+        $taxable = $sum(true);
+        [$promotion, $off] = $this->promotion($book, $service, $merchantId, $given('promo_code'), $freight, $before, $currency);
+
+        if ($promotion) {
+            $add('promotion', $promotion->name, Money::zero($currency)->minus($off));
+        }
 
         if ($given('discount') !== null) {
             $discount = $round($given('discount'));
@@ -80,29 +91,116 @@ class Quoter
             $add('discount', 'Discount', Money::zero($currency)->minus($discount));
         }
 
-        $add('tax', $label($settings->tax_name, $settings->tax_percent), $percent($sum()->amount(), $settings->tax_percent));
+        // A discount lowers taxed and untaxed lines in proportion.
+        $base = $before->isZero() ? BigDecimal::zero() : BigDecimal::of($sum()->amount())->multipliedBy($taxable->amount())->dividedBy($before->amount(), 8, RoundingMode::HalfUp);
 
-        return new Quote((string) $actual->toScale(3, RoundingMode::HalfUp), (string) $volume->toScale(3, RoundingMode::HalfUp), (string) $chargeable, $lines, $sum());
+        foreach ($this->taxes($book, $route->scope(), $route->to['country'], $base, $currency) as [$name, $amount]) {
+            $add('tax', $name, $amount, false);
+        }
+
+        return new Quote((string) $actual->toScale(3, RoundingMode::HalfUp), (string) $volume->toScale(3, RoundingMode::HalfUp), (string) $chargeable,
+            array_map(fn (array $l) => ['kind' => $l['kind'], 'description' => $l['description'], 'amount' => $l['amount']], $lines), $sum(),
+            $version?->id, $promotion?->id, $version && $version->card->currency !== $currency ? (string) $factor : null, $rule);
     }
 
-    /** A charge as the reader calls it: "Fuel surcharge 7.5%" is one text and a number. The tax keeps the company's own name. */
+    /**
+     * What a return costs on the price list the shipment was booked with, before tax.
+     *
+     * @param  array{freight: string, weight: string, cod: string, value: string}  $of
+     */
+    public function returnCharge(PriceBook $book, RateCardVersion $version, int $serviceId, Route $route, array $of, string $currency): Money
+    {
+        $total = Money::zero($currency);
+
+        foreach ($version->surcharges as $s) {
+            if ($s->kind === 'return' && $book->applies($s, $serviceId, $route)) {
+                $total = $total->plus(self::round($this->surcharge($s, Money::of($of['freight'], $currency), BigDecimal::of($of['weight']), $of['cod'], $of['value'], $book->factor($version->card->currency, $currency)), $currency));
+            }
+        }
+
+        return $total;
+    }
+
+    /** @return list<array{0: string, 1: Money}> name and amount of each tax on this sum */
+    public function taxes(PriceBook $book, string $scope, string $country, BigDecimal|string $base, string $currency): array
+    {
+        return $book->taxes->filter(fn (TaxRate $t) => $t->covers($scope, $country, $book->day))
+            ->map(fn (TaxRate $t) => [$t->name.' '.self::plain($t->percent).'%', self::round(BigDecimal::of($base)->multipliedBy($t->percent)->dividedBy(100, 8, RoundingMode::HalfUp), $currency)])->values()->all();
+    }
+
+    public static function round(BigDecimal|string $amount, string $currency): Money
+    {
+        return Money::of(BigDecimal::of($amount)->toScale(Money::minorDigits($currency), RoundingMode::HalfUp), $currency);
+    }
+
+    /** A charge as the reader calls it: "Fuel surcharge 7.5%" is one text and a number. */
     public static function describe(string $charge): string
     {
-        return preg_match('/^(Fuel surcharge|Insurance) ([\d.]+%)$/', $charge, $m) ? __($m[1]).' '.$m[2] : (str_ends_with($charge, '%') ? $charge : __($charge));
+        return preg_match('/^(.+) ([\d.]+%)$/', $charge, $m) ? self::known($m[1]).' '.$m[2] : self::known($charge);
     }
 
-    /** @param  Collection<int, BasicRate>  $rates */
-    private function freight(Collection $rates, ServiceType $service, string $scope, BigDecimal $weight): BigDecimal
+    /** Names a company gave are its own words and have no translation. */
+    private static function known(string $text): string
     {
-        $slabs = $rates->where('service_type_id', $service->id)->where('scope', $scope)
-            ->sort(fn ($a, $b) => $a->weight_to === null ? 1 : ($b->weight_to === null ? -1 : BigDecimal::of($a->weight_to)->compareTo($b->weight_to)))->values();
+        return Lang::has($text) ? __($text) : $text;
+    }
+
+    public static function plain(string $number): string
+    {
+        return (string) BigDecimal::of($number)->strippedOfTrailingZeros();
+    }
+
+    /**
+     * @param  list<array{weight: string, length?: ?string, width?: ?string, height?: ?string}>  $pieces
+     * @return array{0: BigDecimal, 1: BigDecimal, 2: BigDecimal} actual, volumetric, chargeable
+     */
+    private function weights(ServiceType $service, array $pieces, string $step): array
+    {
+        $actual = $volume = BigDecimal::zero();
+
+        foreach ($pieces as $piece) {
+            $actual = $actual->plus($piece['weight']);
+
+            if (($piece['length'] ?? null) !== null) {
+                $volume = $volume->plus(BigDecimal::of($piece['length'])->multipliedBy($piece['width'])->multipliedBy($piece['height'])->dividedBy($service->volumetric_divisor, 3, RoundingMode::HalfUp));
+            }
+        }
+
+        $heavier = $actual->isGreaterThan($volume) ? $actual : $volume;
+
+        return [$actual, $volume, $heavier->dividedBy($step, 0, RoundingMode::Up)->multipliedBy($step)->toScale(3)];
+    }
+
+    private function freight(RateRule $rule, ServiceType $service, BigDecimal $weight, int $pieces, Route $route): BigDecimal
+    {
+        $price = $this->slab($rule, $service, $weight);
+
+        if ($rule->per_km !== null && ! BigDecimal::of($rule->per_km)->isZero()) {
+            if ($route->km === null) {
+                throw new NoRate(__('The price of :service depends on the distance, and the position of a branch or of the receiver is not known. Add it, or type a freight price.', ['service' => $service->name]));
+            }
+
+            $far = BigDecimal::of($route->km)->minus($rule->free_km ?? '0');
+            $price = $far->isPositive() ? $price->plus($far->multipliedBy($rule->per_km)) : $price;
+        }
+
+        if ($rule->extra_piece !== null) {
+            $price = $price->plus(BigDecimal::of($rule->extra_piece)->multipliedBy($pieces - 1));
+        }
+
+        return $rule->minimum !== null && $price->isLessThan($rule->minimum) ? BigDecimal::of($rule->minimum) : $price;
+    }
+
+    private function slab(RateRule $rule, ServiceType $service, BigDecimal $weight): BigDecimal
+    {
         $below = BigDecimal::zero();
 
-        foreach ($slabs as $slab) {
+        foreach ($rule->slabs as $slab) {
             if ($slab->weight_to === null) {
                 $extra = $weight->minus($below);
+                $units = $slab->step === null ? $extra : $extra->dividedBy($slab->step, 0, RoundingMode::Up);
 
-                return BigDecimal::of($slab->amount)->plus($extra->multipliedBy($slab->per_extra_kg ?? '0'));
+                return BigDecimal::of($slab->amount)->plus($units->multipliedBy($slab->per_step ?? '0'));
             }
 
             if ($weight->isLessThanOrEqualTo($slab->weight_to)) {
@@ -112,8 +210,62 @@ class Quoter
             $below = BigDecimal::of($slab->weight_to);
         }
 
-        throw new NoRate(__('There is no :scope rate for :service at :weight kg. Add one under Services and rates, or type a freight price.', [
-            'scope' => __($scope), 'service' => $service->name, 'weight' => (string) $weight->strippedOfTrailingZeros(),
-        ]));
+        throw new NoRate(__('There is no price for :service at :weight kg. Add one under Prices, or type a freight price.', ['service' => $service->name, 'weight' => self::plain((string) $weight)]));
+    }
+
+    /** Percentages are of amounts in the shipment's currency; fixed values and limits are in the price list's and are converted. */
+    private function surcharge(RateSurcharge $s, Money $freight, BigDecimal $weight, string $cod, string $value, BigDecimal $factor): BigDecimal
+    {
+        $percent = fn (string $of) => BigDecimal::of($of)->multipliedBy($s->value)->dividedBy(100, 12, RoundingMode::HalfUp);
+        $amount = match ($s->basis) {
+            'freight' => $percent($freight->amount()),
+            'cod' => $percent($cod),
+            'value' => $percent($value),
+            'kg' => $weight->multipliedBy($s->value)->multipliedBy($factor),
+            default => BigDecimal::of($s->value)->multipliedBy($factor),
+        };
+
+        if ($s->minimum !== null && $amount->isLessThan($low = $factor->multipliedBy($s->minimum))) {
+            $amount = $low;
+        }
+
+        return $s->maximum !== null && $amount->isGreaterThan($high = $factor->multipliedBy($s->maximum)) ? $high : $amount;
+    }
+
+    private function label(RateSurcharge $s): string
+    {
+        return $s->isPercent() && $s->kind !== 'cod' ? $s->name.' '.self::plain($s->value).'%' : $s->name;
+    }
+
+    /**
+     * The best promotion for the customer, never more than the freight.
+     *
+     * @return array{0: Promotion|null, 1: Money}
+     */
+    private function promotion(PriceBook $book, ServiceType $service, ?int $merchantId, ?string $code, Money $freight, Money $charges, string $currency): array
+    {
+        $best = [null, Money::zero($currency)];
+
+        foreach ($book->promotions($service->id, $merchantId, $code) as $p) {
+            $factor = $book->factor($p->currency ?? $book->tenant->currency, $currency);
+
+            if ($p->minimum_order !== null && BigDecimal::of($charges->amount())->isLessThan($factor->multipliedBy($p->minimum_order))) {
+                if ($code !== null) {
+                    throw new DomainRuleViolation(__('The code ":code" needs charges of at least :amount.', ['code' => $code, 'amount' => self::round($factor->multipliedBy($p->minimum_order), $currency)->format()]));
+                }
+
+                continue;
+            }
+
+            $off = $p->kind === 'percent' ? BigDecimal::of($freight->amount())->multipliedBy($p->value)->dividedBy(100, 12, RoundingMode::HalfUp) : $factor->multipliedBy($p->value);
+            $off = $p->maximum !== null && $off->isGreaterThan($factor->multipliedBy($p->maximum)) ? $factor->multipliedBy($p->maximum) : $off;
+            $off = self::round($off->isGreaterThan($freight->amount()) ? $freight->amount() : $off, $currency);
+
+            if (! $off->minus($best[1])->isNegative() && ! $off->isZero()) {
+                $best = [$p, $off];
+            }
+        }
+
+        return $best;
     }
 }

@@ -6,7 +6,6 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Address;
 use App\Modules\Shipments\Models\Shipment;
-use App\Modules\Shipments\Models\ShippingSettings;
 use App\Modules\Website\Notifications\CustomerWelcome;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,8 +89,7 @@ class WebBookingTest extends TestCase
         $quetta = $this->input(['sender' => ['city' => 'Quetta']]);
         $this->send($quetta)->assertUnprocessable()->assertJsonFragment(['message' => 'We do not collect in Quetta yet. Please contact us.']);
         $this->signIn($this->tenant, $this->owner($this->tenant));
-        $charges = $this->in($this->tenant, fn () => ShippingSettings::current())->only(['weight_step', 'fuel_percent', 'insurance_percent', 'cod_fee_percent', 'cod_fee_minimum', 'tax_name', 'tax_percent']);
-        $this->call_('put', $this->url($this->tenant, '/app/operations/charges'), [...$charges, 'online_branch' => $this->lahore->ulid])->assertSessionHasNoErrors();
+        $this->call_('put', $this->url($this->tenant, '/app/operations/online'), ['online_branch' => $this->lahore->ulid])->assertSessionHasNoErrors();
         $this->flushSession();
         $this->send($quetta)->assertCreated();
         $this->send($this->input(['sender' => ['city' => 'KARACHI']]))->assertCreated();

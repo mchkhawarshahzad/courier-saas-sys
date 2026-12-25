@@ -20,6 +20,7 @@ use App\Modules\Identity\Http\StaffController;
 use App\Modules\Merchants\Http\MerchantController;
 use App\Modules\Merchants\Http\Portal\TeamController;
 use App\Modules\Merchants\Http\RequestController;
+use App\Modules\Pricing\Http\PricingController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
 use App\Modules\Riders\Http\RiderController;
@@ -291,10 +292,9 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                     Route::get('/services/new', 'service')->name('service.create');
                     Route::post('/services', 'storeService')->name('service.store');
                     Route::put('/services/{service}', 'updateService')->name('service.update');
-                    Route::put('/services/{service}/rates/{scope}', 'rates')->whereIn('scope', ['domestic', 'international'])->name('rates.update');
                     Route::post('/categories', 'storeCategory')->name('categories.store');
                     Route::put('/categories/{category}', 'updateCategory')->name('categories.update');
-                    Route::put('/charges', 'updateCharges')->name('charges.update');
+                    Route::put('/online', 'updateOnline')->name('online.update');
                     Route::put('/numbers', 'updateNumbers')->name('numbers.update');
                     Route::get('/statuses/new', 'status')->name('status.create');
                     Route::post('/statuses', 'storeStatus')->name('status.store');
@@ -304,11 +304,43 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::middleware('can:operations.view')->group(function () {
                     Route::get('/services', 'services')->name('services');
                     Route::get('/services/{service}', 'service')->name('service');
-                    Route::get('/charges', 'charges')->name('charges');
+                    Route::get('/online', 'online')->name('online');
                     Route::get('/numbers', 'numbers')->name('numbers');
                     Route::get('/statuses', 'statuses')->name('statuses');
                     Route::get('/statuses/{status}', 'status')->name('status');
                 });
+            });
+            Route::controller(PricingController::class)->prefix('prices')->name('prices.')->middleware('can:pricing.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/calculator', 'calculator')->name('calculator');
+                Route::get('/areas', 'areas')->name('areas');
+                Route::get('/taxes', 'taxes')->name('taxes');
+                Route::get('/promotions', 'promotions')->name('promotions');
+                Route::get('/currencies', 'currencies')->name('currencies');
+                Route::middleware('can:pricing.manage')->group(function () {
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/areas/new', 'area')->name('area.create');
+                    Route::post('/areas', 'saveArea')->name('area.store');
+                    Route::put('/areas/{zone}', 'saveArea')->name('area.update');
+                    Route::delete('/areas/{zone}', 'destroyArea')->name('area.destroy');
+                    Route::put('/lists/{card}/active', 'active')->name('active');
+                    Route::post('/lists/{card}/draft', 'draft')->name('draft');
+                    Route::put('/versions/{version}', 'save')->name('version.save');
+                    Route::delete('/versions/{version}', 'discard')->name('version.discard');
+                });
+                // What changes the price of the next booking.
+                Route::middleware('can:pricing.publish')->group(function () {
+                    Route::post('/versions/{version}/publish', 'publish')->name('version.publish');
+                    Route::post('/taxes', 'storeTax')->name('tax.store');
+                    Route::put('/taxes/{tax}', 'endTax')->name('tax.end');
+                    Route::post('/promotions', 'storePromotion')->name('promotion.store');
+                    Route::put('/promotions/{promotion}', 'togglePromotion')->name('promotion.toggle');
+                    Route::post('/currencies', 'storeCurrency')->name('currency.store');
+                });
+                Route::get('/areas/{zone}', 'area')->name('area');
+                Route::get('/lists/{card}', 'show')->name('show');
+                Route::get('/versions/{version}', 'version')->name('version');
+                Route::get('/versions/{version}/try', 'tryOut')->name('try');
             });
             Route::controller(ReportController::class)->prefix('reports')->name('reports.')->middleware('can:reports.view')->group(function () {
                 Route::get('/', 'index')->name('index');

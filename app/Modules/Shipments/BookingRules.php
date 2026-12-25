@@ -27,6 +27,7 @@ class BookingRules
             'destination_branch' => ['nullable', 'string', 'size:26'],
             'payment_method' => ['required', Rule::in(array_keys(Shipment::PAYMENT))],
             'cod_amount' => $amount, 'declared_value' => $amount, 'discount' => $amount, 'freight' => $amount,
+            'currency' => ['nullable', 'string', 'size:3'], 'promo_code' => ['nullable', 'string', 'max:30'],
             'insured' => ['nullable', 'boolean'],
             'instructions' => ['nullable', 'string', 'max:500'],
             'pickup_date' => ['nullable', 'date_format:Y-m-d'],
@@ -49,7 +50,7 @@ class BookingRules
     /** @return array<string, mixed> what merchants, customers and visitors may send */
     public static function online(): array
     {
-        return array_diff_key(self::rules(), array_flip(['merchant', 'origin_branch', 'destination_branch', 'discount', 'freight']));
+        return array_diff_key(self::rules(), array_flip(['merchant', 'origin_branch', 'destination_branch', 'discount', 'freight', 'currency']));
     }
 
     /** @return array<string, mixed> */

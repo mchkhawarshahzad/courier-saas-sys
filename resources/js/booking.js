@@ -11,4 +11,5 @@ const mount = (id, component) => {
     });
 };
 mount('booking', () => import('./booking/BookingForm.vue'));
+mount('prices', () => import('./prices/Editor.vue'));
 mount('bulk', () => import('./booking/BulkForm.vue'));

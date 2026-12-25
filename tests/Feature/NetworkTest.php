@@ -79,18 +79,12 @@ class NetworkTest extends TestCase
         $this->call_('get', "{$url}/{$merchant->ulid}")->assertOk()->assertSee('Unpaid')->assertSee('Restore');
     }
 
-    public function test_services_rates_charges_and_numbers_are_checked(): void
+    public function test_services_and_numbers_are_checked(): void
     {
         $url = $this->url($this->tenant, '/app/operations');
         $this->call_('post', "{$url}/services", ['code' => 'same-day', 'name' => 'Same day', 'scope' => 'domestic', 'transit_hours' => 8, 'volumetric_divisor' => 5000, 'is_active' => '1'])->assertSessionHasNoErrors();
         $service = $this->in($this->tenant, fn () => ServiceType::query()->where('code', 'SAME-DAY')->firstOrFail());
-        $rates = "{$url}/services/{$service->ulid}/rates/domestic";
-        $this->call_('put', $rates, ['slabs' => [['weight_to' => '1', 'amount' => '100'], ['weight_to' => '1.000', 'amount' => '120']]])->assertSessionHas('error');
-        $this->call_('put', $rates, ['slabs' => [['weight_to' => '', 'amount' => '100'], ['weight_to' => '', 'amount' => '120']]])->assertSessionHas('error');
-        $this->call_('put', $rates, ['slabs' => [['weight_to' => '5', 'amount' => '-1']]])->assertSessionHasErrors('slabs.0.amount');
-        $this->call_('put', $rates, ['slabs' => [['weight_to' => '5', 'amount' => '100.50'], ['weight_to' => '', 'amount' => '100.50', 'per_extra_kg' => '9.25']]])->assertSessionHas('status');
-        $this->call_('get', "{$url}/services/{$service->ulid}")->assertOk()->assertSee('value="100.5"', false)->assertSee('value="9.25"', false);
-        $this->call_('put', "{$url}/charges", ['weight_step' => '0.500', 'fuel_percent' => '101', 'insurance_percent' => '1', 'cod_fee_percent' => '1', 'cod_fee_minimum' => '0', 'tax_percent' => '15', 'tax_name' => 'VAT'])->assertSessionHasErrors('fuel_percent');
+        $this->call_('get', "{$url}/services/{$service->ulid}")->assertOk();
         $this->call_('put', "{$url}/numbers", ['tracking_pattern' => 'NO-COUNTER', 'awb_pattern' => '{SEQ:8}'])->assertSessionHasErrors('tracking_pattern');
         $this->call_('put', "{$url}/numbers", ['tracking_pattern' => 'kx{seq:6}{check}', 'awb_pattern' => '{SEQ:8}'])->assertSessionHas('status');
         $branch = $this->branch($this->tenant, 'LHE');

@@ -1,5 +1,5 @@
 <x-layouts.panel :title="__('Number formats')">
-    <x-page-head :title="__('Services and rates')" />
+    <x-page-head :title="__('Services')" />
     @include('tenant.operations._tabs', ['tab' => 'numbers'])
     <section class="panel" style="max-width:760px"><x-form :action="route('tenant.operations.numbers.update')" method="put"><fieldset @cannot('operations.manage') disabled @endcannot><div class="panel-body">
         <x-field name="tracking_pattern" label="Tracking number" :value="$settings->tracking_pattern" class="mono" :hint="__('Now: :example', ['example' => $examples['tracking_pattern']])" />

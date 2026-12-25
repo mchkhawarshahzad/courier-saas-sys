@@ -7,12 +7,12 @@ import Field from './Field.vue';
 
 const props = defineProps({
     mode: { type: String, default: 'staff' }, mayCollect: Boolean, mayRemember: Boolean, trap: Boolean, places: { type: Array, default: () => [] }, terms: { type: String, default: '' },
-    operationId: String, urls: Object, currency: String, mayPrice: Boolean, countries: Array, services: Array, categories: Array,
+    operationId: String, urls: Object, currency: String, currencies: { type: Array, default: () => [] }, mayPrice: Boolean, countries: Array, services: Array, categories: Array,
     origins: Array, branches: Array, merchants: Array, payments: Object, windows: Array, today: String, initial: Object,
 });
 
 const form = reactive({
-    merchant: null, order_ref: null, category: null, cod_amount: null, declared_value: null, insured: false, discount: null, freight: null,
+    merchant: null, order_ref: null, category: null, cod_amount: null, declared_value: null, insured: false, discount: null, freight: null, promo_code: null, currency: null,
     instructions: null, pickup_date: null, pickup_window: null, address: null, ...props.initial,
 });
 const counter = props.mode === 'counter';
@@ -36,6 +36,7 @@ const summary = ref(null);
 const merchant = computed(() => props.merchants.find((m) => m.value === form.merchant));
 const paymentOptions = computed(() => Object.entries(props.payments)
     .filter(([key]) => online || key !== 'account' || merchant.value?.account).map(([value, label]) => ({ value, label })));
+const money = computed(() => form.currency ?? merchant.value?.currency ?? props.currency);
 const branchName = computed(() => props.branches.find((b) => b.value === suggested.value)?.label);
 
 watch(() => form.merchant, () => {
@@ -57,7 +58,8 @@ const removePiece = (i) => form.pieces.splice(i, 1);
 let timer;
 let running;
 const priced = computed(() => ({
-    service: form.service, sender: { country: form.sender.country }, receiver: { country: form.receiver.country, city: form.receiver.city, postal_code: form.receiver.postal_code },
+    service: form.service, merchant: form.merchant, origin_branch: form.origin_branch, destination_branch: form.destination_branch, currency: form.currency, promo_code: form.promo_code,
+    sender: { country: form.sender.country, city: form.sender.city, postal_code: form.sender.postal_code }, receiver: { country: form.receiver.country, city: form.receiver.city, postal_code: form.receiver.postal_code },
     pieces: form.pieces, cod_amount: form.cod_amount, declared_value: form.declared_value, insured: form.insured, discount: form.discount, freight: form.freight,
 }));
 watch(priced, () => {
@@ -149,11 +151,13 @@ async function submit() {
                 </div></section>
                 <section class="panel"><div class="panel-head"><h2>{{ t('Payment') }}</h2></div><div class="panel-body">
                     <Field id="payment" v-model="form.payment_method" :label="t('Charges are')" :options="paymentOptions" :error="errors.payment_method" />
-                    <Field v-if="mayCollect" id="cod" v-model="form.cod_amount" :label="t('Cash on delivery')" optional :prepend="currency" inputmode="decimal" :hint="t('Collected from the receiver for the sender.')" :error="errors.cod_amount" />
-                    <Field id="declared" v-model="form.declared_value" :label="t('Declared value')" optional :prepend="currency" inputmode="decimal" :error="errors.declared_value" />
+                    <Field v-if="mode !== 'online' && currencies.length > 1" id="currency" v-model="form.currency" :label="t('Currency')" optional hide-optional :blank="merchant?.currency ?? currency" :options="currencies.map((c) => ({ value: c, label: c }))" :error="errors.currency" />
+                    <Field v-if="mayCollect" id="cod" v-model="form.cod_amount" :label="t('Cash on delivery')" optional :prepend="money" inputmode="decimal" :hint="t('Collected from the receiver for the sender.')" :error="errors.cod_amount" />
+                    <Field id="declared" v-model="form.declared_value" :label="t('Declared value')" optional :prepend="money" inputmode="decimal" :error="errors.declared_value" />
                     <div class="form-check form-switch mb-3"><input id="insured" v-model="form.insured" class="form-check-input" type="checkbox" role="switch"><label class="form-check-label" for="insured">{{ t('Insure for the declared value') }}</label></div>
+                    <Field id="promo" v-model="form.promo_code" :label="t('Promotion code')" optional maxlength="30" :error="errors.promo_code" />
                     <div v-if="mayPrice" class="row g-3">
-                        <div class="col-sm-6"><Field id="freight" v-model="form.freight" :label="t('Freight')" optional inputmode="decimal" :hint="t('Replaces your rate.')" :error="errors.freight" /></div>
+                        <div class="col-sm-6"><Field id="freight" v-model="form.freight" :label="t('Freight')" optional inputmode="decimal" :hint="t('Replaces your price.')" :error="errors.freight" /></div>
                         <div class="col-sm-6"><Field id="discount" v-model="form.discount" :label="t('Discount')" optional inputmode="decimal" :error="errors.discount" /></div>
                     </div>
                 </div></section>

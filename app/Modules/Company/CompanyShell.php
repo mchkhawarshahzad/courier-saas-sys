@@ -61,7 +61,10 @@ class CompanyShell
                 ['label' => 'Branches', 'route' => 'tenant.branches.index', 'match' => 'tenant.branches.*', 'icon' => 'building', 'can' => 'branches.view', 'lapsed' => false],
                 ['label' => 'Merchants', 'route' => 'tenant.merchants.index', 'match' => 'tenant.merchants.*', 'icon' => 'shop', 'can' => 'merchants.view', 'lapsed' => false,
                     'count' => $can('merchants.approve') ? Merchant::query()->visibleTo($user)->where('status', 'pending')->count() : 0],
-                ['label' => 'Services and rates', 'route' => 'tenant.operations.services', 'match' => 'tenant.operations.*', 'icon' => 'sliders', 'can' => 'operations.view', 'lapsed' => false],
+                ['label' => 'Services', 'route' => 'tenant.operations.services', 'match' => 'tenant.operations.*', 'icon' => 'sliders', 'can' => 'operations.view', 'lapsed' => false],
+            ],
+            'Finance' => [
+                ['label' => 'Prices', 'route' => 'tenant.prices.index', 'match' => 'tenant.prices.*', 'icon' => 'tags', 'can' => 'pricing.view', 'lapsed' => false],
             ],
             'Website' => [
                 ['label' => 'Website', 'route' => 'tenant.website.pages.index', 'match' => ['tenant.website.pages.*', 'tenant.website.menus', 'tenant.website.lists.*', 'tenant.website.media.*', 'tenant.website.settings', 'tenant.website.domains.*'], 'icon' => 'window', 'can' => 'website.view', 'lapsed' => false],

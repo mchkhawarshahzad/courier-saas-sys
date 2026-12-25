@@ -2,6 +2,7 @@
 
 namespace App\Modules\Shipments;
 
+use App\Modules\Pricing\RateCards;
 use App\Modules\Shipments\Enums\StatusCategory as C;
 use App\Modules\Shipments\Models\ParcelCategory;
 use App\Modules\Shipments\Models\ServiceType;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What a new company starts with: 22 statuses and their allowed steps, two
- * services and three parcel categories. No prices: those are the company's own.
+ * services, three parcel categories and an empty price list. Prices are the company's own.
  */
 class OperationsDefaults
 {
@@ -52,7 +53,7 @@ class OperationsDefaults
             ShippingSettings::current();
 
             // Present from the start, so the first bookings do not all try to create them.
-            foreach (['tracking', 'awb', 'merchant', 'run', 'bag', 'manifest', 'trip', 'return'] as $scope) {
+            foreach (['tracking', 'awb', 'merchant', 'run', 'bag', 'manifest', 'trip', 'return', 'invoice', 'credit_note', 'debit_note', 'payment', 'payout', 'settlement', 'batch', 'cash', 'expense'] as $scope) {
                 DB::table('tracking_sequences')->insertOrIgnore(['tenant_id' => $tenant->id, 'scope' => $scope, 'next_value' => 1, 'created_at' => now(), 'updated_at' => now()]);
             }
 
@@ -62,6 +63,8 @@ class OperationsDefaults
             foreach (['Documents', 'Parcel', 'Fragile'] as $name) {
                 ParcelCategory::create(['name' => $name]);
             }
+
+            app(RateCards::class)->create('Standard prices', $tenant->currency);
 
             return true;
         }));

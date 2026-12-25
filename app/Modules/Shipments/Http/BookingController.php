@@ -57,7 +57,7 @@ class BookingController
         return view('tenant.shipments.book', [
             'counter' => $counter,
             'ready' => $workplaces->isNotEmpty() && $catalogue->services->isNotEmpty(),
-            'hasRates' => $catalogue->rates->isNotEmpty(),
+            'hasRates' => $catalogue->prices->versionsFor(null, $catalogue->tenant->currency) !== [],
             'props' => $form->staff(Booker::of($user), $workplaces, ['store' => route('tenant.shipments.store'), 'quote' => route('tenant.shipments.quote')], $counter, $again),
         ]);
     }
