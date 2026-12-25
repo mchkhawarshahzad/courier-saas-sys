@@ -30,8 +30,9 @@ export default defineConfig({
         pages('phone', size(360, 740)),
     ],
     webServer: {
+        // PHP's JIT compiler, which some set-ups turn on, crashes the server.
         // Not "artisan serve": it starts PHP in a process group of its own, which would outlive the test run.
-        command: `php artisan migrate:fresh --force && php artisan db:seed --force && php artisan db:seed --class=DemoSeeder --force && cd public && exec php -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php 2>../storage/logs/e2e-server.log`,
+        command: `php artisan migrate:fresh --force && php artisan db:seed --force && php artisan db:seed --class=DemoSeeder --force && cd public && exec php -d opcache.jit_buffer_size=0 -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php 2>../storage/logs/e2e-server.log`,
         url: `http://127.0.0.1:${port}/up`,
         env: { ...process.env, ...env },
         timeout: 90_000,
