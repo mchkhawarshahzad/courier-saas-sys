@@ -7,6 +7,7 @@ use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
 use App\Modules\Dispatch\DeliveryRecorder;
 use App\Modules\Dispatch\OperationsChanged;
+use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\Shipments\Engagements;
@@ -179,6 +180,10 @@ class Returns
         $return->update($back->category === StatusCategory::Delivered
             ? ['status' => 'completed', 'completed_at' => now(), 'handed_to' => $back->is($shipment) ? $recipient : $back->proofs()->latest('id')->value('recipient')]
             : ['status' => 'cancelled', 'completed_at' => now()]);
+
+        if ($return->status === 'completed') {
+            app(ShipmentMoney::class)->returnCompleted($return);
+        }
     }
 
     /** Books the way back, and for an exchange the new parcel too. */

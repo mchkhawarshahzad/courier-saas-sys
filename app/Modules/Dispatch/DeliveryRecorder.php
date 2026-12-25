@@ -8,6 +8,7 @@ use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\DeliverySettings;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
 use App\Modules\Dispatch\Models\RunStop;
+use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\Returns\Splitter;
@@ -32,6 +33,7 @@ class DeliveryRecorder
         private readonly TenantStorage $storage,
         private readonly Splitter $splitter,
         private readonly ReturnRecords $returns,
+        private readonly ShipmentMoney $money,
     ) {}
 
     /**
@@ -65,7 +67,9 @@ class DeliveryRecorder
                 $this->assertStaffMay($locked, $user, $to, $data['expected'] ?? null);
             }
 
-            $due = $back ? Money::zero($locked->currency) : $locked->dueOnDelivery();
+            $holder = $locked->location;
+            $owed = $this->money->due($locked, $back);
+            $due = $owed['total'];
             $rest = $this->notTaken($locked, $data['pieces'] ?? null);
             $collected = Money::of(($data['collected'] ?? null) ?: '0', $locked->currency);
             $this->assertMoney($due, $collected, $rest->isNotEmpty());
@@ -93,6 +97,7 @@ class DeliveryRecorder
             ]);
             DB::table('delivery_codes')->where('shipment_id', $locked->id)->delete();
             $stop?->update(['status' => 'done', 'closed_at' => now()]);
+            $this->money->handedOver($locked, $owed, $collected, $back, $user, $stop?->run->rider, $holder);
             $shipment->setRawAttributes($locked->getAttributes(), true)->unsetRelations();
             OperationsChanged::announce('runs');
 
@@ -155,7 +160,7 @@ class DeliveryRecorder
         if ($part ? $due->minus($collected)->isNegative() : ! $collected->equals($due)) {
             throw new DomainRuleViolation($part
                 ? __('More than :amount cannot be collected here.', ['amount' => $due->format()])
-                : __('The receiver pays :amount. Enter the amount you collected, or record that they could not pay.', ['amount' => $due->format()]));
+                : __('The amount to pay is :amount. Enter the amount you collected, or record that they could not pay.', ['amount' => $due->format()]));
         }
     }
 

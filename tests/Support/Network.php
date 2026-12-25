@@ -49,7 +49,10 @@ trait Network
                 }
             }
 
-            app(Dispatcher::class)->start($rider->user, $run);
+            // A parcel put on a run that is on its way goes out at once.
+            if ($run->refresh()->status !== 'started') {
+                app(Dispatcher::class)->start($rider->user, $run);
+            }
 
             return $run->refresh();
         });

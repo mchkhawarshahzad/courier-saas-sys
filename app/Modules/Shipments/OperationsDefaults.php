@@ -2,6 +2,7 @@
 
 namespace App\Modules\Shipments;
 
+use App\Modules\Finance\Accounts;
 use App\Modules\Pricing\RateCards;
 use App\Modules\Shipments\Enums\StatusCategory as C;
 use App\Modules\Shipments\Models\ParcelCategory;
@@ -64,6 +65,7 @@ class OperationsDefaults
                 ParcelCategory::create(['name' => $name]);
             }
 
+            app(Accounts::class)->install();
             app(RateCards::class)->create('Standard prices', $tenant->currency);
 
             return true;

@@ -6,6 +6,7 @@ use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
@@ -26,7 +27,7 @@ class StatusMachine
     /** @var array<int, Collection<string, Collection<int, ShipmentStatusRule>>> by company */
     private array $rules = [];
 
-    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns) {}
+    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns, private readonly ShipmentMoney $money) {}
 
     /** @return Collection<string, ShipmentStatus> by code, in the company's order */
     public function statuses(): Collection
@@ -287,6 +288,7 @@ class StatusMachine
     {
         $now = now();
         $category = $status->category;
+        $before = $shipment->category;
         $event = ShipmentEvent::create([
             'shipment_id' => $shipment->id, 'kind' => $kind, 'from_status' => $shipment->status, 'to_status' => $status->code, 'category' => $category,
             'branch_id' => $branch?->id, 'user_id' => $user->id, 'actor_name' => $user->name, 'remarks' => $details['remarks'] ?? null,
@@ -319,6 +321,8 @@ class StatusMachine
         if ($kind === 'status') {
             $this->returns->follow($shipment, $category, $user, $details);
         }
+
+        $this->money->moved($shipment, $before, $event, $user, $details);
 
         $original->setRawAttributes($shipment->getAttributes(), true)->unsetRelations();
 

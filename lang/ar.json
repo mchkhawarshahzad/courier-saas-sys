@@ -680,7 +680,7 @@
     "The receiver": "المستلم نفسه",
     "The receiver got it by email, or can ask your company for it.": "وصل الرمز إلى المستلم بالبريد الإلكتروني، أو يمكنه طلبه من شركتك.",
     "The receiver has no email address. Ask your branch to read out a code.": "ليس للمستلم بريد إلكتروني. اطلب من فرعك قراءة رمز له.",
-    "The receiver pays :amount. Enter the amount you collected, or record that they could not pay.": "يدفع المستلم :amount. أدخل المبلغ الذي حصّلته، أو سجّل أنه تعذر عليه الدفع.",
+    "The amount to pay is :amount. Enter the amount you collected, or record that they could not pay.": "يدفع المستلم :amount. أدخل المبلغ الذي حصّلته، أو سجّل أنه تعذر عليه الدفع.",
     "The report could not be made. Please try again.": "تعذر إعداد التقرير. حاول مرة أخرى.",
     "The rider has this parcel. Scan it in at the branch to take it back.": "هذا الطرد لدى المندوب. امسحه عند الوصول في الفرع لاستعادته.",
     "The run has changed. Load the page again.": "تغيرت الجولة. حدّث الصفحة.",

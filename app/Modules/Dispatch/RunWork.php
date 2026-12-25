@@ -9,6 +9,7 @@ use App\Modules\Dispatch\Models\DeliverySettings;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
 use App\Modules\Dispatch\Models\Run;
 use App\Modules\Dispatch\Models\RunStop;
+use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Riders\RiderManager;
@@ -29,6 +30,7 @@ class RunWork
         private readonly DeliveryRecorder $recorder,
         private readonly StatusMachine $machine,
         private readonly Custody $custody,
+        private readonly ShipmentMoney $money,
     ) {}
 
     /** One piece goes from the branch to the rider. Returns the stop it belongs to. */
@@ -103,6 +105,7 @@ class RunWork
                 ], ['pickup_requested', 'pickup_assigned']);
                 $this->close($target, $run, $actor, 'done', ['operation_id' => Uuid::uuid5(Uuid::NAMESPACE_URL, "attempt:{$target->ulid}")->toString(), 'position' => $position]);
                 $this->settleRequest($target);
+                $this->money->earn($run->rider, $shipment, 'pickup');
             }
 
             OperationsChanged::announce('runs');

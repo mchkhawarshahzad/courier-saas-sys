@@ -5,6 +5,7 @@ namespace App\Modules\Shipments;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
@@ -36,6 +37,7 @@ class ShipmentBooker
         private readonly Entitlements $entitlements,
         private readonly TenantContext $context,
         private readonly Custody $custody,
+        private readonly ShipmentMoney $money,
     ) {}
 
     /** @param  array<string, mixed>  $input  validated by BookingRules */
@@ -188,6 +190,7 @@ class ShipmentBooker
         $count = count($prepared);
         $now = now();
         $local = $now->copy()->setTimezone($tenant->timezone);
+        $this->holdMerchants($prepared);
         $this->usePromotions($prepared);
         $status = ShipmentStatus::query()->where('category', StatusCategory::Booked)->where('is_system', true)->firstOrFail();
         $tracking = $this->numbers->reserve('tracking', $count);
@@ -247,6 +250,7 @@ class ShipmentBooker
 
         $this->custody->start($models->pluck('id')->all(), $actor->user?->id, $actor->name);
         $this->entitlements->useShipments($tenant, $count);
+        $this->money->booked($result, $source === 'return');
 
         return $result;
     }
@@ -294,6 +298,20 @@ class ShipmentBooker
 
         return in_array($currency, $catalogue->prices->currencies(), true) ? $currency
             : throw new DomainRuleViolation(__('There is no exchange rate for :currency. Add one under Prices, Currencies.', ['currency' => $currency]));
+    }
+
+    /**
+     * Before anything is read, so bookings of one merchant see each other when the credit is checked.
+     *
+     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared
+     */
+    private function holdMerchants(array $prepared): void
+    {
+        $ids = array_filter(array_map(fn (array $b) => $b['shipment']['payment_method'] === 'account' ? $b['shipment']['merchant_id'] : null, $prepared));
+
+        if ($ids !== []) {
+            Merchant::query()->whereIn('id', array_unique($ids))->orderBy('id')->lockForUpdate()->get();
+        }
     }
 
     /**

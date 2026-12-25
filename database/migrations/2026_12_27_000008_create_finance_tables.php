@@ -193,6 +193,8 @@ return new class extends Migration
             $table->unsignedBigInteger('rate_card_version_id')->nullable()->after('currency');
             $table->unsignedBigInteger('promotion_id')->nullable()->after('rate_card_version_id');
             $table->decimal('exchange_rate', 20, 10)->nullable()->after('promotion_id');
+            // Its price is set aside in the prepaid balance of the merchant until the parcel is accepted.
+            $table->boolean('is_reserved')->default(false)->after('exchange_rate');
             $table->index(['tenant_id', 'merchant_id', 'category']);
             $this->belongs($table, 'rate_card_version_id', 'rate_card_versions');
             $this->belongs($table, 'promotion_id', 'promotions');
@@ -243,7 +245,7 @@ return new class extends Migration
             $table->string('description', 255);
             $table->string('source_type', 30);
             $table->unsignedBigInteger('source_id');
-            $table->string('purpose', 30);
+            $table->string('purpose', 40);
             $table->unsignedBigInteger('reversal_of_id')->nullable()->unique();
             $table->unsignedBigInteger('posted_by')->nullable();
             $table->string('actor_name', 120);
@@ -797,7 +799,7 @@ return new class extends Migration
             $table->dropForeign(['tenant_id', 'rate_card_version_id']);
             $table->dropForeign(['tenant_id', 'promotion_id']);
             $table->dropIndex(['tenant_id', 'merchant_id', 'category']);
-            $table->dropColumn(['rate_card_version_id', 'promotion_id', 'exchange_rate']);
+            $table->dropColumn(['rate_card_version_id', 'promotion_id', 'exchange_rate', 'is_reserved']);
         });
         Schema::disableForeignKeyConstraints();
         foreach (self::TABLES as $table) {
