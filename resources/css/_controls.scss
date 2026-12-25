@@ -89,9 +89,10 @@
     thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     &, tbody, tr, td { display: block; }
     tr { padding: .8rem 1.25rem; border-bottom: 1px solid var(--line); &:last-child { border-bottom: 0; } }
-    td { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; border: 0; text-align: end; overflow-wrap: anywhere; min-width: 0;
-        &::before { content: attr(data-label); color: var(--ink-soft); font-size: .875rem; font-family: var(--bs-body-font-family); text-align: start; flex: none; }
-        &:first-child, &.wide { display: block; text-align: start; &::before { content: none; } }
+    td { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: end; column-gap: 1rem; padding: .2rem 0; border: 0; text-align: end; overflow-wrap: anywhere; min-width: 0;
+        > * { grid-column: 2; }
+        &::before { grid-column: 1; content: attr(data-label); color: var(--ink-soft); font-size: .875rem; font-family: var(--bs-body-font-family); text-align: start; flex: none; }
+        &:first-child, &.wide { display: block; justify-items: normal; text-align: start; &::before { content: none; } }
     }
 }
 @container panel (max-width: 780px) { .table-stack:not(.fit) { @include stacked; } }

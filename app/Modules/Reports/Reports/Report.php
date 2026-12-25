@@ -27,6 +27,12 @@ abstract class Report
     /** @return list<array<string, mixed>> one page of rows for the screen */
     abstract public function page(ReportFilters $filters, int $page, int $size): array;
 
+    /** True when it can be narrowed to one rider. */
+    public function perRider(): bool
+    {
+        return false;
+    }
+
     /** False when the report looks at the present and the period has no meaning. */
     public function usesPeriod(): bool
     {

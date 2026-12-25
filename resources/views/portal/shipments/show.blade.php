@@ -12,5 +12,5 @@
         @endif @endcan @endif
     </x-page-head>
     @foreach ($requests as $r)<div class="notice {{ $r->status === 'declined' ? 'warn' : '' }} mb-3"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><p><strong>{{ __($r::KINDS[$r->kind][0]) }}</strong>: {{ __($r::STATES[$r->status][0]) }}@if ($r->reply). {{ $r->reply }}@endif</p></div>@endforeach
-    @include('portal.shipments._details')
+    @include('portal.shipments._details', ['proofs' => $s->proofs])
 </x-layouts.panel>

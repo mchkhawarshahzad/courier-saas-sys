@@ -5,6 +5,7 @@ namespace App\Modules\Billing;
 use App\Modules\Billing\Exceptions\LimitReached;
 use App\Modules\Billing\Models\TenantFeatureOverride;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
@@ -54,6 +55,7 @@ class Entitlements
             'storage_mb' => (int) ceil($this->storedBytes($tenant) / 1048576),
             'branches' => Branch::query()->where('tenant_id', $tenant->id)->where('is_active', true)->count(),
             'merchants' => Merchant::query()->where('tenant_id', $tenant->id)->whereIn('status', [MerchantStatus::Active, MerchantStatus::Suspended])->count(),
+            'riders' => User::query()->where('tenant_id', $tenant->id)->where('type', UserType::Rider)->where('is_active', true)->count(),
             'custom_domains' => $tenant->domains()->where('type', 'custom')->count(),
             'monthly_shipments' => (int) DB::table('usage_counters')->where('tenant_id', $tenant->id)->where('feature', $feature)
                 ->where('period', $this->month($tenant))->value('used'),
@@ -68,6 +70,11 @@ class Entitlements
     public function reserveStaffSeat(Tenant $tenant): void
     {
         $this->reserve($tenant, 'staff_users', __('Your plan includes :count staff accounts and all are in use. Deactivate someone or upgrade the plan.'));
+    }
+
+    public function reserveRider(Tenant $tenant): void
+    {
+        $this->reserve($tenant, 'riders', __('Your plan includes :count riders and all are in use. Deactivate one or upgrade the plan.'));
     }
 
     public function reserveBranch(Tenant $tenant): void

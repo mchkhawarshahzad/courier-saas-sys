@@ -4,8 +4,11 @@ namespace App\Modules\Reports;
 
 use App\Core\Support\Period;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Dispatch\Models\DeliveryAttempt;
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\ShipmentFilters;
@@ -22,6 +25,8 @@ final class ReportFilters
 
     private readonly ?int $merchantId;
 
+    private readonly ?int $riderId;
+
     /** @param  array<string, string>  $values */
     public function __construct(public readonly User $user, public readonly Period $period, public readonly array $values = [])
     {
@@ -29,9 +34,10 @@ final class ReportFilters
         $this->branchId = $id(Branch::query()->visibleTo($user), 'branch');
         $this->serviceId = $id(ServiceType::query(), 'service');
         $this->merchantId = $id(Merchant::query()->visibleTo($user), 'merchant');
+        $this->riderId = $user->type === UserType::Merchant ? null : $id(Rider::query()->visibleTo($user), 'rider');
     }
 
-    /** @param  array<string, string>  $values  from, to, branch, service, merchant */
+    /** @param  array<string, string>  $values  from, to, branch, service, merchant, rider */
     public static function make(User $user, array $values): self
     {
         $period = isset($values['from'], $values['to']) ? Period::between($values['from'], $values['to']) : Period::lastDays(30);
@@ -52,6 +58,23 @@ final class ReportFilters
             ->when($this->serviceId !== null, fn ($q) => $q->where('service_type_id', $this->serviceId))
             ->when($this->merchantId !== null, fn ($q) => $q->where('merchant_id', $this->merchantId))
             ->when($this->branchId !== null, fn ($q) => ShipmentFilters::place($q, (int) $this->branchId, null));
+    }
+
+    /** @return Builder<Rider> the riders these figures are about */
+    public function riders(): Builder
+    {
+        return Rider::query()->visibleTo($this->user)->when($this->riderId !== null, fn ($q) => $q->whereKey($this->riderId))
+            ->when($this->branchId !== null, fn ($q) => $q->where('branch_id', $this->branchId));
+    }
+
+    /** @return Builder<DeliveryAttempt> what was tried at a door in the period, by riders and at the counter */
+    public function attempts(): Builder
+    {
+        return $this->during(DeliveryAttempt::query(), 'delivery_attempts.occurred_at')
+            ->when($this->riderId !== null, fn ($q) => $q->where('delivery_attempts.rider_id', $this->riderId))
+            ->where(fn ($q) => $q->whereIn('delivery_attempts.shipment_id', $this->shipments()->select('shipments.id'))
+                // A pickup closed by hand has no shipment yet, so it counts for its rider only.
+                ->when($this->serviceId === null && $this->merchantId === null && $this->user->type !== UserType::Merchant, fn ($q) => $q->orWhere(fn ($q) => $q->whereNull('delivery_attempts.shipment_id')->whereIn('delivery_attempts.rider_id', $this->riders()->select('riders.id')))));
     }
 
     /** @return Builder<Shipment> booked in the period */

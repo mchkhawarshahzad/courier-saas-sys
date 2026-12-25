@@ -6,13 +6,21 @@ import { startPalette } from './modules/palette';
 import { startForms } from './modules/forms';
 import { startCharts } from './modules/charts';
 import { startSignup } from './modules/signup';
+import { startScan } from './modules/scan';
+import { startHandOver } from './modules/hand-over';
+import { startMaps } from './modules/maps';
+import { startLive } from './modules/live';
 
 startTheme();
 startSidebar();
 startPalette();
+startScan(); // before the forms, so a scan is not taken for a submit that leaves the page
 startForms();
 startCharts();
 startSignup();
+startHandOver();
+startMaps();
+startLive();
 
 // A form inside a dialog came back with errors: show it again.
 document.querySelectorAll('.modal[data-reopen]').forEach((el) => Modal.getOrCreateInstance(el).show());

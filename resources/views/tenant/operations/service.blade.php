@@ -7,6 +7,7 @@
             <x-field name="scope" label="Used for" :options="array_map(__(...), \App\Modules\Shipments\Models\ServiceType::SCOPES)" :value="$service->scope" />
             <x-field name="transit_hours" type="number" label="Delivery time" :value="$service->transit_hours" append="h" hint="Counted from booking, or from the pickup time. It sets the expected delivery." min="1" />
             <x-field name="volumetric_divisor" type="number" label="Volumetric divisor" :value="$service->volumetric_divisor" hint="Length × width × height in cm, divided by this, gives kg. 5000 is common for air, 4000 for road." />
+            <x-switch name="is_priority" label="Priority" hint="Its parcels come first on the dispatch board and on runs." :checked="$service->is_priority" />
             <x-switch name="is_active" label="In use" :checked="$service->is_active" />
         </div>@if ($may)<div class="panel-foot"><button class="btn btn-primary">{{ $service->exists ? __('Save service') : __('Add service') }}</button></div>@endif</fieldset></x-form></section>
         <div class="stack">

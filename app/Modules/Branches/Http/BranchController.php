@@ -11,6 +11,7 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
 use App\Modules\Reports\ReportFilters;
 use App\Modules\Reports\Reports\BranchPerformance;
+use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\ShipmentFilters;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
@@ -60,6 +61,7 @@ class BranchController
 
         return view('tenant.branches.show', [
             'branch' => $branch->load(['parent', 'manager', 'coverage', 'staff.roles']),
+            'riders' => $user->hasPermission('riders.view') ? Rider::query()->active()->where('branch_id', $branch->id)->with(['user', 'duty', 'vehicle'])->get()->sortBy('user.name') : null,
             'tab' => $tab,
             'counts' => array_map(fn ($place) => $of($place)->count(), ['current' => 'current', 'incoming' => 'incoming', 'outgoing' => 'outgoing']),
             'shipments' => $user->hasPermission('shipments.view') ? $of($tab)->with(['origin', 'destination'])->orderBy('status_changed_at')->simplePaginate(25)->withQueryString() : null,

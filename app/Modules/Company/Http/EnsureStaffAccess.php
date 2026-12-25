@@ -32,7 +32,7 @@ class EnsureStaffAccess
             return $this->signOut($request, __('Please sign in again.'));
         }
 
-        if ($user->type === UserType::Merchant || $user->type === UserType::Customer) {
+        if (! in_array($user->type, [UserType::Staff, UserType::Support], true)) {
             return redirect()->to(AuthArea::homeOf($user));
         }
 

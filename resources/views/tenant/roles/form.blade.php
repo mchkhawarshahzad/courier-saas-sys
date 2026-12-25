@@ -1,10 +1,10 @@
 @php $title = $role->exists ? $role->name : ($role->audience === 'merchant' ? __('New portal role') : __('New role')); $on = old('_token') ? old('permissions', []) : $granted; @endphp
 <x-layouts.panel :title="$title">
     <x-page-head :title="$title" :back="route('tenant.roles.index')" :back-label="__('Roles')">
-        @if ($role->exists)@can('roles.manage')<a class="btn btn-plain" href="{{ route('tenant.roles.create', ['copy' => $role->ulid]) }}">{{ __('Copy to new role') }}</a>@endcan @endif
+        @if ($role->exists && $role->audience !== 'rider')@can('roles.manage')<a class="btn btn-plain" href="{{ route('tenant.roles.create', ['copy' => $role->ulid]) }}">{{ __('Copy to new role') }}</a>@endcan @endif
         @if ($role->exists && $editable && ! $role->is_system)<form method="post" action="{{ route('tenant.roles.destroy', $role) }}" data-confirm="{{ __('Delete :name?', ['name' => $role->name]) }}" data-confirm-text="{{ __('Roles that people still have cannot be deleted.') }}" data-confirm-button="{{ __('Delete') }}">@csrf @method('delete')<button class="btn btn-bad">{{ __('Delete') }}</button></form>@endif
     </x-page-head>
-    @unless ($editable)<div class="notice mb-3"><i class="bi bi-lock" aria-hidden="true"></i><p>{{ $role->isFixed() ? __('This role always has every permission, including ones added later.') : __('You can view this role but not change it.') }}</p></div>@endunless
+    @unless ($editable)<div class="notice mb-3"><i class="bi bi-lock" aria-hidden="true"></i><p>{{ $role->audience === 'rider' ? __('Riders get this role from the work you choose for them.') : ($role->isFixed() ? __('This role always has every permission, including ones added later.') : __('You can view this role but not change it.')) }}</p></div>@endunless
     <x-form :action="$role->exists ? route('tenant.roles.update', $role) : route('tenant.roles.store')" :method="$role->exists ? 'put' : 'post'"><fieldset @disabled(! $editable)><div class="stack" style="max-width:860px">
         @unless ($role->exists)<input type="hidden" name="audience" value="{{ $role->audience }}">@endunless<section class="panel"><div class="panel-body"><x-field name="name" label="Name" :value="$role->name" /><x-field name="description" label="Description" :value="$role->description" optional /></div></section>
         @foreach ($modules as $module => $permissions)@php $slug = Str::slug($module); @endphp

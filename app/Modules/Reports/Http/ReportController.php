@@ -11,6 +11,7 @@ use App\Modules\Reports\BuildReportExport;
 use App\Modules\Reports\Models\ReportExport;
 use App\Modules\Reports\ReportCatalogue;
 use App\Modules\Reports\ReportFilters;
+use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\Models\ServiceType;
 use App\Tenancy\Files\TenantStorage;
 use Illuminate\Contracts\View\View;
@@ -44,6 +45,7 @@ class ReportController
             'rows' => (new LengthAwarePaginator($definition->page($filters, $page, 50), $total, 50, $page, ['path' => $request->url()]))->withQueryString(),
             'branches' => $request->user()->type === UserType::Merchant ? collect() : Branch::query()->visibleTo($request->user())->orderBy('name')->get(),
             'services' => ServiceType::query()->orderBy('name')->get(),
+            'riders' => $definition->perRider() && $request->user()->type !== UserType::Merchant ? Rider::query()->visibleTo($request->user())->with('user')->get()->sortBy('user.name')->mapWithKeys(fn (Rider $r) => [$r->ulid => $r->user->name]) : null,
             'merchants' => Merchant::query()->visibleTo($request->user())->orderBy('business_name')->limit(1000)->get(),
         ]);
     }
@@ -74,7 +76,7 @@ class ReportController
     {
         $values = array_filter($request->validate([
             'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'], 'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
-            'branch' => ['nullable', 'string', 'max:26'], 'service' => ['nullable', 'string', 'max:26'], 'merchant' => ['nullable', 'string', 'max:26'],
+            'branch' => ['nullable', 'string', 'max:26'], 'service' => ['nullable', 'string', 'max:26'], 'merchant' => ['nullable', 'string', 'max:26'], 'rider' => ['nullable', 'string', 'max:26'],
         ]));
 
         if (isset($values['from'], $values['to']) && Period::between($values['from'], $values['to'])->days() > ReportFilters::MAX_DAYS) {

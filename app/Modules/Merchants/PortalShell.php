@@ -25,6 +25,7 @@ class PortalShell
                 $item('Book many', 'tenant.portal.bulk', 'table', 'portal.book', null, true),
                 $item('Import a file', 'tenant.portal.imports.index', 'file-earmark-arrow-up', 'portal.book', 'tenant.portal.imports.*', true),
                 $item('Requests', 'tenant.portal.requests.index', 'arrow-left-right', 'portal.requests', 'tenant.portal.requests.*'),
+                $item('Returns', 'tenant.portal.returns.index', 'arrow-counterclockwise', 'portal.shipments'),
                 $item('Reports', 'tenant.portal.reports.index', 'bar-chart', 'portal.reports', 'tenant.portal.reports.*'),
             ],
             'Addresses' => [

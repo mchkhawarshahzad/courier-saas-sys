@@ -53,7 +53,7 @@ abstract class ShipmentReport extends Report
         $fields = $this->fields();
 
         return $this->query($filters)->with(['merchant', 'service', 'origin', 'destination', 'location'])->select('shipments.*')
-            ->when(in_array('attempts', $fields, true), fn ($q) => $q->withCount(['events as attempts' => fn ($q) => $q->where('category', 'failed')]))
+            ->when(in_array('attempts', $fields, true), fn ($q) => $q->withCount(['events as attempts' => fn ($q) => $q->where('category', 'failed')->where('kind', 'status')]))
             ->when(in_array('remarks', $fields, true), fn ($q) => $q->addSelect(['last_remark' => DB::table('shipment_events')->select('remarks')
                 ->whereColumn('shipment_events.shipment_id', 'shipments.id')->whereNotNull('remarks')->orderByDesc('id')->limit(1)]));
     }

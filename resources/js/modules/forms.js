@@ -9,6 +9,7 @@ export function startForms() {
     rows();
     needsSelection();
     stepFields();
+    dependentFields();
     refreshWhileWorking();
 
     document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form.requestSubmit()));
@@ -148,11 +149,22 @@ function stepFields() {
         const optional = remarks.closest('.mb-3').querySelector('.optional');
         const sync = () => {
             const step = steps[form.elements.to.value] ?? {};
-            ['branch', 'recipient'].forEach((key) => { form.querySelector(`[data-step="${key}"]`).hidden = !step[key]; });
+            form.querySelector('[data-step="branch"]').hidden = !step.branch;
             optional.hidden = step.remarks;
             remarks.required = step.remarks;
         };
         form.elements.to.addEventListener('change', sync);
+        sync();
+    });
+}
+
+// <select data-shows="x" data-shows-for="a b"> shows the element data-shown="x" while one of these values is chosen.
+function dependentFields() {
+    document.querySelectorAll('select[data-shows]').forEach((select) => {
+        const target = select.form.querySelector(`[data-shown="${select.dataset.shows}"]`);
+        const values = select.dataset.showsFor.split(' ');
+        const sync = () => { if (target) target.hidden = !values.includes(select.value); };
+        select.addEventListener('change', sync);
         sync();
     });
 }

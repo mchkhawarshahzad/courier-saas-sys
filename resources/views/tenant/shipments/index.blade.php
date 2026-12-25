@@ -14,7 +14,7 @@
                     'status' => ['Status', $statuses->pluck('label', 'code')], 'alert' => ['Needs attention', array_map(__(...), \App\Modules\Shipments\ShipmentFilters::ALERTS)],
                     'branch' => ['Branch', $branches->mapWithKeys(fn ($b) => [$b->ulid => $b->title()])], 'place' => ['Branch is', array_map(__(...), \App\Modules\Shipments\ShipmentFilters::PLACES)],
                     'service' => ['Service', $services->pluck('name', 'ulid')], 'merchant' => ['Merchant', $merchants->pluck('business_name', 'ulid')],
-                    'payment' => ['Payment', array_map(__(...), \App\Modules\Shipments\Models\Shipment::PAYMENT)], 'cod' => ['Cash on delivery', ['1' => __('With cash on delivery')]],
+                    'rider' => ['On a run with', $riders], 'payment' => ['Payment', array_map(__(...), \App\Modules\Shipments\Models\Shipment::PAYMENT)], 'cod' => ['Cash on delivery', ['1' => __('With cash on delivery')]],
                 ] as $k => [$l, $options])<div><label class="form-label" for="{{ $k }}">{{ __($l) }}</label><select class="form-select" id="{{ $k }}" name="{{ $k }}"><option value="">{{ __('Any') }}</option>@foreach ($options as $v => $text)<option value="{{ $v }}" @selected(($filters[$k] ?? '') === (string) $v)>{{ $text }}</option>@endforeach</select></div>@endforeach
             </div></details>
         </form>

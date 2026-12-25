@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Address;
 use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Merchants\Notifications\RequestAnswered;
+use App\Modules\Returns\Returns;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\StatusMachine;
@@ -21,7 +22,7 @@ class MerchantRequests
     /** The status an accepted request leads to. */
     private const STEP = ['pickup' => 'pickup_requested', 'cancellation' => 'cancelled', 'return' => 'return_initiated'];
 
-    public function __construct(private readonly StatusMachine $machine, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly StatusMachine $machine, private readonly AuditLogger $audit, private readonly Returns $returns) {}
 
     /** Whether asking makes sense for this shipment at this moment. */
     public function possible(string $kind, Shipment $shipment): bool
@@ -30,7 +31,7 @@ class MerchantRequests
             'pickup' => $shipment->category === StatusCategory::Booked,
             // Once received, the way back is a return.
             'cancellation' => in_array($shipment->category, [StatusCategory::Booked, StatusCategory::Pickup], true) && $this->machine->next($shipment)->has('cancelled'),
-            default => ! $shipment->isClosed() && ! in_array($shipment->category, [StatusCategory::Booked, StatusCategory::Pickup, StatusCategory::Returning], true),
+            default => $this->returns->possible($shipment) !== [] && ! in_array($shipment->category, [StatusCategory::Booked, StatusCategory::Pickup], true),
         };
     }
 
@@ -96,6 +97,14 @@ class MerchantRequests
             foreach ($this->shipments($locked) as $shipment) {
                 // Already collected or brought in: a pickup has nothing left to do for it.
                 if ($locked->kind === 'pickup' && ! $this->machine->next($shipment)->has($step)) {
+                    continue;
+                }
+
+                if ($locked->kind === 'return') {
+                    $this->returns->ask($actor, $shipment, [
+                        'kind' => $shipment->isClosed() ? 'reverse' : 'origin', 'reason' => 'merchant', 'note' => $locked->reason, 'pieces' => $shipment->pieces()->pluck('barcode')->all(),
+                    ]);
+
                     continue;
                 }
 

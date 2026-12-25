@@ -5,7 +5,7 @@
             <x-form :action="$area->route('profile.update')" method="put" scope="details">
                 <x-field name="name" label="Name" :value="$account->name" autocomplete="name" />
                 @unless ($area->isPlatform())<x-field name="phone" type="tel" label="Phone" :value="$account->phone" optional autocomplete="tel" />@endunless
-                @if ($area->isPublic())<x-field name="locale" label="Language" :options="array_map(fn ($l) => $l['name'], app(\App\Modules\Website\Site::class)->locales())" :value="$account->locale ?? app()->getLocale()" />@endif
+                @if ($area->hasLanguages())<x-field name="locale" label="Language" :options="array_map(fn ($l) => $l['name'], app(\App\Modules\Website\Site::class)->locales())" :value="$account->locale ?? app()->getLocale()" />@endif
                 <button class="btn btn-primary" type="submit">{{ __('Save details') }}</button>
             </x-form></div></section>
         <section class="panel"><div class="panel-head"><h2>{{ __('Password') }}</h2></div><div class="panel-body">

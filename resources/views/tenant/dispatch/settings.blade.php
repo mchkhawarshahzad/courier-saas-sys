@@ -1,0 +1,16 @@
+@php $rules = auth()->user()->hasPermission('dispatch.manage') && auth()->user()->hasPermission('operations.manage'); $may = auth()->user()->hasPermission('dispatch.manage'); @endphp
+<x-layouts.panel :title="__('Delivery rules and areas')">
+    <x-page-head :title="__('Delivery rules and areas')" :back="route('tenant.dispatch')" :back-label="__('Dispatch board')" />
+    <div class="split even">
+        <section class="panel"><div class="panel-head"><h2>{{ __('Delivery areas') }}</h2>@if ($may)<a class="btn btn-sm btn-plain" href="{{ route('tenant.dispatch.zones.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ __('Add an area') }}</a>@endif</div>
+            @if ($zones->isEmpty())<x-empty icon="map" :title="__('No areas yet')"><p>{{ __('Areas tell which rider goes where. Without them, a parcel is proposed to the rider with the fewest stops.') }}</p></x-empty>
+            @else<table class="table table-stack fit"><thead><tr><th scope="col">{{ __('Area') }}</th><th scope="col">{{ __('Made of') }}</th><th scope="col" class="end">{{ __('Riders') }}</th></tr></thead><tbody>@foreach ($zones as $z)<tr><td>@if ($may)<a class="main" href="{{ route('tenant.dispatch.zones.edit', $z) }}">{{ $z->name }}</a>@else{{ $z->name }}@endif<div class="soft small">{{ $z->branch->title() }}@unless ($z->is_active) · {{ __('not in use') }}@endunless</div></td><td data-label="{{ __('Made of') }}">{{ implode(', ', array_filter([$z->cities ? trans_choice('{1} 1 city|[2,*] :count cities', count($z->cities)) : null, $z->postal_codes ? trans_choice('{1} 1 postcode|[2,*] :count postcodes', count($z->postal_codes)) : null, $z->polygon ? __('drawn on the map') : null])) }}</td><td class="end num" data-label="{{ __('Riders') }}">{{ $z->riders_count }}</td></tr>@endforeach</tbody></table>@endif</section>
+        <section class="panel"><div class="panel-head"><h2>{{ __('Proof of delivery') }}</h2></div><x-form :action="route('tenant.dispatch.settings.update')" method="put"><fieldset @disabled(! $rules)><div class="panel-body">
+            <p class="soft">{{ __('A name is always asked for. Nothing can be marked as delivered without what you require here, by riders or by staff.') }}</p>
+            <x-switch name="needs_signature" label="Signature" :checked="$settings->needs_signature" /><x-switch name="needs_photo" label="Photo" :checked="$settings->needs_photo" />
+            <x-switch name="needs_code" label="Delivery code" hint="Emailed to the receiver when the run starts. Staff can also read one out by phone." :checked="$settings->needs_code" />
+            <x-switch name="needs_position" label="Position of the phone" :checked="$settings->needs_position" />
+            <div class="row g-3"><div class="col-sm-6"><x-field name="max_attempts" type="number" min="1" max="10" label="Attempts" hint="After this many the delivery has failed and someone decides." :value="$settings->max_attempts" /></div><div class="col-sm-6"><x-field name="max_stops" type="number" min="1" max="300" label="Most stops on one run" :value="$settings->max_stops" /></div></div>
+        </div>@if ($rules)<div class="panel-foot"><button class="btn btn-primary">{{ __('Save delivery rules') }}</button></div>@endif</fieldset></x-form></section>
+    </div>
+</x-layouts.panel>

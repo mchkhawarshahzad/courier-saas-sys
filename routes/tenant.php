@@ -8,6 +8,10 @@ use App\Modules\Company\Http\EnsureStaffAccess;
 use App\Modules\Company\Http\SearchController;
 use App\Modules\Company\Http\SettingsController;
 use App\Modules\Company\Http\SupportEntryController;
+use App\Modules\Dispatch\Http\DispatchController;
+use App\Modules\Dispatch\Http\ProofController;
+use App\Modules\Dispatch\Http\RunController;
+use App\Modules\Hub\Http\HubController;
 use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\ProfileController;
 use App\Modules\Identity\Http\RoleController;
@@ -17,6 +21,9 @@ use App\Modules\Merchants\Http\MerchantController;
 use App\Modules\Merchants\Http\Portal\TeamController;
 use App\Modules\Merchants\Http\RequestController;
 use App\Modules\Reports\Http\ReportController;
+use App\Modules\Returns\Http\ReturnController;
+use App\Modules\Riders\Http\RiderController;
+use App\Modules\Riders\Http\VehicleController;
 use App\Modules\Shipments\Http\BookingController;
 use App\Modules\Shipments\Http\ImportController;
 use App\Modules\Shipments\Http\OperationsController;
@@ -30,6 +37,8 @@ use App\Modules\Website\Http\Admin\WebsiteSettingsController;
 use App\Modules\Website\Http\PageController;
 use App\Modules\Website\Http\UseLanguage;
 use App\Modules\Website\SiteLists;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 /* A courier company's own host: the staff panel here, the merchant portal and customer account in portal.php, the website in site.php. */
@@ -107,6 +116,98 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::get('/{shipment}/files/{attachment}', 'attachment')->name('files.show');
                 Route::delete('/{shipment}/files/{attachment}', 'detach')->middleware('can:shipments.update')->name('files.destroy');
             });
+            Route::controller(ProofController::class)->prefix('shipments/{shipment}')->name('shipments.')->middleware('can:shipments.view')->group(function () {
+                // Recording checks the permission of the status it leads to.
+                Route::get('/hand-over', 'create')->name('hand-over');
+                Route::post('/hand-over', 'store')->name('hand-over.store');
+                Route::post('/code', 'code')->middleware('can:shipments.deliver')->name('code');
+                Route::get('/proofs/{proof}/{kind}', 'file')->whereIn('kind', ['signature', 'photo'])->name('proofs.file');
+                Route::get('/proofs/{proof}', 'pdf')->name('proofs.pdf');
+            });
+            Route::post('/shipments/{shipment}/returns', [ReturnController::class, 'store'])->middleware(['can:shipments.view', 'can:returns.create'])->name('returns.store');
+            Route::controller(ReturnController::class)->prefix('returns')->name('returns.')->middleware('can:returns.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{return}', 'show')->name('show');
+                Route::post('/{return}/decide', 'decide')->middleware('can:returns.authorise')->name('decide');
+                Route::post('/{return}/hand-over', 'handOver')->middleware('can:shipments.exceptions')->name('hand-over');
+            });
+            Route::controller(DispatchController::class)->prefix('dispatch')->group(function () {
+                Route::middleware('can:dispatch.view')->group(function () {
+                    Route::get('/', 'board')->name('dispatch');
+                    Route::get('/map', 'map')->name('dispatch.map');
+                    Route::get('/positions', 'positions')->name('dispatch.positions');
+                    Route::get('/settings', 'settings')->name('dispatch.settings');
+                });
+                Route::middleware('can:dispatch.manage')->group(function () {
+                    Route::post('/', 'assign')->name('dispatch.assign');
+                    Route::put('/settings', 'saveSettings')->middleware('can:operations.manage')->name('dispatch.settings.update');
+                    Route::get('/zones/new', 'zone')->name('dispatch.zones.create');
+                    Route::post('/zones', 'saveZone')->name('dispatch.zones.store');
+                    Route::get('/zones/{zone}', 'zone')->name('dispatch.zones.edit');
+                    Route::put('/zones/{zone}', 'saveZone')->name('dispatch.zones.update');
+                });
+            });
+            Route::controller(RunController::class)->group(function () {
+                Route::get('/runs', 'index')->middleware('can:dispatch.view')->name('runs.index');
+                Route::post('/runs/{run}/order', 'reorder')->middleware('can:dispatch.manage')->name('runs.order');
+                Route::delete('/stops/{stop}', 'drop')->middleware('can:dispatch.manage')->name('stops.drop');
+                RunController::routes(['can:dispatch.view'], ['can:dispatch.manage']);
+            });
+            Route::controller(RiderController::class)->prefix('riders')->name('riders.')->group(function () {
+                Route::get('/', 'index')->middleware('can:riders.view')->name('index');
+                Route::get('/attendance', 'attendance')->middleware('can:riders.view')->name('attendance');
+                Route::get('/new', 'create')->middleware('can:riders.manage')->name('create');
+                Route::post('/', 'store')->middleware('can:riders.manage')->name('store');
+                Route::get('/{rider}', 'show')->middleware('can:riders.view')->name('show');
+                Route::middleware('can:riders.manage')->group(function () {
+                    Route::get('/{rider}/edit', 'edit')->name('edit');
+                    Route::put('/{rider}', 'update')->name('update');
+                    Route::put('/{rider}/active', 'active')->name('active');
+                    Route::post('/{rider}/invite', 'invite')->name('invite');
+                    Route::post('/{rider}/shifts', 'plan')->name('shifts.store');
+                    Route::delete('/{rider}/shifts/{shift}', 'cancelShift')->name('shifts.destroy');
+                    Route::post('/{rider}/duty', 'duty')->name('duty');
+                });
+            });
+            Route::controller(VehicleController::class)->prefix('vehicles')->name('vehicles.')->group(function () {
+                Route::get('/', 'index')->middleware('can:riders.view')->name('index');
+                Route::post('/', 'store')->middleware('can:riders.manage')->name('store');
+                Route::put('/{vehicle}', 'update')->middleware('can:riders.manage')->name('update');
+            });
+            Route::controller(HubController::class)->prefix('hub')->name('hub.')->group(function () {
+                Route::middleware('can:hub.view')->group(function () {
+                    Route::get('/bags', 'bags')->name('bags.index');
+                    Route::get('/bags/{bag}', 'bag')->name('bags.show');
+                    Route::get('/manifests', 'manifests')->name('manifests.index');
+                    Route::get('/manifests/{manifest}', 'manifest')->name('manifests.show');
+                    Route::get('/manifests/{manifest}/print', 'printManifest')->name('manifests.print');
+                    Route::get('/manifests/{manifest}/items/{item}/photo', 'photo')->whereNumber('item')->name('manifests.photo');
+                    Route::get('/trips', 'trips')->name('trips.index');
+                    Route::get('/trips/{trip}', 'trip')->name('trips.show');
+                });
+                Route::middleware('can:shipments.handle')->group(function () {
+                    Route::get('/receive', 'desk')->name('desk');
+                    Route::post('/receive', 'receive')->name('receive');
+                    Route::post('/bags', 'storeBag')->name('bags.store');
+                    Route::post('/bags/{bag}/scan', 'scanBag')->name('bags.scan');
+                    Route::delete('/bags/{bag}/items/{item}', 'unscanBag')->whereNumber('item')->name('bags.remove');
+                    Route::post('/bags/{bag}/seal', 'seal')->name('bags.seal');
+                    Route::post('/bags/{bag}/reopen', 'reopen')->name('bags.reopen');
+                    Route::post('/bags/{bag}/empty', 'emptyBag')->name('bags.empty');
+                    Route::post('/manifests', 'storeManifest')->name('manifests.store');
+                    Route::post('/manifests/{manifest}/scan', 'scanManifest')->name('manifests.scan');
+                    Route::delete('/manifests/{manifest}/items/{item}', 'unscanManifest')->whereNumber('item')->name('manifests.remove');
+                    Route::delete('/manifests/{manifest}', 'discardManifest')->name('manifests.destroy');
+                    Route::post('/manifests/{manifest}/dispatch', 'dispatch')->name('manifests.dispatch');
+                    Route::post('/manifests/{manifest}/receive', 'receiveManifest')->name('manifests.receive');
+                    Route::post('/manifests/{manifest}/finish', 'finishManifest')->name('manifests.finish');
+                    Route::post('/manifests/{manifest}/items/{item}', 'settle')->whereNumber('item')->middleware('can:hub.settle')->name('manifests.settle');
+                    Route::post('/trips', 'storeTrip')->name('trips.store');
+                    Route::post('/trips/{trip}/stops/{stop}/{step}', 'moveTrip')->whereNumber('stop')->whereIn('step', ['depart', 'arrive'])->name('trips.move');
+                    Route::post('/trips/{trip}/cancel', 'cancelTrip')->name('trips.cancel');
+                });
+            });
+            Route::post('/live/auth', fn (Request $request) => Broadcast::auth($request))->name('live.auth');
             Route::controller(ImportController::class)->prefix('imports')->name('imports.')->middleware('can:shipments.import')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/', 'store')->name('store');

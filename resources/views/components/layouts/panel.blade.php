@@ -5,7 +5,7 @@
     $pages = collect($shell['nav'])->flatten(1)->map(fn ($i) => ['label' => __($i['label']), 'hint' => __('Page'), 'url' => route($i['route'])])
         ->concat(collect($shell['actions'])->map(fn ($a) => ['label' => __($a['label']), 'hint' => $a['key'], 'key' => $a['key'], 'url' => $a['url']]))->values();
 @endphp
-<x-layouts.base :title="$title">
+<x-layouts.base :title="$title" :live="$area === 'tenant' ? \App\Core\Support\LiveUpdates::settings() : null">
 <div class="shell">
     <aside class="side" id="side" aria-label="{{ __('Main menu') }}">
         <a class="side-brand" href="{{ route($area.'.dashboard') }}" aria-label="{{ $brand['name'] }}"><x-brand-mark :brand="$brand" /></a>

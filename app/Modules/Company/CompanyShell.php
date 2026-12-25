@@ -8,6 +8,7 @@ use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Platform\Models\Announcement;
 use App\Modules\Platform\Models\SupportAccessGrant;
+use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\Shipments\Models\ShipmentStatus;
 use App\Modules\Website\Models\ContactMessage;
 use App\Tenancy\TenantContext;
@@ -32,12 +33,27 @@ class CompanyShell
                 ['label' => 'Dashboard', 'route' => 'tenant.dashboard', 'icon' => 'speedometer2', 'can' => null, 'lapsed' => false],
             ],
             'Shipments' => [
-                ['label' => 'All shipments', 'route' => 'tenant.shipments.index', 'match' => ['tenant.shipments.index', 'tenant.shipments.show', 'tenant.shipments.edit'], 'icon' => 'box-seam', 'can' => 'shipments.view', 'lapsed' => false],
+                ['label' => 'All shipments', 'route' => 'tenant.shipments.index', 'match' => ['tenant.shipments.index', 'tenant.shipments.show', 'tenant.shipments.edit', 'tenant.shipments.hand-over'], 'icon' => 'box-seam', 'can' => 'shipments.view', 'lapsed' => false],
                 ['label' => 'Book a shipment', 'route' => 'tenant.shipments.create', 'icon' => 'plus-square', 'can' => 'shipments.create', 'lapsed' => false],
                 ['label' => 'Branch counter', 'route' => 'tenant.shipments.counter', 'icon' => 'shop-window', 'can' => 'shipments.create', 'lapsed' => false],
                 ['label' => 'Update many', 'route' => 'tenant.shipments.many', 'icon' => 'upc-scan', 'can' => 'shipments.view', 'any' => ShipmentStatus::PERMISSIONS, 'lapsed' => false],
                 ['label' => 'Import', 'route' => 'tenant.imports.index', 'match' => 'tenant.imports.*', 'icon' => 'file-earmark-arrow-up', 'can' => 'shipments.import', 'lapsed' => false],
                 ['label' => 'Reports', 'route' => 'tenant.reports.index', 'match' => 'tenant.reports.*', 'icon' => 'bar-chart', 'can' => 'reports.view', 'lapsed' => false],
+            ],
+            'Dispatch' => [
+                ['label' => 'Dispatch board', 'route' => 'tenant.dispatch', 'match' => ['tenant.dispatch', 'tenant.dispatch.settings', 'tenant.dispatch.zones.*'], 'icon' => 'signpost-split', 'can' => 'dispatch.view', 'lapsed' => false],
+                ['label' => 'Runs', 'route' => 'tenant.runs.index', 'match' => ['tenant.runs.*', 'tenant.stops.*'], 'icon' => 'list-check', 'can' => 'dispatch.view', 'lapsed' => false],
+                ['label' => 'Live map', 'route' => 'tenant.dispatch.map', 'icon' => 'geo-alt', 'can' => 'dispatch.view', 'lapsed' => false],
+                ['label' => 'Riders', 'route' => 'tenant.riders.index', 'match' => 'tenant.riders.*', 'icon' => 'bicycle', 'can' => 'riders.view', 'lapsed' => false],
+                ['label' => 'Vehicles', 'route' => 'tenant.vehicles.index', 'icon' => 'truck', 'can' => 'riders.view', 'lapsed' => false],
+            ],
+            'Hub' => [
+                ['label' => 'Scan in', 'route' => 'tenant.hub.desk', 'icon' => 'box-arrow-in-down', 'can' => 'shipments.handle', 'lapsed' => false],
+                ['label' => 'Bags', 'route' => 'tenant.hub.bags.index', 'match' => 'tenant.hub.bags.*', 'icon' => 'bag', 'can' => 'hub.view', 'lapsed' => false],
+                ['label' => 'Manifests', 'route' => 'tenant.hub.manifests.index', 'match' => 'tenant.hub.manifests.*', 'icon' => 'card-checklist', 'can' => 'hub.view', 'lapsed' => false],
+                ['label' => 'Trips', 'route' => 'tenant.hub.trips.index', 'match' => 'tenant.hub.trips.*', 'icon' => 'truck-front', 'can' => 'hub.view', 'lapsed' => false],
+                ['label' => 'Returns', 'route' => 'tenant.returns.index', 'match' => 'tenant.returns.*', 'icon' => 'arrow-counterclockwise', 'can' => 'returns.view', 'lapsed' => false,
+                    'count' => $can('returns.authorise') ? ShipmentReturn::query()->visibleTo($user)->where('status', 'requested')->count() : 0],
             ],
             'Network' => [
                 ['label' => 'Merchant requests', 'route' => 'tenant.requests.index', 'icon' => 'arrow-left-right', 'can' => 'shipments.view', 'any' => array_column(ShipmentRequest::KINDS, 1), 'lapsed' => false,
@@ -75,6 +91,7 @@ class CompanyShell
             'actions' => array_values(array_filter([
                 $open && $can('shipments.create') ? ['label' => 'Book a shipment', 'url' => route('tenant.shipments.create'), 'icon' => 'box-seam', 'key' => 'n b'] : null,
                 $open && $can('shipments.create') ? ['label' => 'Book at the counter', 'url' => route('tenant.shipments.counter'), 'icon' => 'shop-window', 'key' => 'n c'] : null,
+                $open && $can('dispatch.view') ? ['label' => 'Dispatch board', 'url' => route('tenant.dispatch'), 'icon' => 'signpost-split', 'key' => 'g d'] : null,
                 $open && $can('merchants.manage') ? ['label' => 'Add a merchant', 'url' => route('tenant.merchants.create'), 'icon' => 'shop', 'key' => 'n m'] : null,
                 $open && $can('users.create') ? ['label' => 'Invite staff', 'url' => route('tenant.staff.create'), 'icon' => 'person-plus', 'key' => 'n s'] : null,
                 $open && $can('roles.manage') ? ['label' => 'New role', 'url' => route('tenant.roles.create'), 'icon' => 'shield-plus', 'key' => 'n r'] : null,

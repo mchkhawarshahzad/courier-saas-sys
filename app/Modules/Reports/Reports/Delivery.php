@@ -36,7 +36,7 @@ class Delivery extends ShipmentReport
     {
         $total = $this->count($filters);
         $onTime = $this->query($filters)->whereColumn('delivered_at', '<=', 'expected_delivery_at')->count();
-        $first = $this->query($filters)->whereDoesntHave('events', fn ($q) => $q->where('category', 'failed'))->count();
+        $first = $this->query($filters)->whereDoesntHave('events', fn ($q) => $q->where('category', 'failed')->where('kind', 'status'))->count();
         $hours = $this->query($filters)->toBase()->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, created_at, delivered_at)) / 60 AS h')->value('h');
 
         return [

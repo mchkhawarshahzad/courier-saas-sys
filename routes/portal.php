@@ -1,5 +1,8 @@
 <?php
 
+use App\Modules\Dispatch\Http\ProofController;
+use App\Modules\Dispatch\Http\RiderAreaController;
+use App\Modules\Dispatch\Http\RunController;
 use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\ProfileController;
 use App\Modules\Identity\Http\SignInController;
@@ -12,6 +15,7 @@ use App\Modules\Merchants\Http\Portal\PortalRequestController;
 use App\Modules\Merchants\Http\Portal\TeamController;
 use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Reports\Http\ReportController;
+use App\Modules\Returns\Http\ReturnController;
 use App\Modules\Shipments\Http\ShipmentController;
 use App\Modules\Website\Http\AccountController;
 use App\Modules\Website\Http\EnsureOwnArea;
@@ -89,6 +93,13 @@ Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':pers
             Route::post('/{merchantRequest}/withdraw', 'withdraw')->name('withdraw');
         });
 
+        Route::middleware('can:portal.shipments')->group(function () {
+            Route::get('/shipments/{shipment}/proofs/{proof}/{kind}', [ProofController::class, 'file'])->whereIn('kind', ['signature', 'photo'])->name('shipments.proofs.file');
+            Route::get('/shipments/{shipment}/proofs/{proof}', [ProofController::class, 'pdf'])->name('shipments.proofs.pdf');
+            Route::get('/returns', [ReturnController::class, 'mine'])->name('returns.index');
+            Route::post('/returns/{return}', [ReturnController::class, 'answer'])->middleware('can:portal.requests')->name('returns.answer');
+        });
+
         Route::controller(AddressController::class)->middleware('can:portal.addresses')->group(function () use ($addresses) {
             Route::prefix('places')->name('places.')->group($addresses);
             Route::prefix('recipients')->name('recipients.')->group($addresses);
@@ -116,6 +127,23 @@ Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':pers
             Route::get('/{report}', 'show')->name('show');
             Route::post('/{report}/export', 'export')->name('export');
         });
+    });
+});
+
+Route::prefix('rider')->name('rider.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $guards) {
+    $signIn();
+
+    Route::middleware($guards)->group(function () use ($own) {
+        $own();
+        Route::controller(RiderAreaController::class)->group(function () {
+            Route::get('/', 'today')->name('dashboard');
+            Route::get('/history', 'history')->name('history');
+            Route::post('/duty', 'duty')->name('duty');
+            Route::post('/position', 'position')->middleware('throttle:30,1')->name('position');
+        });
+        Route::get('/shipments/{shipment}/proofs/{proof}/{kind}', [ProofController::class, 'file'])->whereIn('kind', ['signature', 'photo'])->name('shipments.proofs.file');
+        // The run decides whether it is this rider's own.
+        Route::controller(RunController::class)->group(fn () => RunController::routes());
     });
 });
 

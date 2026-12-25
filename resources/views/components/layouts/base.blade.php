@@ -1,10 +1,11 @@
-@props(['title', 'bodyClass' => '', 'description' => null, 'bundle' => 'app', 'dir' => null])
+@props(['title', 'bodyClass' => '', 'description' => null, 'bundle' => 'app', 'dir' => null, 'live' => null])
 @php $dir ??= config('platform.site_locales.'.app()->getLocale().'.dir', 'ltr'); @endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $dir }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if ($live)<meta name="live" content="{{ json_encode($live) }}">@endif
     <title>{{ $title === $brand['name'] ? $title : $title.' · '.$brand['name'] }}</title>
     @if ($description)<meta name="description" content="{{ $description }}">@endif
     <script nonce="{{ Vite::cspNonce() }}">

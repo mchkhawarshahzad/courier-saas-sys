@@ -79,7 +79,7 @@ class Figures
     /**
      * Everything on the dashboard, kept for a minute per set of branches.
      *
-     * @return array{at: string, standing: array<string, mixed>, alerts: array<string, int>, series: array<string, mixed>, branches: list<array<string, mixed>>}
+     * @return array{at: string, standing: array<string, mixed>, alerts: array<string, int>, series: array<string, mixed>, collected: int, riders: list<array<string, mixed>>, branches: list<array<string, mixed>>}
      */
     public function dashboard(ReportFilters $filters, string $unit): array
     {
@@ -91,6 +91,8 @@ class Figures
             'standing' => self::standing($filters),
             'alerts' => self::alerts($filters),
             'series' => self::series($filters, $unit),
+            'collected' => $filters->attempts()->where('kind', 'pickup')->where('outcome', '!=', 'failed')->whereNotNull('shipment_id')->distinct()->count('shipment_id'),
+            'riders' => array_slice(iterator_to_array((new Reports\RiderPerformance)->rows($filters), false), 0, 6),
             'branches' => array_slice(iterator_to_array((new Reports\BranchPerformance)->rows($filters), false), 0, 8),
         ]);
     }
