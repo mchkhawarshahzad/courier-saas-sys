@@ -101,7 +101,7 @@ The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, 
 - `https://example.com/up` answers if PHP runs. Use it for a load balancer.
 - `https://example.com/health` checks the database, cache, storage, scheduler and workers. It answers 503 with the failing part named. Point your monitor here.
 - Failed jobs: `php artisan queue:failed`, then `php artisan queue:retry all`.
-- Two kinds of worker run: `courier-worker` for everything short and for imports, `courier-reports` for exports. Large imports delay other jobs of the first kind only if all its processes are busy; raise `numprocs` then.
+- Three kinds of worker run: `courier-worker` for everything short and for imports, `courier-integrations` for shops and webhooks, `courier-reports` for exports. Large imports delay other jobs of the first kind only if all its processes are busy; raise `numprocs` then.
 - `courier-live` (Reverb) tells open pages when something changes. NGINX passes `/live/` on to it. If it stops, work goes on and pages ask every 20 seconds.
 - `rider-app:prune` deletes positions of riders after 30 days and files that no action used after 14 days, every night.
 - `messages:sweep` runs every minute and finds messages, webhooks and calls to shops whose job got lost. `shops:poll` asks the shops for new orders every five minutes. Both need the scheduler.

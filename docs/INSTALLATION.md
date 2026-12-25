@@ -61,7 +61,7 @@ php artisan serve
 php artisan queue:work --queue=critical,default,notifications,imports
 ```
 ```bash
-php artisan queue:work redis-long --queue=reports --timeout=600 --memory=512
+php artisan queue:work redis-long --queue=integrations,reports --timeout=600 --memory=512
 ```
 
 Pages for dispatch, runs, the map and the hub ask for news every 20 seconds. To see news at once, set `BROADCAST_CONNECTION=reverb`, any text for `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET`, an empty `LIVE_PATH` and `LIVE_PORT=8080` in `.env`, and start:

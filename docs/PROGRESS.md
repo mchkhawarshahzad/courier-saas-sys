@@ -293,6 +293,7 @@ Every page was opened in the browser at five sizes and in both colour schemes, w
 
 - The office page of a run did not show the first result of the day, because the panel for results was not there to be filled. Its state did not follow either.
 - An error page that OpenCart sent with a success code was taken for a success.
+- No worker in the deployment file served the queue for shops and webhooks, so a live server would have sent nothing. A test now compares the queues in the code with the workers in the files, and also that long jobs get enough time.
 - Names of goods from WooCommerce came with HTML codes in them.
 - The code boxes of the developer page could not be scrolled with the keyboard, and the tick boxes in the table of messages were too small to hit.
 
