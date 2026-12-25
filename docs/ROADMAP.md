@@ -10,17 +10,17 @@ Migration, service, screens, permission checks, validation, audit entry, automat
 
 Project architecture, tenant isolation, authentication, roles, platform admin, onboarding, base UI.
 
-- [ ] A tenant-owned model queried without a tenant context throws.
-- [ ] Reads, updates, deletes, route binding, jobs, cache, files and sessions of tenant A cannot reach tenant B.
-- [ ] MySQL rejects a cross-tenant reference written with raw SQL.
-- [ ] A company can sign up, be approved, set a password by email link, and finish setup without developer help.
-- [ ] Suspending, expiring or terminating a tenant blocks its staff on the next request.
-- [ ] Plans, prices and limits are edited in the panel; none are hardcoded.
-- [ ] Staff and storage limits are enforced on the server, including under concurrent requests.
-- [ ] Default roles exist per tenant; custom roles work; nobody can grant a permission they lack or remove the last owner.
-- [ ] Support access needs tenant approval, expires, can be revoked mid-session, and is logged.
-- [ ] Dashboard figures match database queries.
-- [ ] All screens work at 360, 768 and 1440 px, in light and dark mode.
+- [x] A tenant-owned model queried without a tenant context throws.
+- [x] Reads, updates, deletes, route binding, jobs, cache, files and sessions of tenant A cannot reach tenant B.
+- [x] MySQL rejects a cross-tenant reference written with raw SQL.
+- [x] A company can sign up, be approved, set a password by email link, and finish setup without developer help.
+- [x] Suspending, expiring or terminating a tenant blocks its staff on the next request.
+- [x] Plans, prices and limits are edited in the panel; none are hardcoded.
+- [x] Staff and storage limits are enforced on the server, including under concurrent requests.
+- [x] Default roles exist per tenant; custom roles work; nobody can grant a permission they lack or remove the last owner.
+- [x] Support access needs tenant approval, expires, can be revoked mid-session, and is logged.
+- [x] Dashboard figures match database queries.
+- [x] All screens work at 360, 768 and 1440 px, in light and dark mode.
 
 ## Phase 2 — Courier operations
 

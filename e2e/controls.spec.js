@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { admin, company, states } from './support.js';
+import { admin, company, signIn } from './support.js';
 
+// Each test signs in by itself: confirmation messages live in the session, and a shared one loses them to parallel tests.
 const owner = company('karakoram');
 
 test.describe('platform panel', () => {
-    test.use({ storageState: states.admin });
+    test.beforeEach(({ page }) => signIn(page, admin, 'admin@example.com'));
 
     test('a plan is created with added and removed prices, then deleted', async ({ page }) => {
         const name = `Pilot ${Date.now().toString(36)}`;
@@ -44,7 +45,7 @@ test.describe('platform panel', () => {
 });
 
 test.describe('company panel', () => {
-    test.use({ storageState: states.owner });
+    test.beforeEach(({ page }) => signIn(page, owner, 'bilal@karakoram.example'));
 
     test('the theme and the folded menu are remembered', async ({ page }) => {
         await page.goto(`${owner}/app`);

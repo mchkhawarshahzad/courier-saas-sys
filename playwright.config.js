@@ -22,7 +22,7 @@ export default defineConfig({
     use: { baseURL: env.APP_URL, actionTimeout: 4000, navigationTimeout: 10_000, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
     projects: [
         { name: 'setup', testMatch: /sign-in\.setup/ },
-        { name: 'flows', use: size(1280, 800), testMatch: /(flow|controls)\.spec/, dependencies: ['setup'] },
+        { name: 'flows', use: size(1280, 800), testMatch: /(flow|controls)\.spec/ },
         pages('desktop', size(1440, 900)),
         pages('desktop-dark', size(1440, 900, 'dark')),
         pages('laptop', size(1024, 800)),

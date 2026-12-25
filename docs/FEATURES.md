@@ -4,7 +4,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 | Phase | Done | Total |
 |---|---|---|
-| 1 | 0 | 79 |
+| 1 | 79 | 79 |
 | 2 | 0 | 64 |
 | 3 | 0 | 58 |
 | 4 | 0 | 89 |
@@ -13,18 +13,18 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | 7 | 0 | 69 |
 | 8 | 0 | 62 |
 | 9 | 0 | 39 |
-| **All** | **0** | **597** |
+| **All** | **79** | **597** |
 
 ## 2. Multi-tenant architecture
 
-- [ ] Independent tenant accounts — P1
-- [ ] Company name, logo and branding — P1
-- [ ] Independent employees and permissions — P1
-- [ ] Custom subdomain — P1
-- [ ] Configurable currency and time zone (tenant default) — P1
-- [ ] Subscription and usage limits (framework, staff, storage) — P1
-- [ ] Isolation of queries, cache, files, sessions and jobs — P1
-- [ ] Documented path to dedicated databases — P1
+- [x] Independent tenant accounts — P1
+- [x] Company name, logo and branding — P1
+- [x] Independent employees and permissions — P1
+- [x] Custom subdomain — P1
+- [x] Configurable currency and time zone (tenant default) — P1
+- [x] Subscription and usage limits (framework, staff, storage) — P1
+- [x] Isolation of queries, cache, files, sessions and jobs — P1
+- [x] Documented path to dedicated databases — P1
 - [ ] Independent branches — P2
 - [ ] Independent merchants — P2
 - [ ] Independent shipment records — P2
@@ -43,25 +43,25 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 3. SaaS super admin
 
-- [ ] Tenant registration and approval — P1
-- [ ] Create, suspend, activate and terminate tenants — P1
-- [ ] Subscription plans — P1
-- [ ] Free trials — P1
-- [ ] Monthly and annual subscriptions — P1
-- [ ] Manual subscription management — P1
-- [ ] Plan-based feature restrictions (framework) — P1
-- [ ] Staff limits — P1
-- [ ] Storage limits — P1
-- [ ] Per-tenant limit overrides — P1
-- [ ] Subscription expiration and grace periods — P1
-- [ ] Monthly recurring revenue — P1
-- [ ] Annual recurring revenue — P1
-- [ ] Active and inactive tenants — P1
-- [ ] Tenant usage (staff, storage, activity) — P1
-- [ ] System announcements — P1
-- [ ] Audit logs — P1
-- [ ] Controlled and audited support access — P1
-- [ ] Platform settings — P1
+- [x] Tenant registration and approval — P1
+- [x] Create, suspend, activate and terminate tenants — P1
+- [x] Subscription plans — P1
+- [x] Free trials — P1
+- [x] Monthly and annual subscriptions — P1
+- [x] Manual subscription management — P1
+- [x] Plan-based feature restrictions (framework) — P1
+- [x] Staff limits — P1
+- [x] Storage limits — P1
+- [x] Per-tenant limit overrides — P1
+- [x] Subscription expiration and grace periods — P1
+- [x] Monthly recurring revenue — P1
+- [x] Annual recurring revenue — P1
+- [x] Active and inactive tenants — P1
+- [x] Tenant usage (staff, storage, activity) — P1
+- [x] System announcements — P1
+- [x] Audit logs — P1
+- [x] Controlled and audited support access — P1
+- [x] Platform settings — P1
 - [ ] Shipment limits — P2
 - [ ] Branch limits — P2
 - [ ] API usage limits — P7
@@ -100,8 +100,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 4. Company dashboard
 
-- [ ] Recent activities — P1
-- [ ] Setup checklist and plan usage — P1
+- [x] Recent activities — P1
+- [x] Setup checklist and plan usage — P1
 - [ ] Booked, in-transit, out-for-delivery, delivered, failed, returned, pending and delayed counts — P2
 - [ ] Branch-wise performance — P2
 - [ ] Daily, weekly and monthly charts — P2
@@ -116,8 +116,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 5. Public website and CMS
 
-- [ ] Logo — P1
-- [ ] Brand colours — P1
+- [x] Logo — P1
+- [x] Brand colours — P1
 - [ ] Track shipment page with multiple numbers — P2
 - [ ] Home — P3
 - [ ] About us — P3
@@ -388,7 +388,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 16. Finance and accounting
 
-- [ ] Decimal money type (no floats) — P1
+- [x] Decimal money type (no floats) — P1
 - [ ] Chart of accounts — P5
 - [ ] Accounts receivable — P5
 - [ ] Accounts payable — P5
@@ -459,7 +459,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 19. Notifications
 
-- [ ] Transactional platform email (sign-up, approval, invitation, reset, suspension, expiry) — P1
+- [x] Transactional platform email (sign-up, approval, invitation, reset, suspension, expiry) — P1
 - [ ] Email with tenant provider — P7
 - [ ] SMS — P7
 - [ ] WhatsApp Business — P7
@@ -562,10 +562,10 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 24. Roles
 
-- [ ] Platform super admin — P1
-- [ ] 19 default tenant roles — P1
-- [ ] Granular role-based access control — P1
-- [ ] Custom roles and permissions — P1
+- [x] Platform super admin — P1
+- [x] 19 default tenant roles — P1
+- [x] Granular role-based access control — P1
+- [x] Custom roles and permissions — P1
 - [ ] Branch and region data scope — P2
 
 ## 25. Reports
@@ -619,34 +619,34 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 27. Interface
 
-- [ ] Professional dashboard — P1
-- [ ] Responsive sidebar — P1
-- [ ] Collapsible navigation — P1
-- [ ] Light and dark mode — P1
-- [ ] Modern typography — P1
-- [ ] Consistent spacing — P1
-- [ ] Responsive tables — P1
-- [ ] Filters — P1
-- [ ] Global search — P1
-- [ ] Quick actions — P1
-- [ ] Keyboard shortcuts — P1
-- [ ] Status badges — P1
-- [ ] Interactive charts — P1
-- [ ] Loading indicators — P1
-- [ ] Empty states — P1
-- [ ] Form validation — P1
-- [ ] Confirmation dialogs — P1
-- [ ] Toast notifications — P1
-- [ ] Accessible components — P1
-- [ ] Mobile-friendly layouts — P1
+- [x] Professional dashboard — P1
+- [x] Responsive sidebar — P1
+- [x] Collapsible navigation — P1
+- [x] Light and dark mode — P1
+- [x] Modern typography — P1
+- [x] Consistent spacing — P1
+- [x] Responsive tables — P1
+- [x] Filters — P1
+- [x] Global search — P1
+- [x] Quick actions — P1
+- [x] Keyboard shortcuts — P1
+- [x] Status badges — P1
+- [x] Interactive charts — P1
+- [x] Loading indicators — P1
+- [x] Empty states — P1
+- [x] Form validation — P1
+- [x] Confirmation dialogs — P1
+- [x] Toast notifications — P1
+- [x] Accessible components — P1
+- [x] Mobile-friendly layouts — P1
 - [ ] Printable documents — P2
 - [ ] Saved advanced filters — P2
 
 ## 28. Plans
 
-- [ ] Free trial, Starter, Professional, Business and Enterprise (editable demo plans) — P1
-- [ ] Configurable values for all 13 limits — P1
-- [ ] Enforced: staff, storage, white-label branding — P1
+- [x] Free trial, Starter, Professional, Business and Enterprise (editable demo plans) — P1
+- [x] Configurable values for all 13 limits — P1
+- [x] Enforced: staff, storage, white-label branding — P1
 - [ ] Enforced: monthly shipments, branches, merchants — P2
 - [ ] Enforced: custom domains — P3
 - [ ] Enforced: riders — P4
@@ -656,14 +656,14 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 30. Reliability
 
-- [ ] Transactions with row locks for state changes — P1
-- [ ] Job retries — P1
-- [ ] Failed job handling — P1
-- [ ] Scheduled tasks — P1
-- [ ] Application logging — P1
-- [ ] Audit trail — P1
-- [ ] Health checks — P1
-- [ ] Pagination — P1
+- [x] Transactions with row locks for state changes — P1
+- [x] Job retries — P1
+- [x] Failed job handling — P1
+- [x] Scheduled tasks — P1
+- [x] Application logging — P1
+- [x] Audit trail — P1
+- [x] Health checks — P1
+- [x] Pagination — P1
 - [ ] Large CSV imports — P2
 - [ ] Queued report generation — P2
 - [ ] Dashboard caching — P2
@@ -680,17 +680,17 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 31–32. Delivery
 
-- [ ] Architecture document — P1
-- [ ] Database design — P1
-- [ ] Module and workflow documentation — P1
-- [ ] Roadmap — P1
-- [ ] Acceptance criteria — P1
-- [ ] Progress document — P1
-- [ ] Tenant isolation tests — P1
-- [ ] Responsive tests — P1
-- [ ] Installation guide — P1
-- [ ] Deployment guide — P1
-- [ ] Demo data — P1
+- [x] Architecture document — P1
+- [x] Database design — P1
+- [x] Module and workflow documentation — P1
+- [x] Roadmap — P1
+- [x] Acceptance criteria — P1
+- [x] Progress document — P1
+- [x] Tenant isolation tests — P1
+- [x] Responsive tests — P1
+- [x] Installation guide — P1
+- [x] Deployment guide — P1
+- [x] Demo data — P1
 - [ ] Status transition tests — P2
 - [ ] Pricing tests — P5
 - [ ] COD reconciliation tests — P5

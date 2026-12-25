@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { admin, central, company, mailedLink, signIn, states } from './support.js';
+import { admin, central, company, mailedLink, signIn } from './support.js';
 
 /** One company from sign-up to a support visit, through the screens real people use. */
 test('sign-up, approval, setup, invitation, support access', async ({ browser }) => {
@@ -8,7 +8,8 @@ test('sign-up, approval, setup, invitation, support access', async ({ browser })
     const home = company(slug);
     const ownerMail = `amara@${slug}.example`;
     const visitor = await (await browser.newContext()).newPage();
-    const staff = await (await browser.newContext({ storageState: states.admin })).newPage();
+    const staff = await (await browser.newContext()).newPage();
+    await signIn(staff, admin, 'admin@example.com');
     staff.setDefaultTimeout(8000);
     visitor.setDefaultTimeout(8000);
 
