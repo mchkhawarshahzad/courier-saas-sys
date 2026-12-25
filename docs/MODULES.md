@@ -209,23 +209,89 @@ Returns need authorisation, which can carry a charge. The parcel then travels on
 
 After commit, a change is announced on the private channel `tenants.{ulid}.operations` through Laravel Reverb. The message only says what kind of thing changed; the page then asks the server for data, so all permission checks apply. Without a WebSocket server the page asks every 20 seconds. The map shows where each rider last scanned or finished a stop. Continuous location comes with the app in Phase 6.
 
-### Cash on delivery (Phase 5)
+### Ledger (Phase 5)
 
-| Step | Custody after | Journal entry |
+Every amount is posted in double entry by one class, `Ledger`. An entry has a source (for example "collection 81") and a purpose, unique together, so the same event posts once. Lines carry an account, a currency, the amount and its value in the company's base currency, and for some accounts a party: rider, branch, merchant, supplier or bank account.
+
+- **Balances** per account, party and currency are kept beside the lines and changed in the same transaction. The audit report recomputes them.
+- **Never changed.** The models refuse updates and deletes. Each entry holds a hash over its content and the entry before, so a change made around the application is found. A mistake is corrected by a reversal, which mirrors the entry, or by an adjusting entry.
+- **Currencies.** An amount that enters a balance is valued at the day's rate; one that leaves takes the average value of the balance with it. The difference is posted as exchange gain or loss.
+- **Closed periods.** Nothing can be dated on or before the closing date.
+- **Order of locks.** Postings of one company follow each other: the ledger row is locked last, at the end of a transaction, and for a short time.
+
+| Account | Party | Meaning |
 |---|---|---|
-| Rider collects | Rider | Dr Rider cash · Cr COD payable to merchant |
-| Rider hands over | Branch, unverified | Dr Handover clearing · Cr Rider cash |
-| Branch verifies | Branch | Dr Branch cash (± shortage/excess) · Cr Handover clearing |
-| Branch remits | In transit | Dr Cash in transit · Cr Branch cash |
-| Head office receives | Head office or bank | Dr Bank · Cr Cash in transit |
-| Settlement approved | – | Dr COD payable · Cr Shipping charges receivable · Cr Merchant payable |
-| Payout | – | Dr Merchant payable · Cr Bank |
+| Branch cash, Cash awaiting count, Cash on the way | branch | money in the till, handed in but not counted, sent to head office |
+| Bank | bank account | |
+| Rider cash, Rider differences | rider | cash held, shortage not yet decided |
+| Uninvoiced charges, Receivables | merchant | delivered service before and after the invoice |
+| COD payable | merchant or sender | collected for them |
+| Settlements payable | merchant | approved, not yet paid out |
+| Merchant credit | merchant | paid in advance: the prepaid wallet and payments not yet matched |
+| Reserved for shipments | merchant | taken from the wallet by a booking |
+| Suppliers | supplier | unpaid bills |
+| Rider pay | rider | commission earned, not yet paid |
+| Tax payable, Shipping income, Other income, Expenses … | – | |
 
-One COD collection per shipment is enforced by a unique key, not only by code. A shipment can appear in one non-void settlement. The person who prepares a settlement cannot approve it.
+### COD (Phase 5)
+
+| Step of the brief | What happens | Ledger |
+|---|---|---|
+| 1. Merchant books | the amount is expected ("receivable"), not yet money | – |
+| 2–3. Rider delivers and collects | `cash_collections` row with holder "rider" | Dr Rider cash · Cr COD payable (· Cr Shipping income and tax, when the receiver pays) |
+| 4. Hands over to the branch | `cash_transfers` lists the collections | Dr Cash awaiting count · Cr Rider cash |
+| 5. Branch counts | counted amount is entered; a difference opens a case | Dr Branch cash ± Rider differences · Cr Cash awaiting count |
+| 6. Branch sends to head office or bank | transfer with reference | Dr Cash on the way · Cr Branch cash |
+| 7. Finance reconciles | amount received is confirmed; the collections in it become "reconciled" | Dr Bank or Branch cash ± Cash differences · Cr Cash on the way |
+| 8–9. Settlement | collections, minus charges, returns, open invoices and adjustments; approved by a second person | Dr COD payable · Cr Receivables, Cr Settlements payable |
+| 10. Payout | one or several payments with a unique bank reference | Dr Settlements payable · Cr Bank |
+| 11. Completed | when paid in full | – |
+
+A delivery at the counter starts at step 5: the branch has the cash. One collection per shipment and purpose is enforced by a unique key, not only by code. A collection can be in one settlement that is not void. The company chooses whether a collection can be settled once counted or once reconciled. A walk-in sender without an account is paid from the till, against a signature name.
+
+```mermaid
+stateDiagram-v2
+  [*] --> prepared
+  prepared --> void: discard
+  prepared --> approved: another person approves
+  approved --> part_paid: first payout
+  approved --> completed: paid in full
+  part_paid --> completed: rest paid
+  approved --> void: before any payout, entries reversed
+```
+
+Reopening a delivered shipment reverses its collection while the rider still holds the cash or the branch has it uncounted in no transfer. Later it is refused and names the transfer or settlement; an adjustment corrects the amount instead.
+
+### Charges, invoices and payments (Phase 5)
+
+| Who pays | When the charge is posted |
+|---|---|
+| Merchant account | when the parcel is first accepted: Dr Uninvoiced charges · Cr Shipping income, Tax payable |
+| Prepaid merchant | booking reserves the amount (Dr Merchant credit · Cr Reserved), cancelling returns it; the charge itself as above |
+| Sender in cash | when accepted: Dr Branch or Rider cash · Cr Shipping income, Tax payable |
+| Receiver | with the delivery. When the parcel comes back instead: merchant's account, or the sender pays when collecting it |
+
+An invoice lists charges not invoiced before and moves them from "Uninvoiced charges" to "Receivables". Weekly or monthly invoices are made by the scheduler, one per merchant, currency and period. A settlement that deducts charges makes their invoice too and pays it from the COD ("compensation"), so each charge is on exactly one invoice. Credit notes lower an invoice, debit notes raise it; an issued document is never edited. A payment first becomes merchant credit and is then allocated to invoices.
+
+The credit limit covers receivables, uninvoiced charges and shipments booked but not accepted yet, minus credit. A merchant's row is locked while a booking checks it.
 
 ### Pricing (Phase 5)
 
-Chargeable weight = max(actual, volumetric), rounded up to the configured step → select the rate card (merchant contract → promotion → tenant default) valid on the date → match the most specific rule (city → zone → country) → base charge by slab → extra pieces → surcharges in order → minimum charge → discount → insurance → tax → rounding. The full breakdown and rate card version are stored with the shipment and never recalculated.
+A **price list** is the default of the company or the contract of a merchant, in one currency. It has **versions**: draft, published, retired. A published version is never edited; a copy becomes the next draft. The version valid on the day of booking applies.
+
+A version holds rules, slabs and surcharges. The most specific rule for a service wins: city before zone before country before anywhere, first for the receiver's side, then the sender's.
+
+1. Chargeable weight: the higher of actual and volumetric weight, rounded up to the version's step.
+2. Freight: slab by weight, plus steps above the last slab, plus distance beyond the free kilometres, plus extra pieces; at least the rule's minimum.
+3. Surcharges in their order: fuel, remote area, own ones (percent of freight, per kg or fixed, with minimum and maximum).
+4. COD fee and insurance.
+5. Promotion or discount.
+6. Taxes valid on the day, on the taxable lines.
+7. Every line is rounded to the currency's smallest unit before adding. When the shipment is in another currency than the price list, lines are converted at the day's rate.
+
+Distance is the straight line between the sending and receiving branch, or to the receiver's position when known. Real road distance needs a routing service (Phase 8).
+
+The lines, the version, and the exchange rate are stored with the shipment and never recalculated. Before publishing, a draft can be tried in the calculator and against recent shipments, which shows the old and new total of each.
 
 ### Offline sync (Phase 6)
 
