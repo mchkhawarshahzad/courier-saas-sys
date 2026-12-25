@@ -33,13 +33,13 @@ class PasswordController
 
     public function edit(string $token): View
     {
-        return view('auth.set-password', ['area' => $this->area, 'token' => $token, 'account' => $this->tokens->account($token)]);
+        return view('auth.set-password', ['area' => $this->area, 'token' => $token, 'account' => $this->tokens->account($token, $this->area->type())]);
     }
 
     public function update(Request $request, string $token, TenantContext $context, AuditLogger $audit): RedirectResponse
     {
         $data = $request->validate(['password' => ['required', 'confirmed', 'max:200', Password::defaults()]]);
-        $account = $this->tokens->redeem($token, $data['password']);
+        $account = $this->tokens->redeem($token, $data['password'], $this->area->type());
 
         if ($account === null) {
             return redirect()->to($this->area->route('password.edit', $token));

@@ -53,7 +53,8 @@ class Entitlements
             'staff_users' => User::query()->where('tenant_id', $tenant->id)->staff()->where('is_active', true)->count(),
             'storage_mb' => (int) ceil($this->storedBytes($tenant) / 1048576),
             'branches' => Branch::query()->where('tenant_id', $tenant->id)->where('is_active', true)->count(),
-            'merchants' => Merchant::query()->where('tenant_id', $tenant->id)->where('status', '!=', MerchantStatus::Rejected)->count(),
+            'merchants' => Merchant::query()->where('tenant_id', $tenant->id)->whereIn('status', [MerchantStatus::Active, MerchantStatus::Suspended])->count(),
+            'custom_domains' => $tenant->domains()->where('type', 'custom')->count(),
             'monthly_shipments' => (int) DB::table('usage_counters')->where('tenant_id', $tenant->id)->where('feature', $feature)
                 ->where('period', $this->month($tenant))->value('used'),
             default => null,
@@ -72,6 +73,12 @@ class Entitlements
     public function reserveBranch(Tenant $tenant): void
     {
         $this->reserve($tenant, 'branches', __('Your plan includes :count active branches and all are in use. Close one or upgrade the plan.'));
+    }
+
+    /** Unproved claims count too, or a company could hold any number of them. */
+    public function reserveDomain(Tenant $tenant): void
+    {
+        $this->reserve($tenant, 'custom_domains', __('Your plan includes :count custom domains and all are in use. Remove one or upgrade the plan.'));
     }
 
     public function reserveMerchant(Tenant $tenant): void

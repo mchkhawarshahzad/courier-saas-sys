@@ -7,6 +7,7 @@ use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\StaffInvitation;
@@ -126,7 +127,7 @@ class StaffManager
     /** Whether the actor holds every permission the other account has. */
     public function mayManage(User $actor, User $user): bool
     {
-        if ($user->isSupport()) {
+        if ($user->type !== UserType::Staff) {
             return false;
         }
 

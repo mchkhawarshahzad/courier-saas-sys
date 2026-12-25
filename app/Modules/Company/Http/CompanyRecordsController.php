@@ -55,7 +55,7 @@ class CompanyRecordsController
         return [
             'filters' => $filters,
             'timezone' => $timezone,
-            'areas' => ['auth' => 'Sign-in', 'user' => 'Staff', 'role' => 'Roles', 'settings' => 'Settings', 'subscription' => 'Subscription', 'support_access' => 'Support access', 'tenant' => 'Company status', 'plan' => 'Plans', 'admin' => 'Platform admins'],
+            'areas' => ['auth' => 'Sign-in', 'user' => 'Staff', 'shipment' => 'Shipments', 'branch' => 'Branches', 'merchant' => 'Merchants', 'merchant_user' => 'Merchant accounts', 'request' => 'Merchant requests', 'website' => 'Website', 'domain' => 'Domains', 'customer' => 'Customers', 'role' => 'Roles', 'settings' => 'Settings', 'subscription' => 'Subscription', 'support_access' => 'Support access', 'tenant' => 'Company status', 'plan' => 'Plans', 'admin' => 'Platform admins'],
             'logs' => AuditLog::query()->with('tenant')
                 ->when($filters['q'] ?? null, fn ($q, $term) => $q->whereAny(['description', 'actor_name'], 'like', '%'.addcslashes($term, '%_\\').'%'))
                 ->when($filters['area'] ?? null, fn ($q, $area) => $q->where('action', 'like', addcslashes($area, '%_\\').'.%'))

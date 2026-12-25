@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http;
 
 use App\Core\Audit\AuditLogger;
+use App\Modules\Website\Site;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,8 +17,15 @@ class SignInController
 
     public function __construct(private readonly AuthArea $area) {}
 
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
+        // Merchants and customers sign in on a page of the website.
+        if ($this->area->isPublic()) {
+            request()->session()->reflash();
+
+            return redirect()->to(app(Site::class)->to($this->area->type()->value.'-login'));
+        }
+
         return view('auth.login', ['area' => $this->area]);
     }
 

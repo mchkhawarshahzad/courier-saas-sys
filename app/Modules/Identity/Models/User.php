@@ -4,10 +4,13 @@ namespace App\Modules\Identity\Models;
 
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\PermissionCatalogue;
+use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Tenancy\BelongsToTenant;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -19,7 +22,7 @@ use Illuminate\Support\Carbon;
  * @property UserType $type
  * @property Carbon|null $last_login_at
  */
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     use BelongsToTenant, HasUlids, Notifiable;
 
@@ -55,6 +58,18 @@ class User extends Authenticatable
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'role_user');
+    }
+
+    /** @return BelongsTo<Merchant, $this> */
+    public function merchant(): BelongsTo
+    {
+        return $this->belongsTo(Merchant::class);
+    }
+
+    /** Emails arrive in the language the person used on the website. */
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
     }
 
     /** @param Builder<self> $query */

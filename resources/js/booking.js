@@ -1,5 +1,14 @@
 import { createApp } from 'vue';
-import BookingForm from './booking/BookingForm.vue';
+import { t } from './t';
 
-const root = document.getElementById('booking');
-if (root) createApp(BookingForm, JSON.parse(root.dataset.props)).mount(root);
+const mount = (id, component) => {
+    const root = document.getElementById(id);
+    if (!root) return;
+    component().then(({ default: view }) => {
+        const app = createApp(view, JSON.parse(root.dataset.props));
+        app.config.globalProperties.t = t;
+        app.mount(root);
+    });
+};
+mount('booking', () => import('./booking/BookingForm.vue'));
+mount('bulk', () => import('./booking/BulkForm.vue'));

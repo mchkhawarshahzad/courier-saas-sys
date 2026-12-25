@@ -4,7 +4,7 @@ import { computed } from 'vue';
 const props = defineProps({
     id: { type: String, required: true }, label: { type: String, required: true }, modelValue: { type: [String, Number, Boolean], default: null },
     error: { type: String, default: '' }, hint: { type: String, default: '' }, optional: Boolean, options: { type: Array, default: null },
-    blank: { type: String, default: null }, type: { type: String, default: 'text' }, prepend: { type: String, default: '' }, hideLabel: Boolean,
+    blank: { type: String, default: null }, type: { type: String, default: 'text' }, prepend: { type: String, default: '' }, hideLabel: Boolean, hideOptional: Boolean,
 });
 defineEmits(['update:modelValue']);
 defineOptions({ inheritAttrs: false });
@@ -14,7 +14,7 @@ const common = computed(() => ({ id: props.id, 'aria-describedby': described.val
 
 <template>
     <div class="mb-3">
-        <label class="form-label" :class="{ 'visually-hidden': hideLabel }" :for="id">{{ label }}<span v-if="optional && !hideLabel" class="optional"> (optional)</span></label>
+        <label class="form-label" :class="{ 'visually-hidden': hideLabel }" :for="id">{{ label }}<span v-if="optional && !hideLabel && !hideOptional" class="optional"> ({{ t('optional') }})</span></label>
         <select v-if="options" v-bind="{ ...common, ...$attrs }" class="form-select" :class="{ 'is-invalid': error }" :value="modelValue ?? ''" @change="$emit('update:modelValue', $event.target.value || null)">
             <option v-if="blank !== null" value="">{{ blank }}</option>
             <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>

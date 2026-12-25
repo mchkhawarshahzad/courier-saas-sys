@@ -39,6 +39,12 @@ class PermissionCatalogue
                 'operations.view' => ['label' => 'View services and rates', 'description' => 'Services, rates, statuses and number formats'],
                 'operations.manage' => ['label' => 'Manage services and rates', 'description' => 'Change services, rates, statuses and number formats'],
             ],
+            'Website' => [
+                'website.view' => ['label' => 'View the website panel', 'description' => 'Pages, menus, banners and settings of the website'],
+                'website.manage' => ['label' => 'Edit the website', 'description' => 'Pages, menus, banners, languages and settings'],
+                'website.messages' => ['label' => 'Answer messages', 'description' => 'Read and close messages from the contact form'],
+                'domains.manage' => ['label' => 'Manage domains', 'description' => 'Connect the company\'s own domain'],
+            ],
             'Reports' => [
                 'reports.view' => ['label' => 'View reports', 'description' => 'Open reports for their branches'],
                 'reports.export' => ['label' => 'Export reports', 'description' => 'Download reports as CSV, Excel or PDF'],
@@ -59,7 +65,43 @@ class PermissionCatalogue
         ];
     }
 
+    /**
+     * What accounts of a merchant can do, always within that merchant. These never
+     * mix with the permissions of staff.
+     *
+     * @return array<string, array<string, array{label: string, description: string}>>
+     */
+    public static function portalModules(): array
+    {
+        return ['Merchant portal' => [
+            'portal.shipments' => ['label' => 'View shipments', 'description' => 'Search and open shipments, print labels'],
+            'portal.book' => ['label' => 'Book shipments', 'description' => 'One at a time, in bulk or from a file'],
+            'portal.requests' => ['label' => 'Send requests', 'description' => 'Ask for a pickup, a cancellation or a return'],
+            'portal.addresses' => ['label' => 'Manage addresses', 'description' => 'Stores, warehouses, pickup addresses and recipients'],
+            'portal.reports' => ['label' => 'Use reports', 'description' => 'Open and download reports'],
+            'portal.profile' => ['label' => 'Manage the business', 'description' => 'Company details and verification documents'],
+            'portal.team' => ['label' => 'Manage the team', 'description' => 'Invite colleagues and choose their role'],
+        ]];
+    }
+
     /** @return list<string> */
+    public static function portalKeys(): array
+    {
+        return array_merge(...array_map('array_keys', array_values(self::portalModules())));
+    }
+
+    public static function label(string $key): string
+    {
+        foreach ([...self::modules(), ...self::portalModules()] as $permissions) {
+            if (isset($permissions[$key])) {
+                return $permissions[$key]['label'];
+            }
+        }
+
+        return $key;
+    }
+
+    /** @return list<string> permissions of staff */
     public static function keys(): array
     {
         return array_merge(...array_map('array_keys', array_values(self::modules())));
@@ -67,7 +109,7 @@ class PermissionCatalogue
 
     public static function has(string $key): bool
     {
-        return in_array($key, self::keys(), true);
+        return in_array($key, self::keys(), true) || in_array($key, self::portalKeys(), true);
     }
 
     public static function isReadOnly(string $key): bool
@@ -105,7 +147,7 @@ class PermissionCatalogue
         return [
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
-                ...$shipping, 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
+                ...$shipping, ...array_keys(self::modules()['Website']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
                 'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
             ]),
             'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'settings.view', ...$team]),
@@ -121,10 +163,10 @@ class PermissionCatalogue
             'franchise_owner' => $role('Franchise owner', 'Runs a franchise office', $branch),
             'pickup_rider' => $role('Pickup rider', 'Collects parcels from senders'),
             'delivery_rider' => $role('Delivery rider', 'Delivers parcels and collects cash'),
-            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update']),
+            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages']),
             'auditor' => $role('Auditor', 'Reads everything, changes nothing', array_values(array_filter(self::keys(), self::isReadOnly(...)))),
-            'merchant_admin' => $role('Merchant administrator', 'Manages a merchant account', [], 'merchant'),
-            'merchant_employee' => $role('Merchant employee', 'Books and tracks for a merchant', [], 'merchant'),
+            'merchant_admin' => $role('Merchant administrator', 'Manages a merchant account', self::portalKeys(), 'merchant'),
+            'merchant_employee' => $role('Merchant employee', 'Books and tracks for a merchant', ['portal.shipments', 'portal.book', 'portal.requests', 'portal.addresses'], 'merchant'),
         ];
     }
 }

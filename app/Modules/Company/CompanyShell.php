@@ -5,9 +5,11 @@ namespace App\Modules\Company;
 use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Platform\Models\Announcement;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Modules\Shipments\Models\ShipmentStatus;
+use App\Modules\Website\Models\ContactMessage;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Auth;
 
@@ -38,10 +40,17 @@ class CompanyShell
                 ['label' => 'Reports', 'route' => 'tenant.reports.index', 'match' => 'tenant.reports.*', 'icon' => 'bar-chart', 'can' => 'reports.view', 'lapsed' => false],
             ],
             'Network' => [
+                ['label' => 'Merchant requests', 'route' => 'tenant.requests.index', 'icon' => 'arrow-left-right', 'can' => 'shipments.view', 'any' => array_column(ShipmentRequest::KINDS, 1), 'lapsed' => false,
+                    'count' => $this->requests($user)],
                 ['label' => 'Branches', 'route' => 'tenant.branches.index', 'match' => 'tenant.branches.*', 'icon' => 'building', 'can' => 'branches.view', 'lapsed' => false],
                 ['label' => 'Merchants', 'route' => 'tenant.merchants.index', 'match' => 'tenant.merchants.*', 'icon' => 'shop', 'can' => 'merchants.view', 'lapsed' => false,
                     'count' => $can('merchants.approve') ? Merchant::query()->visibleTo($user)->where('status', 'pending')->count() : 0],
                 ['label' => 'Services and rates', 'route' => 'tenant.operations.services', 'match' => 'tenant.operations.*', 'icon' => 'sliders', 'can' => 'operations.view', 'lapsed' => false],
+            ],
+            'Website' => [
+                ['label' => 'Website', 'route' => 'tenant.website.pages.index', 'match' => ['tenant.website.pages.*', 'tenant.website.menus', 'tenant.website.lists.*', 'tenant.website.media.*', 'tenant.website.settings', 'tenant.website.domains.*'], 'icon' => 'window', 'can' => 'website.view', 'lapsed' => false],
+                ['label' => 'Messages', 'route' => 'tenant.website.messages.index', 'icon' => 'envelope', 'can' => 'website.messages', 'lapsed' => false,
+                    'count' => $can('website.messages') ? ContactMessage::query()->whereNull('handled_at')->count() : 0],
             ],
             'Team' => [
                 ['label' => 'Staff', 'route' => 'tenant.staff.index', 'match' => 'tenant.staff.*', 'icon' => 'people', 'can' => 'users.view', 'lapsed' => false],
@@ -75,5 +84,13 @@ class CompanyShell
             'support' => $user->supportGrant,
             'grace' => $subscription?->status === SubscriptionStatus::Grace ? $subscription : null,
         ];
+    }
+
+    /** Open requests this person can answer. */
+    private function requests(User $user): int
+    {
+        $kinds = array_keys(array_filter(ShipmentRequest::KINDS, fn ($kind) => $user->hasPermission($kind[1])));
+
+        return $kinds === [] ? 0 : ShipmentRequest::query()->visibleTo($user)->where('status', 'open')->whereIn('kind', $kinds)->count();
     }
 }

@@ -5,7 +5,9 @@ namespace App\Modules\Shipments\Models;
 use App\Core\Support\HasPublicId;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
+use App\Modules\Merchants\Models\Address;
 use App\Modules\Merchants\Models\Merchant;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\Files\StoredFile;
@@ -59,9 +61,21 @@ class Import extends Model
         return $this->belongsTo(Branch::class, 'origin_branch_id');
     }
 
+    /** @return BelongsTo<Address, $this> */
+    public function address(): BelongsTo
+    {
+        return $this->belongsTo(Address::class);
+    }
+
     /** @param Builder<self> $query */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
+        if ($user->type !== UserType::Staff && $user->type !== UserType::Support) {
+            $query->where('imports.from_portal', true)->where('imports.merchant_id', $user->merchant_id ?? 0);
+
+            return;
+        }
+
         $ids = app(BranchAccess::class)->ids($user);
         $query->when($ids !== null, fn ($q) => $q->whereIn('imports.origin_branch_id', $ids));
     }

@@ -8,4 +8,10 @@ enum UserType: string
 
     /** Stands in for one platform admin during approved support access. Never signs in with a password. */
     case Support = 'support';
+
+    /** Works for one merchant, in the merchant portal. */
+    case Merchant = 'merchant';
+
+    /** Has an account on the public website. */
+    case Customer = 'customer';
 }

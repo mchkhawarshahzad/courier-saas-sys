@@ -1,0 +1,1 @@
+@if (! empty($c['heading']) || ! empty($c['text']))<div class="w-lead">@if (! empty($c['heading']))<h2 id="{{ $at }}">{{ $site->fill($c['heading']) }}</h2>@endif @if (! empty($c['text']))<p>{{ $site->fill($c['text']) }}</p>@endif</div>@endif

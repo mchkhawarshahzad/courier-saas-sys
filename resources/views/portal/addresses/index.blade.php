@@ -1,0 +1,13 @@
+@inject('area', 'App\Modules\Identity\Http\AuthArea')
+@php $places = $list === 'places'; $title = $places ? ($area->type()->value === 'merchant' ? __('Stores and pickup points') : __('Pickup addresses')) : __('Address book'); @endphp
+<x-dynamic-component :component="$layout" :title="$title">
+    <x-page-head :title="$title" :text="$places ? __('Where we collect your parcels.') : __('People and companies you send to.')"><a class="btn btn-primary" href="{{ $area->route($list.'.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ __('Add an address') }}</a></x-page-head>
+    <section class="panel">
+        @if (! $places && ($addresses->isNotEmpty() || $term !== ''))<form class="filters" method="get"><div class="grow"><label class="form-label" for="q">{{ __('Search') }}</label><input class="form-control" type="search" id="q" name="q" value="{{ $term }}"></div><button class="btn btn-plain">{{ __('Search') }}</button></form>@endif
+        @if ($addresses->isEmpty())<x-empty :icon="$places ? 'shop' : 'person-rolodex'" :title="$term !== '' ? __('No address found') : __('No addresses yet')"><p>{{ $places ? __('Add the address where your parcels start.') : __('Add one here, or tick “Keep this receiver” when you book.') }}</p></x-empty>
+        @else<table class="table table-hover table-stack fit"><thead><tr><th scope="col">{{ __('Name') }}</th><th scope="col">{{ __('Address') }}</th><th scope="col">{{ __('Phone') }}</th><th scope="col"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead><tbody>
+            @foreach ($addresses as $a)<tr><td><a class="main" href="{{ $area->route($list.'.edit', $a) }}">{{ $a->title() }}</a>@if ($a->is_default) <x-tag tone="info">{{ __('Used first') }}</x-tag>@endif<div class="soft small">{{ implode(' · ', array_filter([$places ? __($a::PLACES[$a->kind]) : null, $a->title() !== $a->name ? $a->name : null, $a->title() !== $a->company ? $a->company : null])) }}</div></td><td data-label="{{ __('Address') }}"><bdi>{{ $a->oneLine() }}</bdi></td><td data-label="{{ __('Phone') }}" class="num"><span dir="ltr">{{ $a->phone }}</span></td>
+                <td class="end"><form method="post" action="{{ $area->route($list.'.destroy', $a) }}" data-confirm="{{ __('Remove this address?') }}" data-confirm-text="{{ __('Shipments already booked keep it.') }}" data-confirm-button="{{ __('Remove') }}">@csrf @method('delete')<button class="btn btn-icon" aria-label="{{ __('Remove :what', ['what' => $a->title()]) }}"><i class="bi bi-trash" aria-hidden="true"></i></button></form></td></tr>@endforeach</tbody></table>
+            @if ($addresses->hasPages())<div class="panel-foot">{{ $addresses->links() }}</div>@endif @endif
+    </section>
+</x-dynamic-component>

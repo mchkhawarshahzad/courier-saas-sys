@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity;
 
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\AccountToken;
 use App\Modules\Identity\Models\User;
 use App\Modules\Platform\Models\PlatformAdmin;
@@ -44,19 +45,19 @@ class AccountTokens
         return $plain;
     }
 
-    public function account(string $plain): User|PlatformAdmin|null
+    public function account(string $plain, UserType $type = UserType::Staff): User|PlatformAdmin|null
     {
         $token = $this->usable($plain)->first();
 
-        return $token ? $this->resolve($token) : null;
+        return $token ? $this->resolve($token, $type) : null;
     }
 
     /** Sets the password and burns the token. Returns null if the link is no longer valid. */
-    public function redeem(string $plain, string $password): User|PlatformAdmin|null
+    public function redeem(string $plain, string $password, UserType $type = UserType::Staff): User|PlatformAdmin|null
     {
-        return DB::transaction(function () use ($plain, $password) {
+        return DB::transaction(function () use ($plain, $password, $type) {
             $token = $this->usable($plain)->lockForUpdate()->first();
-            $account = $token ? $this->resolve($token) : null;
+            $account = $token ? $this->resolve($token, $type) : null;
 
             if ($account === null) {
                 return null;
@@ -99,9 +100,9 @@ class AccountTokens
             ->where('expires_at', '>', now());
     }
 
-    private function resolve(AccountToken $token): User|PlatformAdmin|null
+    private function resolve(AccountToken $token, UserType $type): User|PlatformAdmin|null
     {
-        $query = $token->account_type === 'user' ? User::query()->staff() : PlatformAdmin::query();
+        $query = $token->account_type === 'user' ? User::query()->where('type', $type) : PlatformAdmin::query();
 
         /** @var User|PlatformAdmin|null */
         return $query->where('is_active', true)->find($token->account_id);

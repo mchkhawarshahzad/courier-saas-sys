@@ -1,0 +1,1 @@
+<div class="w-done" role="status"><h2>{{ __('Look in your inbox') }}</h2><p>{{ __('We sent you an email with the next step. It can take a few minutes; look in the spam folder too.') }}</p><p class="soft m-0">{{ $more }}</p></div>

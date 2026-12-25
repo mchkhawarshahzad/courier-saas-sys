@@ -19,7 +19,7 @@ class FeatureCatalogue
             'monthly_shipments' => ['label' => 'Shipments per month', 'type' => 'limit', 'unit' => null, 'phase' => null],
             'branches' => ['label' => 'Branches', 'type' => 'limit', 'unit' => null, 'phase' => null],
             'merchants' => ['label' => 'Merchant accounts', 'type' => 'limit', 'unit' => null, 'phase' => null],
-            'custom_domains' => ['label' => 'Custom domains', 'type' => 'limit', 'unit' => null, 'phase' => 3],
+            'custom_domains' => ['label' => 'Custom domains', 'type' => 'limit', 'unit' => null, 'phase' => null],
             'riders' => ['label' => 'Riders', 'type' => 'limit', 'unit' => null, 'phase' => 4],
             'mobile_app' => ['label' => 'Rider mobile app', 'type' => 'switch', 'unit' => null, 'phase' => 6],
             'api_requests' => ['label' => 'API requests per month', 'type' => 'limit', 'unit' => null, 'phase' => 7],

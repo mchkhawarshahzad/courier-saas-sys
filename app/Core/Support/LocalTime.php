@@ -21,6 +21,6 @@ class LocalTime
 
         $local = $time->copy()->setTimezone(self::timezone());
 
-        return sprintf('<time datetime="%s" title="%s">%s</time>', $time->toIso8601String(), e($local->format('j F Y, H:i:s T')), e($local->format($format)));
+        return sprintf('<time datetime="%s" title="%s">%s</time>', $time->toIso8601String(), e($local->translatedFormat('j F Y, H:i:s T')), e($local->translatedFormat($format)));
     }
 }

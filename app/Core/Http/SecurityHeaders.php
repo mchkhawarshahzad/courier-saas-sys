@@ -25,7 +25,7 @@ class SecurityHeaders
                 "default-src 'self'",
                 "script-src 'self' 'nonce-{$nonce}'",
                 "style-src 'self' 'unsafe-inline'",
-                "img-src 'self' data: blob:",
+                "img-src 'self' data: blob: {$this->tiles()}",
                 "font-src 'self' data:",
                 "object-src 'none'",
                 "base-uri 'self'",
@@ -38,5 +38,14 @@ class SecurityHeaders
         }
 
         return $response;
+    }
+
+    /** The map of branches loads its background from the configured tile server. */
+    private function tiles(): string
+    {
+        $url = (string) config('platform.map_tiles');
+        $host = parse_url(str_replace(['{s}', '{z}', '{x}', '{y}'], ['a', '0', '0', '0'], $url), PHP_URL_HOST);
+
+        return $host ? 'https://'.(str_contains($url, '{s}') ? '*.'.explode('.', $host, 2)[1] : $host) : '';
     }
 }

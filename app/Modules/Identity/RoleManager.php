@@ -13,12 +13,12 @@ class RoleManager
     public function __construct(private readonly AuditLogger $audit) {}
 
     /** @param  list<string>  $permissions */
-    public function create(User $actor, string $name, ?string $description, array $permissions): Role
+    public function create(User $actor, string $name, ?string $description, array $permissions, string $audience = 'staff'): Role
     {
-        $this->assertMayGrant($actor, $permissions);
+        $this->assertMayGrant($actor, $permissions, $audience);
 
-        return DB::transaction(function () use ($name, $description, $permissions) {
-            $role = Role::create(['name' => $name, 'description' => $description, 'audience' => 'staff', 'is_system' => false]);
+        return DB::transaction(function () use ($name, $description, $permissions, $audience) {
+            $role = Role::create(['name' => $name, 'description' => $description, 'audience' => $audience, 'is_system' => false]);
             $role->setPermissions($permissions);
             $this->audit->record('role.created', "Created the role {$name}", $role, [], ['permissions' => $permissions]);
 
@@ -33,7 +33,7 @@ class RoleManager
             throw new DomainRuleViolation(__('You cannot edit this role.'));
         }
 
-        $this->assertMayGrant($actor, $permissions);
+        $this->assertMayGrant($actor, $permissions, $role->audience);
 
         return DB::transaction(function () use ($role, $name, $description, $permissions) {
             $before = $role->permissionKeys();
@@ -72,16 +72,24 @@ class RoleManager
         });
     }
 
-    /** Owner is fixed, portal roles open with the merchant portal, and nobody edits a role above their own rights. */
+    /** The owner and merchant administrator are fixed, and nobody edits a staff role above their own rights. */
     public function mayEdit(User $actor, Role $role): bool
     {
-        return ! $role->isOwner() && $role->audience === 'staff' && $actor->hasAllPermissions($role->permissionKeys());
+        return ! $role->isFixed() && ($role->audience === 'merchant' || $actor->hasAllPermissions($role->permissionKeys()));
     }
 
-    /** @param  list<string>  $permissions */
-    private function assertMayGrant(User $actor, array $permissions): void
+    /**
+     * Permissions of the merchant portal reach no company data, so anyone who manages roles can hand them out.
+     *
+     * @param  list<string>  $permissions
+     */
+    private function assertMayGrant(User $actor, array $permissions, string $audience): void
     {
-        if (! $actor->hasAllPermissions($permissions)) {
+        if (array_diff($permissions, $audience === 'merchant' ? PermissionCatalogue::portalKeys() : PermissionCatalogue::keys()) !== []) {
+            throw new DomainRuleViolation(__('These permissions do not belong to this kind of role.'));
+        }
+
+        if ($audience === 'staff' && ! $actor->hasAllPermissions($permissions)) {
             throw new DomainRuleViolation(__('You can only grant permissions that you hold yourself.'));
         }
     }

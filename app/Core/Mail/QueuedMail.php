@@ -3,6 +3,7 @@
 namespace App\Core\Mail;
 
 use App\Core\Settings\PlatformSettings;
+use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -29,6 +30,17 @@ abstract class QueuedMail extends Notification implements ShouldQueue, ShouldQue
     public function viaQueues(): array
     {
         return ['mail' => 'notifications'];
+    }
+
+    /** From a courier company to its own merchants and customers: its name, not the platform's. */
+    protected function companyMessage(): MailMessage
+    {
+        $tenant = app(TenantContext::class)->tenantOrFail();
+
+        return (new MailMessage)
+            ->from(config('mail.from.address'), $tenant->name)
+            ->replyTo($tenant->email)
+            ->salutation(__('Regards,').'  '."\n".$tenant->name);
     }
 
     protected function message(): MailMessage

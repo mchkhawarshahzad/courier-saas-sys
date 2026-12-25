@@ -27,6 +27,9 @@ class ImportColumns
         'sender_address' => [false, ''], 'sender_address_2' => [false, ''], 'sender_city' => [false, ''], 'sender_state' => [false, ''], 'sender_postcode' => [false, ''], 'sender_country' => [false, ''],
     ];
 
+    /** Only staff may use these. */
+    public const STAFF = ['discount', 'freight', 'destination_branch'];
+
     private const CONTACT = ['name' => 'name', 'company' => 'company', 'phone' => 'phone', 'email' => 'email', 'line1' => 'address', 'line2' => 'address_2', 'city' => 'city', 'state' => 'state', 'postal_code' => 'postcode', 'country' => 'country'];
 
     /** "Receiver Name*" and "receiver-name" both mean receiver_name. */
@@ -74,7 +77,8 @@ class ImportColumns
             'merchant' => $merchant?->ulid,
             'order_ref' => $get('order_ref'),
             // A merchant's own details fill in when the file has no sender.
-            'sender' => $merchant && $sender['name'] === null ? BookingRules::senderFrom($merchant) : $sender,
+            'sender' => $merchant && $sender['name'] === null ? ($import->address?->contact() ?? BookingRules::senderFrom($merchant)) : $sender,
+            'address_id' => $sender['name'] === null ? $import->address_id : null,
             'receiver' => $party('receiver'),
             'service' => $catalogue->services->first(fn ($s) => mb_strtolower($s->code) === $service || mb_strtolower($s->name) === $service)->ulid ?? ($service === '' ? null : 'unknown'),
             'category' => $category === '' ? null : ($catalogue->categories->first(fn ($c) => mb_strtolower($c->name) === $category)->ulid ?? 'unknown'),

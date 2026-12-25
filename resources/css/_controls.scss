@@ -162,13 +162,33 @@ dialog.confirm { border: 1px solid var(--line); border-radius: var(--bs-border-r
 .hours { display: grid; gap: 1rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); legend { font-size: 1rem; font-weight: 500; margin-bottom: .25rem; } }
 .select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: .6rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--surface-sunken); }
 .flex-none { flex: none; }
+.chip a[aria-current] { font-weight: 600; box-shadow: inset 0 -3px var(--accent); }
+.log li > .tag { align-self: flex-start; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .chip { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface); a { padding: .3rem .25rem .3rem .75rem; color: var(--ink); text-decoration: none; &:hover { text-decoration: underline; } } button { border: 0; background: none; color: var(--ink-soft); min-width: 28px; min-height: 28px; } }
 .more { flex-basis: 100%; summary { cursor: pointer; color: var(--brand-text); width: fit-content; } .more-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-top: .75rem; } }
 .table.dense { th, td { padding: .5rem .75rem; } th:first-child, td:first-child { padding-inline-start: 1.25rem; } }
 .columns-help { margin: 0; dt { font-weight: 500; font-size: .875rem; } dd { margin: 0 0 .5rem; color: var(--ink-soft); font-size: .9063rem; } }
-.track { padding: clamp(2rem, 6vw, 4rem) 0; max-width: 760px; h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); } }
-.track-form { margin-bottom: 1.75rem; input { flex: 1 1 260px; min-width: 0; width: auto; } }
 .form-select-sm { padding-inline-end: 2rem; }
 .table.dense td { white-space: nowrap; }
 .table.dense td.wrap { white-space: normal; min-width: 14rem; }
+
+/* Address book search, bulk booking and the website editor */
+.picker { position: relative; }
+.picker-list { list-style: none; margin: .25rem 0 0; padding: .25rem; position: absolute; z-index: 10; inset-inline: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: $border-radius; box-shadow: 0 10px 28px rgba(5, 20, 26, .18); max-height: 320px; overflow: auto; button { width: 100%; text-align: start; border: 0; background: none; color: var(--ink); padding: .5rem .65rem; display: flex; flex-direction: column; &:hover, &:focus { background: var(--surface-sunken); } } }
+.bulk-shared { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.bulk-grid { position: relative; overflow-x: auto; padding: 1rem; table { border-collapse: collapse; width: 100%; min-width: 1240px; } th { font-weight: 500; font-size: .875rem; text-align: start; padding: 0 .35rem .35rem; } tbody th { padding: .35rem; vertical-align: middle; } td { padding: .15rem; vertical-align: top; } .form-control, .form-select { padding-inline: .5rem; min-width: 0; } .c-line1 { width: 18%; } .c-name { width: 14%; } .c-postal_code, .c-weight { width: 6.5%; } .problem td { color: var(--bad); padding: 0 .35rem .6rem; font-size: .9375rem; } }
+.rich { border: 1px solid var(--line-strong); border-radius: $border-radius; background: var(--surface); &.is-invalid { border-color: var(--bad); } .rich-tools { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: .15rem; } .rich-link { display: flex; gap: .5rem; padding: .5rem; border-bottom: 1px solid var(--line); } .rich-text { min-height: 180px; max-height: 480px; overflow: auto; padding: .75rem; > :last-child { margin-bottom: 0; } h2 { font-size: 1.25rem; } h3 { font-size: 1.0625rem; } } }
+.image-field { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; img { width: 128px; height: 80px; object-fit: cover; border: 1px solid var(--line); } }
+.media-dialog { width: min(880px, 100% - 2rem); max-height: 85vh; border: 1px solid var(--line-strong); border-radius: $border-radius; background: var(--surface); color: var(--ink); padding: 1.25rem; &::backdrop { background: rgba(5, 12, 16, .55); } h2 { font-size: 1.25rem; } }
+.media-grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); > button, > figure { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: .35rem; margin: 0; text-align: start; img { width: 100%; height: 100px; object-fit: cover; display: block; } span { display: block; font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: .3rem; } } > button:hover { border-color: var(--brand-text); } }
+.sections { list-style: none; margin: 0; padding: 0; > li { border-bottom: 1px solid var(--line); &.bad { box-shadow: inset 3px 0 var(--bad); } &.off .section-toggle { color: var(--ink-soft); } } .section-head { display: flex; align-items: center; padding-inline-end: .75rem; } .section-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: .85rem; text-align: start; background: none; border: 0; color: var(--ink); padding: .8rem 1rem; > span { flex: 1; min-width: 0; strong { display: block; font-weight: 600; } .soft { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } } } .section-body { padding: .25rem 1rem 1.25rem; } }
+.items { margin: 0 0 1rem; > legend { font-size: 1rem; font-weight: 600; } .item { border-inline-start: 3px solid var(--line-strong); padding-inline-start: 1rem; margin-bottom: 1.25rem; } .item-head { display: flex; align-items: center; strong { margin-inline-end: auto; } } }
+.section-picker { display: grid; gap: .25rem 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: .75rem; button { display: flex; gap: .8rem; text-align: start; background: none; border: 0; border-top: 1px solid var(--line); color: var(--ink); padding: .7rem .4rem; &:hover { background: var(--surface-sunken); } .soft, strong { display: block; } .bi { font-size: 1.2rem; } } }
+.menu-item { padding: 1rem 1.25rem; } .menu-row { display: grid; gap: 0 1rem; grid-template-columns: 1fr 1fr auto; .menu-tools { padding-top: 1.7rem; } &.child { margin-inline-start: 2rem; } @media (max-width: 767.98px) { grid-template-columns: 1fr; .menu-tools { padding: 0 0 .75rem; } &.child { margin-inline-start: 1rem; } } } button.child { margin-inline-start: 2rem; }
+.text-bad { color: var(--bad); } .text-good { color: var(--good); }
+.result { border: 1px solid var(--line); padding: .75rem; strong { color: var(--brand-text); } }
+.pick-list { max-height: 320px; overflow: auto; border: 1px solid var(--line); padding: .75rem 1rem; }
+
+/* Numbers and addresses of this kind are read from the left in every language. The mirrored file aligns them to its own side. */
+input[type=tel], input[type=email], input[type=url] { /*rtl:ignore*/ direction: ltr; text-align: left; }

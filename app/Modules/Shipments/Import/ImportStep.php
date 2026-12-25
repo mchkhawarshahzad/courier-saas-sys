@@ -26,8 +26,11 @@ class ImportStep implements ShouldQueue
 
     public function handle(ShipmentImporter $importer): void
     {
-        $import = Import::query()->with(['file', 'user', 'merchant', 'origin'])->find($this->importId);
+        $import = Import::query()->with(['file', 'user', 'merchant', 'origin', 'address'])->find($this->importId);
         $expected = ['read' => 'reading', 'check' => 'checking', 'book' => 'booking'][$this->step];
+
+        // Problems are written in the language of the person who reads them.
+        app()->setLocale($import?->user->preferredLocale() ?? config('app.locale'));
 
         // A job delivered twice finds the import already past this step.
         if ($import?->status === $expected) {

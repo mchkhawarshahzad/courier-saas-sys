@@ -53,7 +53,7 @@
                 <div class="dropdown">
                     <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ __('Your account') }}"><span class="avatar" data-letters="{{ $shell['user']->initials() }}"></span></button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        <li class="px-3 py-1"><strong>{{ $shell['user']->name }}</strong><div class="soft small">{{ __($shell['subtitle']) }}</div></li>
+                        <li class="px-3 py-1"><strong>{{ $shell['user']->name }}</strong><div class="soft small">{{ $shell['subtitle'] }}</div></li>
                         <li><hr class="dropdown-divider"></li>
                         @unless ($shell['support'])<li><a class="dropdown-item" href="{{ route($area.'.profile') }}"><i class="bi bi-person" aria-hidden="true"></i>{{ __('Profile and password') }}</a></li>@endunless
                         <li><form method="post" action="{{ route($area.'.logout') }}">@csrf<button class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ __('Sign out') }}</button></form></li>

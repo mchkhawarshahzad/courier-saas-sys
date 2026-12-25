@@ -7,15 +7,20 @@ use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Merchants\Enums\MerchantStatus;
+use App\Modules\Merchants\MerchantDocuments;
 use App\Modules\Merchants\MerchantManager;
+use App\Modules\Merchants\MerchantTeam;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Merchants\Models\MerchantDocument;
 use App\Modules\Shipments\BookingRules;
 use App\Modules\Shipments\ShipmentFilters;
+use App\Tenancy\Files\TenantStorage;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MerchantController
 {
@@ -54,7 +59,7 @@ class MerchantController
         $this->authorizeSight($request, $merchant);
 
         return view('tenant.merchants.show', [
-            'merchant' => $merchant->load(['branch', 'decidedBy']),
+            'merchant' => $merchant->load(['branch', 'decidedBy', 'documents.file', 'documents.reviewer', 'users.roles']), 'roles' => app(MerchantTeam::class)->roles(),
             'shipments' => $request->user()->hasPermission('shipments.view')
                 ? ShipmentFilters::query(['merchant' => $merchant->ulid], $request->user())->with('destination')->latest('id')->limit(10)->get() : null,
         ]);
@@ -85,6 +90,24 @@ class MerchantController
         $this->merchants->decide($request->user(), $merchant, MerchantStatus::from($data['status']), $data['reason'] ?? null);
 
         return back()->with('status', __(':name is now :status.', ['name' => $merchant->business_name, 'status' => mb_strtolower(__($merchant->status->label()))]));
+    }
+
+    public function document(Request $request, Merchant $merchant, MerchantDocument $document, TenantStorage $storage): StreamedResponse
+    {
+        $this->authorizeSight($request, $merchant);
+        abort_unless($document->merchant_id === $merchant->id, 404);
+
+        return $storage->download($document->file);
+    }
+
+    public function review(Request $request, Merchant $merchant, MerchantDocument $document, MerchantDocuments $documents): RedirectResponse
+    {
+        $this->authorizeSight($request, $merchant);
+        abort_unless($document->merchant_id === $merchant->id, 404);
+        $data = $request->validate(['accepted' => ['required', 'boolean'], 'note' => ['nullable', 'string', 'max:255', 'required_if:accepted,0']], ['note.required_if' => __('Tell the merchant what is wrong.')]);
+        $documents->review($request->user(), $document, (bool) $data['accepted'], $data['note'] ?? null);
+
+        return back()->with('status', $data['accepted'] ? __('Document accepted.') : __('Document not accepted.'));
     }
 
     private function authorizeSight(Request $request, Merchant $merchant): void

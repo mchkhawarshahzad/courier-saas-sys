@@ -2,9 +2,10 @@
 
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Http\SecurityHeaders;
+use App\Modules\Identity\Http\AuthArea;
+use App\Modules\Identity\Models\User;
 use App\Tenancy\Http\EnterPlatform;
 use App\Tenancy\Http\ResolveTenant;
-use App\Tenancy\TenantContext;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -36,14 +37,15 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Modules/Platform/Console',
         __DIR__.'/../app/Modules/Reports/Console',
         __DIR__.'/../app/Modules/Shipments/Console',
+        __DIR__.'/../app/Modules/Website/Console',
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         // The tenant must be known before sessions, sign-in and route binding.
         $middleware->prependToPriorityList(EncryptCookies::class, ResolveTenant::class);
         $middleware->prependToPriorityList(EncryptCookies::class, EnterPlatform::class);
-        $middleware->redirectGuestsTo(fn () => route(app(TenantContext::class)->isPlatform() ? 'platform.login' : 'tenant.login'));
-        $middleware->redirectUsersTo(fn () => route(app(TenantContext::class)->isPlatform() ? 'platform.dashboard' : 'tenant.dashboard'));
+        $middleware->redirectGuestsTo(fn () => app(AuthArea::class)->route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => ($user = $request->user('web')) instanceof User ? AuthArea::homeOf($user) : app(AuthArea::class)->route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());

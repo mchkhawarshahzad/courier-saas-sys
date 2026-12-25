@@ -2,6 +2,7 @@
 
 namespace App\Modules\Shipments\Http;
 
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\ParcelCategory;
 use App\Modules\Shipments\Models\ServiceType;
@@ -86,18 +87,24 @@ class OperationsController
 
     public function charges(): View
     {
-        return view('tenant.operations.charges', ['settings' => ShippingSettings::current(), 'currency' => $this->context->tenantOrFail()->currency]);
+        return view('tenant.operations.charges', [
+            'settings' => $settings = ShippingSettings::current(), 'currency' => $this->context->tenantOrFail()->currency,
+            'branches' => $branches = Branch::query()->where('is_active', true)->orderBy('name')->get(), 'online' => $branches->firstWhere('id', $settings->online_branch_id)?->ulid,
+        ]);
     }
 
     public function updateCharges(Request $request): RedirectResponse
     {
         $percent = ['required', 'string', 'regex:/^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)\z/'];
-        $this->settings->saveSettings($request->validate([
+        $data = $request->validate([
+            'online_branch' => ['nullable', 'string', 'size:26'],
             'weight_step' => ['required', Rule::in(['0.100', '0.250', '0.500', '1.000'])],
             'fuel_percent' => $percent, 'insurance_percent' => $percent, 'cod_fee_percent' => $percent, 'tax_percent' => $percent,
             'cod_fee_minimum' => ['required', 'string', 'regex:/^\d{1,13}(\.\d{1,4})?\z/'],
             'tax_name' => ['required', 'string', 'max:30'],
-        ], ['regex' => __('The :attribute is not valid.')]));
+        ], ['regex' => __('The :attribute is not valid.')]);
+        $branch = ($data['online_branch'] ?? null) ? Branch::query()->where('is_active', true)->where('ulid', $data['online_branch'])->firstOrFail()->id : null;
+        $this->settings->saveSettings([...collect($data)->except('online_branch')->all(), 'online_branch_id' => $branch]);
 
         return back()->with('status', __('Charges saved. Shipments already booked keep their price.'));
     }

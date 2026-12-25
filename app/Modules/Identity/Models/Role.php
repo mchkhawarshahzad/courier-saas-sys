@@ -14,6 +14,8 @@ class Role extends Model
 
     public const OWNER = 'owner';
 
+    public const MERCHANT_ADMIN = 'merchant_admin';
+
     protected $guarded = [];
 
     protected $casts = ['is_system' => 'boolean'];
@@ -46,10 +48,20 @@ class Role extends Model
         return $this->key === self::OWNER;
     }
 
+    /** Has every permission of its side and cannot be changed. */
+    public function isFixed(): bool
+    {
+        return $this->isOwner() || $this->key === self::MERCHANT_ADMIN;
+    }
+
     /** @return list<string> */
     public function permissionKeys(): array
     {
-        return $this->isOwner() ? PermissionCatalogue::keys() : $this->permissions->pluck('key')->all();
+        return match ($this->key) {
+            self::OWNER => PermissionCatalogue::keys(),
+            self::MERCHANT_ADMIN => PermissionCatalogue::portalKeys(),
+            default => $this->permissions->pluck('key')->all(),
+        };
     }
 
     /** @param  list<string>  $keys */

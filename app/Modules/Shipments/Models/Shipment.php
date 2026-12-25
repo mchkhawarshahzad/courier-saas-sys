@@ -7,6 +7,7 @@ use App\Core\Support\HasPublicId;
 use App\Core\Support\Regions;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Shipments\Enums\StatusCategory;
@@ -33,7 +34,7 @@ class Shipment extends Model
 
     public const PAYMENT = ['sender_cash' => 'Paid by sender', 'receiver_pays' => 'Paid by receiver', 'account' => 'Merchant account'];
 
-    public const SOURCES = ['panel' => 'Office', 'counter' => 'Branch counter', 'import' => 'File import'];
+    public const SOURCES = ['panel' => 'Office', 'counter' => 'Branch counter', 'import' => 'File import', 'portal' => 'Merchant portal', 'website' => 'Website'];
 
     public const PICKUP_WINDOWS = ['09:00-12:00', '12:00-15:00', '15:00-18:00', '18:00-21:00'];
 
@@ -113,12 +114,21 @@ class Shipment extends Model
     }
 
     /**
-     * Shipments that start at, end at or are now in one of the person's branches.
+     * Staff: shipments that start at, end at or are now in one of their branches.
+     * Merchants and customers: their own.
      *
      * @param  Builder<self>  $query
      */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
+        if ($user->type === UserType::Merchant || $user->type === UserType::Customer) {
+            $user->type === UserType::Merchant
+                ? $query->where('shipments.merchant_id', $user->merchant_id ?? 0)
+                : $query->where('shipments.customer_id', $user->id);
+
+            return;
+        }
+
         $ids = app(BranchAccess::class)->ids($user);
         $query->when($ids !== null, fn ($q) => $q->where(fn ($q) => $q
             ->whereIn('shipments.origin_branch_id', $ids)

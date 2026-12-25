@@ -1,0 +1,2 @@
+@php $faqs = $lists->faqs($c['topic'] ?? null); @endphp
+@if ($faqs->isNotEmpty())<section class="w-band"><div class="wrap">@include('site.sections._lead')<div class="w-faqs">@foreach ($faqs as $f)<details><summary>{{ $site->fill($f->question) }}</summary><div class="answer">{!! $site->fill(\App\Modules\Website\SafeHtml::rich($f->answer), true) !!}</div></details>@endforeach</div></div></section>@endif

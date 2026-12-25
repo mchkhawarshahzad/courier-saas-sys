@@ -46,6 +46,12 @@ class BookingRules
         return $rules;
     }
 
+    /** @return array<string, mixed> what merchants, customers and visitors may send */
+    public static function online(): array
+    {
+        return array_diff_key(self::rules(), array_flip(['merchant', 'origin_branch', 'destination_branch', 'discount', 'freight']));
+    }
+
     /** @return array<string, mixed> */
     public static function contact(): array
     {

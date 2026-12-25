@@ -8,7 +8,9 @@ use App\Modules\Billing\Entitlements;
 use App\Modules\Billing\Exceptions\LimitReached;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
+use App\Modules\Merchants\Models\Address;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Shipments\Booker;
 use App\Modules\Shipments\BookingCatalogue;
 use App\Modules\Shipments\BookingRules;
 use App\Modules\Shipments\Models\Import;
@@ -40,13 +42,14 @@ class ShipmentImporter
         private readonly AuditLogger $audit,
     ) {}
 
-    public function upload(User $user, UploadedFile $file, Branch $origin, ?Merchant $merchant, bool $again): Import
+    public function upload(User $user, UploadedFile $file, Branch $origin, ?Merchant $merchant, bool $again, ?Address $place = null): Import
     {
         $checksum = (string) hash_file('sha256', $file->path());
 
-        return DB::transaction(function () use ($user, $file, $origin, $merchant, $again, $checksum) {
+        return DB::transaction(function () use ($user, $file, $origin, $merchant, $again, $checksum, $place) {
+            $portal = ! Booker::of($user)->isStaff();
             $this->context->tenantOrFail()->newQuery()->whereKey($this->context->idOrFail())->lockForUpdate()->first();
-            $earlier = Import::query()->where('checksum', $checksum)->whereNotIn('status', ['failed', 'discarded'])->latest('id')->first();
+            $earlier = Import::query()->where('checksum', $checksum)->where('from_portal', $portal)->when($portal, fn ($q) => $q->where('merchant_id', $user->merchant_id))->whereNotIn('status', ['failed', 'discarded'])->latest('id')->first();
 
             if ($earlier && ! $again) {
                 throw new DomainRuleViolation(__('This exact file was already uploaded on :date. Tick "Import it again" if you mean to book it twice.', ['date' => $earlier->created_at->setTimezone($this->context->tenantOrFail()->timezone)->format('j M Y, H:i')]));
@@ -54,7 +57,7 @@ class ShipmentImporter
 
             $import = Import::create([
                 'stored_file_id' => $this->storage->store($file, 'imports')->id, 'checksum' => $checksum, 'status' => 'reading',
-                'origin_branch_id' => $origin->id, 'merchant_id' => $merchant?->id, 'user_id' => $user->id,
+                'origin_branch_id' => $origin->id, 'merchant_id' => $merchant?->id, 'user_id' => $user->id, 'address_id' => $place?->id, 'from_portal' => $portal,
             ]);
             ImportStep::dispatch($import->id, 'read')->afterCommit();
 

@@ -2,6 +2,8 @@
 
 namespace App\Modules\Company\Http;
 
+use App\Modules\Identity\Enums\UserType;
+use App\Modules\Identity\Http\AuthArea;
 use App\Modules\Identity\Models\User;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Tenancy\TenantContext;
@@ -28,6 +30,10 @@ class EnsureStaffAccess
 
         if ((int) $request->session()->get('tenant_id') !== $this->context->idOrFail() || ! $user->is_active) {
             return $this->signOut($request, __('Please sign in again.'));
+        }
+
+        if ($user->type === UserType::Merchant || $user->type === UserType::Customer) {
+            return redirect()->to(AuthArea::homeOf($user));
         }
 
         if ($user->isSupport()) {

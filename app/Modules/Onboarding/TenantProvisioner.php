@@ -9,6 +9,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\PermissionSync;
 use App\Modules\Shipments\OperationsDefaults;
+use App\Modules\Website\WebsiteDefaults;
 use App\Tenancy\Enums\TenantStatus;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
@@ -23,6 +24,7 @@ class TenantProvisioner
         private readonly TenantContext $context,
         private readonly PermissionSync $permissions,
         private readonly OperationsDefaults $operations,
+        private readonly WebsiteDefaults $website,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -52,6 +54,7 @@ class TenantProvisioner
 
             $this->permissions->createDefaultRoles($tenant);
             $this->operations->install($tenant);
+            $this->website->install($tenant);
 
             $owner = User::create([
                 'tenant_id' => $tenant->id,

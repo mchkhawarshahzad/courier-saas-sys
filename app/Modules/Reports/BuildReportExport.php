@@ -33,12 +33,13 @@ class BuildReportExport implements ShouldQueue
             return;
         }
 
-        $report = ReportCatalogue::find($export->report);
+        app()->setLocale($export->user->preferredLocale() ?? config('app.locale'));
+        $report = ReportCatalogue::find($export->report, $export->user);
         $path = (string) tempnam(sys_get_temp_dir(), 'report');
 
         try {
             // Access is read now, not when the button was pressed.
-            if (! $export->user->is_active || ! $export->user->hasPermission('reports.export')) {
+            if (! $export->user->is_active || ! ReportCatalogue::mayExport($export->user)) {
                 throw new DomainRuleViolation(__('You no longer have access to exports.'));
             }
 

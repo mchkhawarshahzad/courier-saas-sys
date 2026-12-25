@@ -1,0 +1,136 @@
+<?php
+
+use App\Modules\Identity\Http\PasswordController;
+use App\Modules\Identity\Http\ProfileController;
+use App\Modules\Identity\Http\SignInController;
+use App\Modules\Merchants\Http\Portal\AddressController;
+use App\Modules\Merchants\Http\Portal\BusinessController;
+use App\Modules\Merchants\Http\Portal\PortalBookingController;
+use App\Modules\Merchants\Http\Portal\PortalController;
+use App\Modules\Merchants\Http\Portal\PortalImportController;
+use App\Modules\Merchants\Http\Portal\PortalRequestController;
+use App\Modules\Merchants\Http\Portal\TeamController;
+use App\Modules\Merchants\Models\ShipmentRequest;
+use App\Modules\Reports\Http\ReportController;
+use App\Modules\Shipments\Http\ShipmentController;
+use App\Modules\Website\Http\AccountController;
+use App\Modules\Website\Http\EnsureOwnArea;
+use App\Modules\Website\Http\UseLanguage;
+use Illuminate\Support\Facades\Route;
+
+/* The merchant portal and the customer account, both behind a sign-in on the website. */
+
+$signIn = function () {
+    Route::middleware('guest:web')->group(function () {
+        Route::get('/login', [SignInController::class, 'create'])->name('login');
+        Route::post('/login', [SignInController::class, 'store'])->middleware('throttle:signin');
+        Route::get('/forgot-password', [PasswordController::class, 'forgot'])->name('password.request');
+        Route::post('/forgot-password', [PasswordController::class, 'email'])->middleware('throttle:signin')->name('password.email');
+    });
+    Route::get('/set-password/{token}', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::post('/set-password/{token}', [PasswordController::class, 'update'])->middleware('throttle:signin')->name('password.update');
+};
+$own = function () {
+    Route::post('/logout', [SignInController::class, 'destroy'])->name('logout');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'password'])->name('profile.password');
+};
+$addresses = function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/new', 'create')->name('create');
+    Route::post('/', 'store')->name('store');
+    Route::get('/{address}', 'edit')->name('edit');
+    Route::put('/{address}', 'update')->name('update');
+    Route::delete('/{address}', 'destroy')->name('destroy');
+};
+$guards = ['auth:web', 'auth.session', EnsureOwnArea::class];
+
+Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $guards) {
+    $signIn();
+
+    Route::middleware($guards)->group(function () use ($own, $addresses) {
+        $own();
+        Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
+
+        Route::middleware('can:portal.shipments')->group(function () {
+            Route::get('/search', [PortalController::class, 'search'])->name('search');
+            Route::get('/shipments', [PortalController::class, 'shipments'])->name('shipments.index');
+            Route::get('/shipments/print/{document}', [ShipmentController::class, 'print'])->whereIn('document', ['labels', 'airway-bills'])->name('shipments.print');
+            Route::get('/shipments/{shipment}', [PortalController::class, 'show'])->name('shipments.show');
+        });
+
+        Route::middleware('can:portal.book')->group(function () {
+            Route::controller(PortalBookingController::class)->group(function () {
+                Route::get('/book', 'create')->name('book');
+                Route::post('/book', 'store')->name('book.store');
+                Route::post('/book/quote', 'quote')->name('book.quote');
+                Route::get('/bulk', 'bulk')->name('bulk');
+                Route::post('/bulk', 'storeBulk')->name('bulk.store');
+            });
+            // The address book is offered while booking, so whoever books may search it.
+            Route::get('/recipients/search', [AddressController::class, 'search'])->name('recipients.search');
+            Route::controller(PortalImportController::class)->prefix('imports')->name('imports.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('/template', 'template')->name('template');
+                Route::get('/{import}', 'show')->name('show');
+                Route::post('/{import}/confirm', 'confirm')->name('confirm');
+                Route::post('/{import}/discard', 'discard')->name('discard');
+                Route::get('/{import}/errors', 'errors')->name('errors');
+            });
+        });
+
+        Route::controller(PortalRequestController::class)->prefix('requests')->name('requests.')->middleware('can:portal.requests')->group(function () {
+            $kinds = array_keys(ShipmentRequest::KINDS);
+            Route::get('/', 'index')->name('index');
+            Route::get('/new/{kind}', 'create')->whereIn('kind', $kinds)->name('create');
+            Route::post('/new/{kind}', 'store')->whereIn('kind', $kinds)->name('store');
+            Route::post('/{merchantRequest}/withdraw', 'withdraw')->name('withdraw');
+        });
+
+        Route::controller(AddressController::class)->middleware('can:portal.addresses')->group(function () use ($addresses) {
+            Route::prefix('places')->name('places.')->group($addresses);
+            Route::prefix('recipients')->name('recipients.')->group($addresses);
+        });
+
+        Route::controller(BusinessController::class)->prefix('business')->middleware('can:portal.profile')->group(function () {
+            Route::get('/', 'edit')->name('business');
+            Route::put('/', 'update')->name('business.update');
+            Route::post('/documents', 'upload')->name('documents.store');
+            Route::get('/documents/{document}', 'download')->name('documents.show');
+            Route::delete('/documents/{document}', 'destroy')->name('documents.destroy');
+        });
+
+        Route::controller(TeamController::class)->prefix('team')->name('team.')->middleware('can:portal.team')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/{person}', 'update')->name('update');
+            Route::put('/{person}/active', 'active')->name('active');
+            Route::post('/{person}/invite', 'resend')->name('invite');
+        });
+
+        Route::controller(ReportController::class)->prefix('reports')->name('reports.')->middleware('can:portal.reports')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/exports/{export}', 'download')->name('download');
+            Route::get('/{report}', 'show')->name('show');
+            Route::post('/{report}/export', 'export')->name('export');
+        });
+    });
+});
+
+Route::prefix('account')->name('account.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $guards) {
+    $signIn();
+
+    Route::middleware($guards)->group(function () use ($own, $addresses) {
+        $own();
+        Route::get('/', [AccountController::class, 'index'])->name('dashboard');
+        Route::get('/shipments/print/{document}', [ShipmentController::class, 'print'])->whereIn('document', ['labels'])->name('shipments.print');
+        Route::get('/shipments/{shipment}', [AccountController::class, 'show'])->name('shipments.show');
+        Route::controller(AddressController::class)->group(function () use ($addresses) {
+            Route::get('/recipients/search', 'search')->name('recipients.search');
+            Route::prefix('places')->name('places.')->group($addresses);
+            Route::prefix('recipients')->name('recipients.')->group($addresses);
+        });
+    });
+});

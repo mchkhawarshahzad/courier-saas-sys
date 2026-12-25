@@ -4,6 +4,8 @@ namespace App\Modules\Reports\Http;
 
 use App\Core\Support\Period;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
+use App\Modules\Identity\Http\AuthArea;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Reports\BuildReportExport;
 use App\Modules\Reports\Models\ReportExport;
@@ -25,22 +27,22 @@ class ReportController
     public function index(Request $request): View
     {
         return view('tenant.reports.index', [
-            'reports' => ReportCatalogue::all(),
-            'exports' => $request->user()->hasPermission('reports.export') ? ReportExport::query()->with('file')->where('user_id', $request->user()->id)->latest('id')->limit(20)->get() : null,
+            'reports' => ReportCatalogue::for($request->user()),
+            'exports' => ReportCatalogue::mayExport($request->user()) ? ReportExport::query()->with('file')->where('user_id', $request->user()->id)->latest('id')->limit(20)->get() : null,
         ]);
     }
 
     public function show(Request $request, string $report): View
     {
-        $definition = ReportCatalogue::find($report) ?? abort(404);
+        $definition = ReportCatalogue::find($report, $request->user()) ?? abort(404);
         $filters = ReportFilters::make($request->user(), $this->values($request));
         $page = max(1, (int) $request->query('page', '1'));
         $total = $definition->count($filters);
 
         return view('tenant.reports.show', [
-            'report' => $definition, 'filters' => $filters, 'summary' => $definition->summary($filters),
+            'report' => $definition, 'mayExport' => ReportCatalogue::mayExport($request->user()), 'filters' => $filters, 'summary' => $definition->summary($filters),
             'rows' => (new LengthAwarePaginator($definition->page($filters, $page, 50), $total, 50, $page, ['path' => $request->url()]))->withQueryString(),
-            'branches' => Branch::query()->visibleTo($request->user())->orderBy('name')->get(),
+            'branches' => $request->user()->type === UserType::Merchant ? collect() : Branch::query()->visibleTo($request->user())->orderBy('name')->get(),
             'services' => ServiceType::query()->orderBy('name')->get(),
             'merchants' => Merchant::query()->visibleTo($request->user())->orderBy('business_name')->limit(1000)->get(),
         ]);
@@ -48,7 +50,7 @@ class ReportController
 
     public function export(Request $request, string $report): RedirectResponse
     {
-        ReportCatalogue::find($report) ?? abort(404);
+        ReportCatalogue::find($report, $request->user()) ?? abort(404);
         $format = $request->validate(['format' => ['required', Rule::in(array_keys(ReportExport::FORMATS))]])['format'];
         $filters = ReportFilters::make($request->user(), $this->values($request));
 
@@ -57,7 +59,7 @@ class ReportController
             BuildReportExport::dispatch($export->id)->afterCommit();
         });
 
-        return redirect()->route('tenant.reports.index')->with('status', __('Your file is being made. It appears here when it is ready.'));
+        return redirect()->to(app(AuthArea::class)->route('reports.index'))->with('status', __('Your file is being made. It appears here when it is ready.'));
     }
 
     public function download(ReportExport $export, TenantStorage $storage): StreamedResponse

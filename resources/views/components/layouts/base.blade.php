@@ -1,6 +1,7 @@
-@props(['title', 'bodyClass' => '', 'description' => null])
+@props(['title', 'bodyClass' => '', 'description' => null, 'bundle' => 'app', 'dir' => null])
+@php $dir ??= config('platform.site_locales.'.app()->getLocale().'.dir', 'ltr'); @endphp
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $dir }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +13,7 @@
             if (localStorage.getItem('side') === 'collapsed') d.classList.add('side-collapsed');
         })(document.documentElement);
     </script>
-    @vite(['resources/css/app.scss', 'resources/js/app.js'])
+    @vite(["resources/css/{$bundle}".($dir === 'rtl' ? '.rtl' : '').'.scss', "resources/js/{$bundle}.js"])
     <style>{!! $brand['css'] !!}</style>
     @stack('scripts')
     {{ $head ?? '' }}

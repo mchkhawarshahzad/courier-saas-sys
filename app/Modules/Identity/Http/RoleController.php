@@ -23,7 +23,6 @@ class RoleController
         return view('tenant.roles.index', [
             'staffRoles' => $roles->where('audience', 'staff'),
             'portalRoles' => $roles->where('audience', 'merchant'),
-            'total' => count(PermissionCatalogue::keys()),
         ]);
     }
 
@@ -31,13 +30,14 @@ class RoleController
     {
         $source = Role::query()->with('permissions')->where('ulid', (string) $request->query('copy'))->first();
 
-        return $this->form($request, new Role, $source?->permissionKeys() ?? [], true);
+        return $this->form($request, new Role(['audience' => $source->audience ?? ($request->query('for') === 'merchant' ? 'merchant' : 'staff')]), $source?->permissionKeys() ?? [], true);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $audience = $request->input('audience') === 'merchant' ? 'merchant' : 'staff';
         $data = $this->validated($request, null);
-        $this->roles->create($request->user(), $data['name'], $data['description'] ?? null, $data['permissions'] ?? []);
+        $this->roles->create($request->user(), $data['name'], $data['description'] ?? null, $data['permissions'] ?? [], $audience);
 
         return redirect()->route('tenant.roles.index')->with('status', __('Role :name created.', ['name' => $data['name']]));
     }
@@ -69,8 +69,8 @@ class RoleController
             'role' => $role,
             'granted' => $granted,
             'editable' => $editable,
-            'modules' => PermissionCatalogue::modules(),
-            'grantable' => $request->user()->permissionKeys(),
+            'modules' => $role->audience === 'merchant' ? PermissionCatalogue::portalModules() : PermissionCatalogue::modules(),
+            'grantable' => $role->audience === 'merchant' ? PermissionCatalogue::portalKeys() : $request->user()->permissionKeys(),
         ]);
     }
 
@@ -81,7 +81,7 @@ class RoleController
             'name' => ['required', 'string', 'max:80', Rule::unique('roles')->ignore($role?->id)->where('tenant_id', $this->context->idOrFail())],
             'description' => ['nullable', 'string', 'max:255'],
             'permissions' => ['array'],
-            'permissions.*' => ['string', 'distinct', Rule::in(PermissionCatalogue::keys())],
+            'permissions.*' => ['string', 'distinct', Rule::in([...PermissionCatalogue::keys(), ...PermissionCatalogue::portalKeys()])],
         ]);
     }
 }

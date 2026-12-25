@@ -10,5 +10,5 @@
         </div>
         <button class="btn btn-primary w-100" type="submit">{{ __('Sign in') }}</button>
     </x-form>
-    @unless ($area->isPlatform())<p class="mt-4 mb-0"><a href="{{ route('tenant.track') }}">{{ __('Track a shipment') }}</a></p>@endunless
+    @unless ($area->isPlatform())<p class="mt-4 mb-0"><a href="{{ route('tenant.site.track') }}">{{ __('Track a shipment') }}</a></p>@endunless
 </x-layouts.auth>

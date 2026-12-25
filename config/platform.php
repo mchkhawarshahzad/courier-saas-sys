@@ -39,6 +39,28 @@ return [
         'en' => 'English',
     ],
 
+    /*
+    | Languages of the public website, tracking, customer account and merchant
+    | portal. Each needs lang/{code}.json, which a test keeps complete.
+    */
+    'site_locales' => [
+        'en' => ['name' => 'English', 'dir' => 'ltr'],
+        'ar' => ['name' => 'العربية', 'dir' => 'rtl'],
+        'ur' => ['name' => 'اردو', 'dir' => 'rtl'],
+    ],
+
+    /*
+    | Public IP addresses of this installation, comma separated. A custom domain
+    | must point to one of them. Empty means: those of the central domain.
+    */
+    'server_ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('SERVER_IPS', ''))))),
+
+    /*
+    | Map pictures for the branch finder. The default suits light use; a busy
+    | installation needs its own tile server or provider.
+    */
+    'map_tiles' => env('MAP_TILES', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+
     'invite_expires_hours' => 72,
     'reset_expires_minutes' => 60,
 

@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Http;
 
 use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
@@ -62,7 +63,7 @@ class StaffController
 
     public function edit(Request $request, User $user): View
     {
-        abort_if($user->isSupport(), 404);
+        abort_unless($user->type === UserType::Staff, 404);
 
         return view('tenant.staff.form', [
             'user' => $user,
@@ -74,7 +75,7 @@ class StaffController
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->isSupport(), 404);
+        abort_unless($user->type === UserType::Staff, 404);
         [$details, $roles, $branches] = $this->validated($request, $user);
         $this->staff->update($request->user(), $user, $details, $roles, $branches);
 
@@ -83,7 +84,7 @@ class StaffController
 
     public function active(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->isSupport(), 404);
+        abort_unless($user->type === UserType::Staff, 404);
         $active = $request->validate(['active' => ['required', 'boolean']])['active'];
         $this->staff->setActive($request->user(), $user, (bool) $active);
 
@@ -92,7 +93,7 @@ class StaffController
 
     public function invite(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->isSupport(), 404);
+        abort_unless($user->type === UserType::Staff, 404);
         $this->staff->resendInvitation($request->user(), $user);
 
         return back()->with('status', __('Invitation sent to :email.', ['email' => $user->email]));

@@ -14,20 +14,31 @@ use App\Modules\Identity\Http\RoleController;
 use App\Modules\Identity\Http\SignInController;
 use App\Modules\Identity\Http\StaffController;
 use App\Modules\Merchants\Http\MerchantController;
+use App\Modules\Merchants\Http\Portal\TeamController;
+use App\Modules\Merchants\Http\RequestController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Shipments\Http\BookingController;
 use App\Modules\Shipments\Http\ImportController;
 use App\Modules\Shipments\Http\OperationsController;
 use App\Modules\Shipments\Http\ShipmentController;
-use App\Modules\Shipments\Http\TrackingController;
+use App\Modules\Website\Http\Admin\DomainController;
+use App\Modules\Website\Http\Admin\MessageController;
+use App\Modules\Website\Http\Admin\WebsiteListController;
+use App\Modules\Website\Http\Admin\WebsiteMediaController;
+use App\Modules\Website\Http\Admin\WebsitePageController;
+use App\Modules\Website\Http\Admin\WebsiteSettingsController;
+use App\Modules\Website\Http\PageController;
+use App\Modules\Website\Http\UseLanguage;
+use App\Modules\Website\SiteLists;
 use Illuminate\Support\Facades\Route;
 
-/* A courier company's own host. The public website joins here in Phase 3. */
+/* A courier company's own host: the staff panel here, the merchant portal and customer account in portal.php, the website in site.php. */
 
 Route::middleware(EnsureCompanyOpen::class)->group(function () {
-    Route::redirect('/', '/app')->name('home');
     Route::get('/brand/logo', [CompanyRecordsController::class, 'logo'])->name('logo');
-    Route::get('/track', TrackingController::class)->middleware('throttle:tracking')->name('track');
+    Route::get('/media/{file}', [PageController::class, 'media'])->name('media');
+    Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
+    Route::get('/robots.txt', [PageController::class, 'robots'])->name('robots');
     Route::get('/support/enter/{token}', SupportEntryController::class)->middleware('throttle:signin')->name('support.enter');
 
     Route::prefix('app')->group(function () {
@@ -122,6 +133,57 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::get('/{merchant}/edit', 'edit')->middleware('can:merchants.manage')->name('edit');
                 Route::put('/{merchant}', 'update')->middleware('can:merchants.manage')->name('update');
                 Route::put('/{merchant}/status', 'decide')->middleware('can:merchants.approve')->name('decide');
+                Route::get('/{merchant}/documents/{document}', 'document')->middleware('can:merchants.approve')->name('documents.show');
+                Route::put('/{merchant}/documents/{document}', 'review')->middleware('can:merchants.approve')->name('documents.review');
+                Route::post('/{merchant}/people', [TeamController::class, 'storeFor'])->middleware('can:merchants.manage')->name('people.store');
+            });
+            // Each kind of request also needs the permission of the step it leads to.
+            Route::get('/requests', [RequestController::class, 'index'])->middleware('can:shipments.view')->name('requests.index');
+            Route::post('/requests/{merchantRequest}', [RequestController::class, 'decide'])->middleware('can:shipments.view')->name('requests.decide');
+            Route::prefix('website')->name('website.')->group(function () {
+                Route::controller(WebsitePageController::class)->prefix('pages')->name('pages.')->group(function () {
+                    Route::get('/', 'index')->middleware('can:website.view')->name('index');
+                    Route::get('/{page}/preview', 'preview')->middleware('can:website.view')->name('preview');
+                    Route::middleware('can:website.manage')->group(function () {
+                        Route::post('/', 'store')->name('store');
+                        Route::get('/{page}', 'edit')->name('edit');
+                        Route::put('/{page}', 'update')->name('update');
+                        Route::delete('/{page}', 'destroy')->name('destroy');
+                    });
+                });
+                Route::controller(WebsiteMediaController::class)->prefix('images')->name('media.')->middleware('can:website.manage')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::delete('/{file}', 'destroy')->name('destroy');
+                });
+                Route::controller(WebsiteSettingsController::class)->group(function () {
+                    Route::get('/settings', 'edit')->middleware('can:website.view')->name('settings');
+                    Route::put('/settings', 'update')->middleware('can:website.manage')->name('settings.update');
+                    Route::post('/languages', 'language')->middleware('can:website.manage')->name('languages');
+                    Route::get('/menus', 'menus')->middleware('can:website.manage')->name('menus');
+                    Route::put('/menus', 'saveMenus')->middleware('can:website.manage')->name('menus.update');
+                });
+                Route::controller(MessageController::class)->prefix('messages')->name('messages.')->middleware('can:website.messages')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/{message}', 'handle')->name('handle');
+                });
+                Route::controller(DomainController::class)->prefix('domains')->name('domains.')->middleware('can:domains.manage')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+                    Route::post('/{domain}/check', 'check')->middleware('throttle:30,1')->name('check');
+                    Route::put('/{domain}/primary', 'primary')->name('primary');
+                    Route::delete('/{domain}', 'destroy')->name('destroy');
+                });
+                Route::controller(WebsiteListController::class)->prefix('{list}')->whereIn('list', array_keys(SiteLists::all()))->name('lists.')->group(function () {
+                    Route::get('/', 'index')->middleware('can:website.view')->name('index');
+                    Route::middleware('can:website.manage')->group(function () {
+                        Route::get('/new', 'create')->name('create');
+                        Route::post('/', 'store')->name('store');
+                        Route::get('/{entry}', 'edit')->name('edit');
+                        Route::put('/{entry}', 'update')->name('update');
+                        Route::delete('/{entry}', 'destroy')->name('destroy');
+                    });
+                });
             });
             Route::controller(OperationsController::class)->prefix('operations')->name('operations.')->group(function () {
                 Route::middleware('can:operations.manage')->group(function () {
@@ -160,4 +222,13 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
             Route::post('/support-access/{grant}', [CompanyRecordsController::class, 'decideSupport'])->middleware('can:support_access.manage')->name('support-access.decide');
         });
     });
+
+    require __DIR__.'/portal.php';
+
+    Route::prefix('{locale}')->whereIn('locale', array_keys(config('platform.site_locales')))->middleware(UseLanguage::class)->name('site.local.')->group(__DIR__.'/site.php');
+    Route::middleware(UseLanguage::class)->name('site.')->group(__DIR__.'/site.php');
+
+    // Pages the company made itself, and standard ones without a form. Last, so nothing is hidden behind it.
+    Route::get('/{locale}/{slug}', [PageController::class, 'show'])->whereIn('locale', array_keys(config('platform.site_locales')))->where('slug', '[a-z0-9-]+')->middleware(UseLanguage::class)->name('site.local.page');
+    Route::get('/{slug}', [PageController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware(UseLanguage::class)->name('site.page');
 });

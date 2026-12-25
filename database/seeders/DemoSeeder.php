@@ -31,7 +31,7 @@ class DemoSeeder extends Seeder
 {
     public const PASSWORD = 'demo-password-1';
 
-    public function run(TenantContext $context, TenantProvisioner $provisioner, TenantLifecycle $lifecycle, SubscriptionManager $subscriptions, CompanySettings $settings, StaffManager $staff, DemoShipments $shipments): void
+    public function run(TenantContext $context, TenantProvisioner $provisioner, TenantLifecycle $lifecycle, SubscriptionManager $subscriptions, CompanySettings $settings, StaffManager $staff, DemoShipments $shipments, DemoWebsite $websites): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Demo data uses a published password and must not be loaded in production.');
@@ -41,7 +41,7 @@ class DemoSeeder extends Seeder
         Notification::fake();
         $real = now();
 
-        $context->runAsPlatform(function () use ($context, $provisioner, $lifecycle, $subscriptions, $settings, $staff, $shipments, $real) {
+        $context->runAsPlatform(function () use ($context, $provisioner, $lifecycle, $subscriptions, $settings, $staff, $shipments, $websites, $real) {
             $admin = PlatformAdmin::query()->firstOrCreate(['email' => 'admin@example.com'], ['name' => 'Amina Farooq', 'password' => self::PASSWORD]);
             PlatformAdmin::query()->firstOrCreate(['email' => 'support@example.com'], ['name' => 'Jonas Weber', 'password' => self::PASSWORD]);
             Auth::guard('platform')->setUser($admin);
@@ -80,6 +80,7 @@ class DemoSeeder extends Seeder
                 }
 
                 $shipments->build($tenant, $real);
+                $websites->build($tenant, $real);
 
                 if ($state === 'suspended') {
                     Carbon::setTestNow($real->copy()->subDays(3));

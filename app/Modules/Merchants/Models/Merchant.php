@@ -5,12 +5,14 @@ namespace App\Modules\Merchants\Models;
 use App\Core\Support\HasPublicId;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -20,6 +22,9 @@ use Illuminate\Support\Carbon;
 class Merchant extends Model
 {
     use BelongsToTenant, HasPublicId;
+
+    /** Parcels a month, as applicants estimate it. */
+    public const VOLUMES = ['1-50' => 'Up to 50', '51-300' => '51 to 300', '301-1000' => '301 to 1,000', '1000+' => 'More than 1,000'];
 
     public const BILLING = ['cash' => 'Pays per shipment', 'account' => 'Billed to account'];
 
@@ -41,6 +46,24 @@ class Merchant extends Model
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    /** @return HasMany<User, $this> */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    /** @return HasMany<MerchantDocument, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(MerchantDocument::class)->latest('id');
+    }
+
+    /** @return HasMany<Address, $this> */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(Address::class);
+    }
+
     /**
      * Merchants of a person's own branches, and those without a home branch.
      *
@@ -48,6 +71,12 @@ class Merchant extends Model
      */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
+        if ($user->type === UserType::Merchant || $user->type === UserType::Customer) {
+            $query->where('merchants.id', $user->merchant_id ?? 0);
+
+            return;
+        }
+
         $ids = app(BranchAccess::class)->ids($user);
         $query->when($ids !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull('merchants.branch_id')->orWhereIn('merchants.branch_id', $ids)));
     }

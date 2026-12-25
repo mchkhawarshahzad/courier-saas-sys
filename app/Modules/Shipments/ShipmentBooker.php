@@ -4,11 +4,11 @@ namespace App\Modules\Shipments;
 
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Entitlements;
-use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Pricing\NoRate;
 use App\Modules\Pricing\Quote;
 use App\Modules\Pricing\Quoter;
 use App\Modules\Shipments\Enums\StatusCategory;
@@ -31,12 +31,11 @@ class ShipmentBooker
         private readonly Quoter $quoter,
         private readonly TrackingNumbers $numbers,
         private readonly Entitlements $entitlements,
-        private readonly BranchAccess $access,
         private readonly TenantContext $context,
     ) {}
 
     /** @param  array<string, mixed>  $input  validated by BookingRules */
-    public function book(array $input, User $actor, string $source, string $operationId, ?BookingCatalogue $catalogue = null): Shipment
+    public function book(array $input, User|Booker $actor, string $source, string $operationId, ?BookingCatalogue $catalogue = null): Shipment
     {
         $catalogue ??= app(BookingCatalogue::class);
 
@@ -44,47 +43,56 @@ class ShipmentBooker
     }
 
     /** @param  array<string, mixed>  $input */
-    public function quote(array $input, User $actor, BookingCatalogue $catalogue): Quote
+    public function quote(array $input, User|Booker $actor, BookingCatalogue $catalogue): Quote
     {
         $service = $catalogue->services->firstWhere('ulid', $input['service']) ?? throw new DomainRuleViolation(__('Choose a service that is in use.'));
         $scope = $input['sender']['country'] === $input['receiver']['country'] ? 'domestic' : 'international';
 
         if (! $service->serves($scope)) {
-            throw new DomainRuleViolation(__(':service is not available for :scope shipments.', ['service' => $service->name, 'scope' => __($scope)]));
+            throw new DomainRuleViolation(__(':service is not available for :scope shipments.', ['service' => __($service->name), 'scope' => __($scope)]));
         }
 
         // A typed freight of zero is a price too; a discount of zero is not a discount.
         $priced = filled($input['freight'] ?? null) || trim((string) ($input['discount'] ?? ''), '0.') !== '';
 
-        if ($priced && ! $actor->hasPermission('shipments.price')) {
+        if ($priced && ! Booker::of($actor)->maySetPrices()) {
             throw new DomainRuleViolation(__('You need the permission "Set prices" to give a discount or type a freight price.'));
         }
 
-        return $this->quoter->quote($service, $scope, $input['pieces'], $input, $catalogue->settings, $catalogue->rates, $catalogue->tenant->currency);
+        try {
+            return $this->quoter->quote($service, $scope, $input['pieces'], $input, $catalogue->settings, $catalogue->rates, $catalogue->tenant->currency);
+        } catch (NoRate $e) {
+            throw Booker::of($actor)->isStaff() ? $e : new DomainRuleViolation(__('We have no online price for this parcel. Please contact us.'));
+        }
     }
 
     /**
      * @param  array<string, mixed>  $input
      * @return array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}
      */
-    public function prepare(array $input, User $actor, BookingCatalogue $catalogue): array
+    public function prepare(array $input, User|Booker $actor, BookingCatalogue $catalogue): array
     {
+        $actor = Booker::of($actor);
         $quote = $this->quote($input, $actor, $catalogue);
         /** @var Branch $origin */
-        $origin = $this->branch($catalogue, $input['origin_branch']);
+        $origin = $actor->isStaff() ? $this->branch($catalogue, $input['origin_branch']) : $this->originFor($catalogue, $actor, $input['sender']);
 
-        if (! $this->access->sees($actor, $origin->id)) {
+        if (! $actor->sees($origin->id)) {
             throw new DomainRuleViolation(__('You can only book from a branch you work with.'));
         }
 
         $receiver = $input['receiver'];
-        $destination = ($input['destination_branch'] ?? null)
+        $destination = $actor->isStaff() && ($input['destination_branch'] ?? null)
             ? $this->branch($catalogue, $input['destination_branch'])
             : $catalogue->branchFor($receiver['country'], $receiver['city'], $receiver['postal_code'] ?? null);
         $category = ($input['category'] ?? null)
             ? ($catalogue->categories->firstWhere('ulid', $input['category']) ?? throw new DomainRuleViolation(__('Choose a parcel category that is in use.')))
             : null;
-        $merchant = ($input['merchant'] ?? null) ? $this->merchant($catalogue, $actor, $input['merchant']) : null;
+        $merchant = match (true) {
+            $actor->isMerchant() => $this->active($actor->merchant ?? throw new DomainRuleViolation(__('Choose a merchant from the list.'))),
+            $actor->isStaff() && ($input['merchant'] ?? null) => $this->merchant($catalogue, $actor, $input['merchant']),
+            default => null,
+        };
 
         if ($input['payment_method'] === 'account' && $merchant?->billing_type !== 'account') {
             throw new DomainRuleViolation(__('This merchant pays per shipment and has no account to charge.'));
@@ -105,7 +113,7 @@ class ShipmentBooker
         }
 
         $row = [
-            'merchant_id' => $merchant?->id, 'order_ref' => $input['order_ref'] ?? null,
+            'merchant_id' => $merchant?->id, 'customer_id' => $actor->customerId(), 'address_id' => $input['address_id'] ?? null, 'order_ref' => $input['order_ref'] ?? null,
             'service_type_id' => $service->id, 'parcel_category_id' => $category?->id,
             'origin_branch_id' => $origin->id, 'destination_branch_id' => $destination?->id,
             'piece_count' => count($input['pieces']),
@@ -132,7 +140,7 @@ class ShipmentBooker
      * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared  operation id => booking
      * @return array<string, Shipment>
      */
-    public function persist(array $prepared, User $actor, string $source, BookingCatalogue $catalogue): array
+    public function persist(array $prepared, User|Booker $actor, string $source, BookingCatalogue $catalogue): array
     {
         for ($try = 1; ; $try++) {
             $booked = $this->alreadyBooked(array_keys($prepared));
@@ -157,8 +165,9 @@ class ShipmentBooker
      * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared
      * @return array<string, Shipment>
      */
-    private function write(array $prepared, User $actor, string $source, BookingCatalogue $catalogue): array
+    private function write(array $prepared, User|Booker $actor, string $source, BookingCatalogue $catalogue): array
     {
+        $actor = Booker::of($actor);
         $tenant = $catalogue->tenant;
         $count = count($prepared);
         $now = now();
@@ -177,7 +186,7 @@ class ShipmentBooker
                 'tracking_no' => TrackingNumbers::format($catalogue->settings->tracking_pattern, $tracking + $i, $booking['origin']->code, $local),
                 'awb_no' => TrackingNumbers::format($catalogue->settings->awb_pattern, $awb + $i, $booking['origin']->code, $local),
                 'status' => $status->code, 'category' => $status->category->value, 'status_changed_at' => $now,
-                'booked_by' => $actor->id, 'created_at' => $now, 'updated_at' => $now,
+                'booked_by' => $actor->user?->id, 'created_at' => $now, 'updated_at' => $now,
             ];
             $i++;
         }
@@ -208,7 +217,7 @@ class ShipmentBooker
             }
 
             $events[] = [
-                ...$keys, 'to_status' => $status->code, 'category' => $status->category->value, 'branch_id' => $booking['origin']->id, 'user_id' => $actor->id,
+                ...$keys, 'to_status' => $status->code, 'category' => $status->category->value, 'branch_id' => $booking['origin']->id, 'user_id' => $actor->user?->id,
                 'actor_name' => $actor->name, 'is_public' => $status->is_public, 'operation_id' => $operation, 'occurred_at' => $now, 'created_at' => $now,
             ];
         }
@@ -237,19 +246,43 @@ class ShipmentBooker
         return $done->map(fn ($id) => $shipments[$id])->all();
     }
 
+    /**
+     * Where a parcel from this sender enters the network, when staff do not choose.
+     *
+     * @param  array<string, mixed>  $sender
+     */
+    public function originFor(BookingCatalogue $catalogue, Booker $actor, array $sender): Branch
+    {
+        if (! $catalogue->acceptsOnline()) {
+            throw new DomainRuleViolation(__('Online booking is closed at the moment. Please contact us.'));
+        }
+
+        $home = $actor->merchant ? $catalogue->branches->firstWhere('id', $actor->merchant->branch_id) : null;
+
+        return $home
+            ?? $catalogue->collectorFor($sender['country'], $sender['city'], $sender['postal_code'] ?? null)
+            ?? $catalogue->branches->firstWhere('id', $catalogue->settings->online_branch_id)
+            ?? throw new DomainRuleViolation(__('We do not collect in :city yet. Please contact us.', ['city' => $sender['city']]));
+    }
+
     private function branch(BookingCatalogue $catalogue, string $ulid): Branch
     {
         return $catalogue->branches->firstWhere('ulid', $ulid) ?? throw new DomainRuleViolation(__('Choose a branch that is open.'));
     }
 
-    private function merchant(BookingCatalogue $catalogue, User $actor, string $ulid): Merchant
+    private function merchant(BookingCatalogue $catalogue, Booker $actor, string $ulid): Merchant
     {
         $merchant = $catalogue->merchant($ulid);
 
-        if (! $merchant || ($merchant->branch_id !== null && ! $this->access->sees($actor, $merchant->branch_id))) {
+        if (! $merchant || ($merchant->branch_id !== null && ! $actor->sees($merchant->branch_id))) {
             throw new DomainRuleViolation(__('Choose a merchant from the list.'));
         }
 
+        return $this->active($merchant);
+    }
+
+    private function active(Merchant $merchant): Merchant
+    {
         return $merchant->status === MerchantStatus::Active ? $merchant
             : throw new DomainRuleViolation(__(':name cannot book: the account is :status.', ['name' => $merchant->business_name, 'status' => mb_strtolower(__($merchant->status->label()))]));
     }

@@ -6,8 +6,10 @@ use App\Core\Settings\PlatformSettings;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Company\Brand;
 use App\Modules\Company\CompanyShell;
+use App\Modules\Merchants\PortalShell;
 use App\Modules\Platform\PlatformShell;
 use App\Modules\Shipments\StatusMachine;
+use App\Modules\Website\Site;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PlatformSettings::class);
         $this->app->scoped(BranchAccess::class);
         $this->app->scoped(StatusMachine::class);
+        $this->app->scoped(Site::class);
     }
 
     public function boot(): void
@@ -37,14 +40,23 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('signin', fn (Request $request) => Limit::perMinute(30)->by('signin:'.$request->getHost().':'.$request->ip()));
         RateLimiter::for('signup', fn (Request $request) => Limit::perHour(10)->by('signup:'.$request->ip()));
+        // Forms anyone can send: by address, and a ceiling for the whole site.
+        RateLimiter::for('public-form', fn (Request $request) => [
+            Limit::perHour(12)->by('form:'.$request->getHost().':'.$request->ip()), Limit::perHour(600)->by('form-all:'.$request->getHost()),
+        ]);
+        RateLimiter::for('quote', fn (Request $request) => Limit::perMinute(60)->by('quote:'.$request->getHost().':'.$request->ip()));
         RateLimiter::for('tracking', fn (Request $request) => Limit::perMinute(30)->by('tracking:'.$request->getHost().':'.$request->ip()));
 
         // Error pages are left out: they must render even when the database is down.
-        View::composer(['auth.*', 'central.*', 'platform.*', 'tenant.*', 'components.layouts.*'], function ($view) {
+        View::composer(['auth.*', 'central.*', 'platform.*', 'tenant.*', 'site.*', 'portal.*', 'account.*', 'components.layouts.*'], function ($view) {
             $view->with('platformName', $this->app->make(PlatformSettings::class)->get('platform_name'));
         });
         View::composer('components.layouts.panel', function ($view) {
-            $shell = $this->app->make(TenantContext::class)->isPlatform() ? PlatformShell::class : CompanyShell::class;
+            $shell = match (true) {
+                $this->app->make(TenantContext::class)->isPlatform() => PlatformShell::class,
+                request()->routeIs('tenant.portal.*') => PortalShell::class,
+                default => CompanyShell::class,
+            };
             $view->with('shell', $this->app->make($shell)->data());
         });
         View::composer(['components.layouts.base'], function ($view) {

@@ -17,8 +17,7 @@ class ResolveTenant
     {
         $domain = TenantDomain::query()
             ->with('tenant')
-            ->where('host', strtolower($request->getHost()))
-            ->whereNotNull('verified_at')
+            ->where('verified_host', strtolower($request->getHost()))
             ->first();
 
         abort_if($domain === null, 404);

@@ -5,6 +5,7 @@ namespace App\Modules\Shipments\Http;
 use App\Core\Support\Csv;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Http\AuthArea;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Shipments\Import\ImportColumns;
 use App\Modules\Shipments\Import\ShipmentImporter;
@@ -19,7 +20,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ImportController
 {
-    public function __construct(private readonly ShipmentImporter $importer, private readonly BranchAccess $access) {}
+    protected const FILE = ['required', 'file', 'max:20480', 'extensions:csv,txt,xlsx', 'mimes:csv,txt,xlsx'];
+
+    public function __construct(protected readonly ShipmentImporter $importer, private readonly BranchAccess $access) {}
 
     public function index(Request $request): View
     {
@@ -28,17 +31,17 @@ class ImportController
             'branches' => $this->access->workplaces($request->user())->mapWithKeys(fn (Branch $b) => [$b->ulid => $b->title()]),
             'merchants' => Merchant::query()->visibleTo($request->user())->where('status', 'active')->orderBy('business_name')->limit(1000)->pluck('business_name', 'ulid'),
             'services' => ServiceType::query()->where('is_active', true)->orderBy('name')->get(),
-            'columns' => ImportColumns::COLUMNS,
+            'columns' => $this->columns(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'file' => ['required', 'file', 'max:20480', 'extensions:csv,txt,xlsx', 'mimes:csv,txt,xlsx'],
+            'file' => self::FILE,
             'origin_branch' => ['required', Rule::in($this->access->workplaces($request->user())->pluck('ulid')->all())],
             'merchant' => ['nullable', 'string', 'size:26'], 'again' => ['nullable', 'boolean'],
-        ], ['file.mimes' => __('Choose a CSV or Excel (.xlsx) file.'), 'file.extensions' => __('Choose a CSV or Excel (.xlsx) file.')]);
+        ], $this->messages());
         $import = $this->importer->upload(
             $request->user(), $request->file('file'), Branch::query()->where('ulid', $data['origin_branch'])->firstOrFail(),
             ($data['merchant'] ?? null) ? Merchant::query()->visibleTo($request->user())->where('status', 'active')->where('ulid', $data['merchant'])->firstOrFail() : null, $request->boolean('again'),
@@ -62,21 +65,21 @@ class ImportController
     {
         $this->importer->confirm($import);
 
-        return redirect()->route('tenant.imports.show', $import);
+        return redirect()->to(app(AuthArea::class)->route('imports.show', $import));
     }
 
     public function discard(Import $import): RedirectResponse
     {
         $this->importer->discard($import);
 
-        return redirect()->route('tenant.imports.index')->with('status', __('Import discarded. Nothing was booked.'));
+        return redirect()->to(app(AuthArea::class)->route('imports.index'))->with('status', __('Import discarded. Nothing was booked.'));
     }
 
     public function template(): StreamedResponse
     {
         return response()->streamDownload(function () {
             $out = fopen('php://output', 'w');
-            fputcsv($out, array_keys(ImportColumns::COLUMNS), escape: '');
+            fputcsv($out, array_keys($this->columns()), escape: '');
             fclose($out);
         }, 'shipments.csv', ['Content-Type' => 'text/csv']);
     }
@@ -88,7 +91,7 @@ class ImportController
 
         return response()->streamDownload(fn () => $context->run($tenant, function () use ($import) {
             $out = fopen('php://output', 'w');
-            $columns = array_keys(ImportColumns::COLUMNS);
+            $columns = array_keys($this->columns());
             fputcsv($out, ['row', 'problem', ...$columns], escape: '');
 
             foreach ($import->rows()->reorder()->where('status', 'invalid')->lazyById(1000) as $row) {
@@ -97,5 +100,17 @@ class ImportController
 
             fclose($out);
         }), 'rows-to-correct.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    /** @return array<string, string> */
+    protected function messages(): array
+    {
+        return ['file.mimes' => __('Choose a CSV or Excel (.xlsx) file.'), 'file.extensions' => __('Choose a CSV or Excel (.xlsx) file.')];
+    }
+
+    /** @return array<string, array{bool, string}> */
+    protected function columns(): array
+    {
+        return ImportColumns::COLUMNS;
     }
 }

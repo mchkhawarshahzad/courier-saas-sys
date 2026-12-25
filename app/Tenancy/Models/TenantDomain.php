@@ -13,6 +13,8 @@ class TenantDomain extends Model
     protected $casts = [
         'is_primary' => 'boolean',
         'verified_at' => 'datetime',
+        'checked_at' => 'datetime',
+        'points_here' => 'boolean',
     ];
 
     /** @return BelongsTo<Tenant, $this> */

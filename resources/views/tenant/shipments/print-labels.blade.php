@@ -1,10 +1,10 @@
 @php
     use App\Modules\Shipments\Codes;
     $company = app(\App\Tenancy\TenantContext::class)->tenantOrFail(); $a4 = $paper === 'a4'; $pieces = $shipments->flatMap(fn ($s) => $s->pieces->map(fn ($p) => [$s, $p]));
-    $kg = fn ($v) => rtrim(rtrim($v, '0'), '.').' kg'; $query = ['document' => 'labels', 's' => $shipments->pluck('ulid')->all()];
+    $kg = fn ($v) => rtrim(rtrim($v, '0'), '.').' kg'; $fixed ??= false; $area = app(\App\Modules\Identity\Http\AuthArea::class); $query = ['document' => 'labels', 's' => $shipments->pluck('ulid')->all()];
 @endphp
 <x-layouts.print :title="trans_choice('{1} 1 label|[2,*] :count labels', $pieces->count())">
-<x-slot:tools><a href="{{ route('tenant.shipments.print', [...$query, 'paper' => $a4 ? 'label' : 'a4']) }}">{{ $a4 ? __('Use label printer, 100 × 150 mm') : __('Use A4, four per sheet') }}</a></x-slot:tools>
+<x-slot:tools><a href="{{ $fixed ? request()->fullUrlWithQuery(['paper' => $a4 ? 'label' : 'a4']) : $area->route('shipments.print', [...$query, 'paper' => $a4 ? 'label' : 'a4']) }}">{{ $a4 ? __('Use label printer, 100 × 150 mm') : __('Use A4, four per sheet') }}</a></x-slot:tools>
 <x-slot:style>
 @page { size: {{ $a4 ? 'A4' : '100mm 150mm' }}; margin: 0; }
 main { {!! $a4 ? 'display: grid; grid-template-columns: 105mm 105mm; width: 210mm; margin: 0 auto; background: #fff;' : 'display: grid; justify-content: center; gap: 8mm; padding: 8mm;' !!} }
@@ -18,8 +18,8 @@ main { {!! $a4 ? 'display: grid; grid-template-columns: 105mm 105mm; width: 210m
 </x-slot:style>
 @foreach ($pieces as [$s, $p])<article class="label">
     <div class="top"><b>{{ Str::limit($company->name, 32) }}</b><span class="service">{{ $s->service->code }}</span></div>
-    <div class="route"><span>{{ $s->origin->code }} → {{ $s->destination->code ?? $s->receiver_country }}</span><small>{{ __('Piece :n of :all', ['n' => $p->piece_no, 'all' => $s->piece_count]) }}<br>{{ $kg($p->weight) }}<br>{{ $s->created_at->setTimezone($company->timezone)->format('d M Y') }}</small></div>
-    <div class="to"><div class="cap">{{ __('To') }}</div><div class="who">{{ $s->receiver_name }}</div>@if ($s->receiver_company)<div class="line">{{ $s->receiver_company }}</div>@endif @foreach ($s->addressLines('receiver') as $line)<div class="line">{{ $line }}</div>@endforeach<div class="line"><b>{{ $s->receiver_phone }}</b></div>@if ($s->instructions)<div class="cap">{{ Str::limit($s->instructions, 140) }}</div>@endif</div>
+    <div class="route"><span>{{ $s->origin->code }} → {{ $s->destination->code ?? $s->receiver_country }}</span><small>{{ __('Piece :n of :all', ['n' => $p->piece_no, 'all' => $s->piece_count]) }}<br><bdi>{{ $kg($p->weight) }}</bdi><br>{{ $s->created_at->setTimezone($company->timezone)->format('d M Y') }}</small></div>
+    <div class="to"><div class="cap">{{ __('To') }}</div><div class="who">{{ $s->receiver_name }}</div>@if ($s->receiver_company)<div class="line">{{ $s->receiver_company }}</div>@endif @foreach ($s->addressLines('receiver') as $line)<div class="line"><bdi>{{ $line }}</bdi></div>@endforeach<div class="line"><b><bdi dir="ltr">{{ $s->receiver_phone }}</bdi></b></div>@if ($s->instructions)<div class="cap">{{ Str::limit($s->instructions, 140) }}</div>@endif</div>
     <div class="from">{{ __('From') }}: {{ $s->sender_company ?? $s->sender_name }}, {{ $s->sender_line1 }}, {{ $s->sender_city }}. {{ $s->sender_phone }}</div>
     <div class="money"><div><span class="cap">{{ __('Collect at delivery') }}</span><b>{{ $s->dueOnDelivery()->isZero() ? __('Nothing') : $s->dueOnDelivery() }}</b></div><div><span class="cap">{{ __('Order reference') }}</span><b>{{ Str::limit($s->order_ref ?? '–', 16) }}</b></div></div>
     <div class="codes"><div>{!! Codes::barcode($p->barcode) !!}<div class="n mono">{{ $p->barcode }}</div></div>{!! Codes::qr($company->url('/track?n='.$s->tracking_no)) !!}</div>

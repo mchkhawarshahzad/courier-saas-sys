@@ -13,15 +13,16 @@ class PasswordResetLink extends QueuedMail
 
     public function toMail(User|PlatformAdmin $account): MailMessage
     {
+        $area = $account instanceof User ? (['merchant' => '/merchant', 'customer' => '/account'][$account->type->value] ?? '/app') : null;
         $url = $account instanceof User
-            ? $account->tenant->url("/app/set-password/{$this->token}")
+            ? $account->tenant->url("{$area}/set-password/{$this->token}")
             : route('platform.password.edit', $this->token);
 
-        return $this->message()
-            ->subject('Reset your password')
-            ->greeting("Hello {$account->name},")
-            ->line('Use this link to choose a new password.')
-            ->action('Reset password', $url)
-            ->line('The link works once and expires in '.config('platform.reset_expires_minutes').' minutes. If you did not ask for it, ignore this email; your password stays the same.');
+        return ($area === null || $area === '/app' ? $this->message() : $this->companyMessage())
+            ->subject(__('Reset your password'))
+            ->greeting(__('Hello :name,', ['name' => $account->name]))
+            ->line(__('Use this link to choose a new password.'))
+            ->action(__('Reset password'), $url)
+            ->line(__('The link works once and expires in :minutes minutes. If you did not ask for it, ignore this email; your password stays the same.', ['minutes' => config('platform.reset_expires_minutes')]));
     }
 }

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('subscriptions:advance')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::call(fn () => app(TenantContext::class)->runAsPlatform(fn () => app(SupportAccess::class)->expireStale()))
     ->everyFiveMinutes()->name('support-access:expire')->onOneServer();
+Schedule::command('domains:check')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
 Schedule::command('exports:prune')->hourly()->onOneServer();
 Schedule::command('queue:prune-failed --hours=720')->daily()->onOneServer();
 Schedule::call(function () {

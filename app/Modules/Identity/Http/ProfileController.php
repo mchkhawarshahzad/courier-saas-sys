@@ -3,12 +3,14 @@
 namespace App\Modules\Identity\Http;
 
 use App\Core\Audit\AuditLogger;
+use App\Modules\Website\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
-/** A signed-in person's own details and password, in either panel. */
+/** A signed-in person's own details and password, in any area. */
 class ProfileController
 {
     public function __construct(private readonly AuthArea $area, private readonly AuditLogger $audit) {}
@@ -24,6 +26,10 @@ class ProfileController
 
         if (! $this->area->isPlatform()) {
             $rules['phone'] = ['nullable', 'string', 'max:40'];
+        }
+
+        if ($this->area->isPublic()) {
+            $rules['locale'] = ['required', Rule::in(array_keys(app(Site::class)->locales()))];
         }
 
         $account = $this->area->guard()->user();

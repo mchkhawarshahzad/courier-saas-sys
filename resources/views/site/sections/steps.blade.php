@@ -1,0 +1,1 @@
+@if (! empty($c['items']))<section class="w-band tint"><div class="wrap">@include('site.sections._lead')<ol class="w-steps">@foreach ($c['items'] as $i)<li><h3>{{ $site->fill($i['title']) }}</h3>@if (! empty($i['text']))<p>{{ $site->fill($i['text']) }}</p>@endif</li>@endforeach</ol></div></section>@endif

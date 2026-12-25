@@ -46,7 +46,7 @@ class BookingCatalogue
         $this->categories = ParcelCategory::query()->where('is_active', true)->orderBy('id')->get();
         $this->branches = Branch::query()->where('is_active', true)->orderBy('name')->get();
         $this->rates = BasicRate::query()->where('currency', $this->tenant->currency)->get();
-        $this->coverage = BranchCoverage::query()->where('delivery', true)->get()->toBase()->groupBy(fn (BranchCoverage $c) => $this->place($c->country, $c->city));
+        $this->coverage = BranchCoverage::query()->get()->toBase()->groupBy(fn (BranchCoverage $c) => $this->place($c->country, $c->city));
     }
 
     public function merchant(string $ulid): ?Merchant
@@ -57,9 +57,26 @@ class BookingCatalogue
     /** The branch that delivers to this address: the longest matching postcode start wins, then a rule for the whole city. */
     public function branchFor(string $country, string $city, ?string $postalCode): ?Branch
     {
+        return $this->covering('delivery', $country, $city, $postalCode);
+    }
+
+    /** The branch that collects from this address. */
+    public function collectorFor(string $country, string $city, ?string $postalCode): ?Branch
+    {
+        return $this->covering('pickup', $country, $city, $postalCode);
+    }
+
+    /** Visitors, customers and merchants can book while the company's subscription runs. */
+    public function acceptsOnline(): bool
+    {
+        return (bool) $this->tenant->subscription()->first()?->status->givesAccess();
+    }
+
+    private function covering(string $what, string $country, string $city, ?string $postalCode): ?Branch
+    {
         $code = $this->code((string) $postalCode);
         $match = $this->coverage->get($this->place($country, $city), collect())
-            ->filter(fn (BranchCoverage $c) => $this->branches->contains('id', $c->branch_id)
+            ->filter(fn (BranchCoverage $c) => $c->getAttribute($what) && $this->branches->contains('id', $c->branch_id)
                 && ($c->postal_prefix === null || str_starts_with($code, $this->code($c->postal_prefix))))
             ->sortByDesc(fn (BranchCoverage $c) => strlen((string) $c->postal_prefix))->first();
 

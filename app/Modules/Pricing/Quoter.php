@@ -85,6 +85,12 @@ class Quoter
         return new Quote((string) $actual->toScale(3, RoundingMode::HalfUp), (string) $volume->toScale(3, RoundingMode::HalfUp), (string) $chargeable, $lines, $sum());
     }
 
+    /** A charge as the reader calls it: "Fuel surcharge 7.5%" is one text and a number. The tax keeps the company's own name. */
+    public static function describe(string $charge): string
+    {
+        return preg_match('/^(Fuel surcharge|Insurance) ([\d.]+%)$/', $charge, $m) ? __($m[1]).' '.$m[2] : (str_ends_with($charge, '%') ? $charge : __($charge));
+    }
+
     /** @param  Collection<int, BasicRate>  $rates */
     private function freight(Collection $rates, ServiceType $service, string $scope, BigDecimal $weight): BigDecimal
     {
@@ -106,7 +112,7 @@ class Quoter
             $below = BigDecimal::of($slab->weight_to);
         }
 
-        throw new DomainRuleViolation(__('There is no :scope rate for :service at :weight kg. Add one under Services and rates, or type a freight price.', [
+        throw new NoRate(__('There is no :scope rate for :service at :weight kg. Add one under Services and rates, or type a freight price.', [
             'scope' => __($scope), 'service' => $service->name, 'weight' => (string) $weight->strippedOfTrailingZeros(),
         ]));
     }
