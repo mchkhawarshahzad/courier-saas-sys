@@ -76,7 +76,7 @@ class ApiClientsTest extends TestCase
         $merchant = $this->merchant($t, ['billing_type' => 'account']);
         $this->key($t, $merchant, ['shipments.read', 'shipments.write']);
         $page = $this->call_('get', $this->url($t, '/developers'))->assertOk()->getContent();
-        preg_match_all('#<pre class="code">(.*?)</pre>#s', $page, $found);
+        preg_match_all('#<pre class="code"[^>]*>(.*?)</pre>#s', $page, $found);
         $examples = array_map(html_entity_decode(...), array_values(array_filter($found[1], fn ($e) => str_contains($e, 'label.pdf'))));
         $this->assertCount(3, $examples);
         $base = $this->proxy('alpha.courier.test');
