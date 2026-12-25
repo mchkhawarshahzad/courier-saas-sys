@@ -113,11 +113,11 @@ class DemoSeeder extends Seeder
                 SetupProgress::complete($tenant, $step);
             }
 
-            foreach ([['Sara Malik', 'administrator', 'Office manager'], ['Omar Haddad', 'operations_manager', 'Operations'], ['Lin Chen', 'finance_manager', 'Finance'], ['Peter Novak', 'booking_officer', 'Counter']] as $i => [$name, $role, $title]) {
+            foreach ([['Sara Malik', 'administrator', 'Office manager'], ['Omar Haddad', 'operations_manager', 'Operations'], ['Lin Chen', 'finance_manager', 'Finance'], ['Peter Novak', 'booking_officer', 'Counter'], ['Rosa Keller', 'dispatch_officer', 'Dispatch']] as $i => [$name, $role, $title]) {
                 $user = $staff->invite($owner, ['name' => $name, 'email' => str($name)->before(' ')->lower().'@'.$tenant->slug.'.example', 'job_title' => $title], [Role::query()->where('key', $role)->value('ulid')]);
 
-                // The last one has not accepted the invitation yet.
-                if ($i < 3) {
+                // Peter has not accepted the invitation yet.
+                if ($i !== 3) {
                     $user->forceFill(['password' => self::PASSWORD])->save();
                 }
             }
