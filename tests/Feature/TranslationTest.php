@@ -222,7 +222,10 @@ class TranslationTest extends TestCase
                 preg_match_all('/(?:__|trans_choice)\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"([^"$]*)")/', $code, $calls, PREG_SET_ORDER);
                 preg_match_all('/<x-(?:field|switch)\b(?:[^>"]|"[^"]*")*>/', $code, $tags);
                 preg_match_all('/(?<![:\w-])(?:label|hint|placeholder-option)="([^"{]+)"/', implode('', $tags[0]), $labels);
-                $keys = [...$keys, ...array_map(fn ($x) => stripslashes(end($x)), $calls), ...$labels[1]];
+                // Texts chosen inside the call: __($late ? 'Late' : 'On time'), __(['a' => 'One'][$x] ?? 'Other').
+                preg_match_all('/__\((?=[^\'")])((?:[^()]|\([^()]*\))*)\)/', $code, $chosen);
+                preg_match_all('/(?:=>|\?\?|\?|(?<!:):)\s*\'([A-Z][^\']*)\'/', implode("\n", $chosen[1]), $choices);
+                $keys = [...$keys, ...array_map(fn ($x) => stripslashes(end($x)), $calls), ...$labels[1], ...$choices[1]];
             }
         }
 

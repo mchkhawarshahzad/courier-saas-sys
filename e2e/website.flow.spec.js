@@ -69,7 +69,7 @@ test('a business applies, is checked, approved and books many parcels at once', 
         await shop.locator('#email').fill(email);
         await shop.locator('#phone').fill('+92 300 7770002');
         await shop.getByLabel(/I accept the/).check();
-        await shop.getByRole('button', { name: 'Apply' }).click();
+        await shop.getByRole('button', { name: 'Send application' }).click();
         await expect(shop.getByRole('heading', { name: 'Look in your inbox' })).toBeVisible();
         await choosePassword(shop, mailedLink(email, '/set-password/'));
         await expect(shop.getByText('We are checking your application')).toBeVisible();

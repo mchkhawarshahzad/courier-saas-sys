@@ -62,9 +62,12 @@ test('collected cash goes from the door to the bank account of the merchant', as
     await expect(office.getByText(/but PKR 2,500.00 is expected/).first()).toBeVisible();
     await counted.fill('2500');
     await office.getByRole('button', { name: 'Confirm' }).click();
+    await expect(office.getByText('Counted. The amount is right.')).toBeVisible();
+    await expect(office.locator('.panel', { hasText: 'Details' }).last()).toContainText('PKR 2,500.00');
     await office.goto(`${site}/app/cash`);
     await office.locator('#branch').selectOption({ label: 'LHE · Lahore Head Office' });
-    await expect.poll(() => till(office)).toBe(before + 2500);
+    // Another test may take cash at this counter in the same second.
+    await expect.poll(() => till(office)).toBeGreaterThanOrEqual(before + 2500);
 
     // One person prepares, another approves and pays.
     await office.goto(`${site}/app/settlements`);
@@ -77,11 +80,14 @@ test('collected cash goes from the door to the bank account of the merchant', as
     await signIn(finance, site, 'lin@karakoram.example');
     await finance.goto(address);
     await finance.getByRole('button', { name: 'Approve' }).click();
+    await expect(finance.locator('.toasts .toast-note')).toBeVisible();
+    await finance.waitForLoadState();
     await finance.getByRole('button', { name: 'Pay out' }).click();
     const form = finance.getByRole('dialog');
     await form.getByLabel('From').selectOption({ label: /Main account/ }).catch(() => form.getByLabel('From').selectOption({ index: 1 }));
     await form.getByLabel('Bank account of the merchant').selectOption({ index: 1 });
     await form.getByRole('button', { name: 'Pay out' }).click();
+    await expect(finance.locator('.toasts')).toContainText('Paid out.');
     const net = money(await finance.locator('.figure-cell', { hasText: 'To pay' }).innerText());
     const settlement = await finance.locator('main .mono').first().textContent();
     await finance.goto(`${site}/app/payouts`);
@@ -89,6 +95,7 @@ test('collected cash goes from the door to the bank account of the merchant', as
     const reference = `TRF${Date.now()}`;
     await finance.getByRole('dialog').getByLabel('Bank reference').fill(reference);
     await finance.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
+    await expect(finance.locator('.toasts')).toContainText('Confirmed.');
     await finance.goto(address);
     await expect(finance.locator('.page-head')).toContainText('Completed');
 

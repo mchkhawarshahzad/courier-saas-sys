@@ -209,6 +209,8 @@ Every page was opened in the browser at five sizes and in both colour schemes, w
 - Cash that receivers still had to pay was shown nowhere.
 - City names on invoices went through the translation.
 - Amounts broke after the currency in narrow boxes.
+- Some messages stayed English for Arabic and Urdu users, among them what a rider must still do for a proof of delivery. The translation test did not see texts chosen inside a call; now it does. "Apply" on filters was translated as applying for a job.
+- The rider's menu broke into two rows when "Cash" was added.
 
 ### Known limits
 

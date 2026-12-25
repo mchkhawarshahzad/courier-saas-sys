@@ -114,6 +114,7 @@ test('sign-up, approval, setup, invitation, support access', async ({ browser })
     await test.step('suspension reaches the owner at once', async () => {
         await staff.goto(`${admin}/companies?q=${slug}`);
         await staff.locator('td a.main').click();
+        await staff.waitForURL(/\/companies\/\w+$/);
         await staff.getByRole('button', { name: 'Suspend', exact: true }).click();
         await staff.getByRole('dialog').getByLabel('Reason').fill('Testing suspension');
         await staff.getByRole('button', { name: 'Suspend company' }).click();
