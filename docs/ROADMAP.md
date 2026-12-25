@@ -26,17 +26,17 @@ Project architecture, tenant isolation, authentication, roles, platform admin, o
 
 Branches, merchants, shipment booking, tracking numbers, labels, lifecycle, public tracking, basic reports, basic rates.
 
-- [ ] Tracking number format is configurable per tenant; 100,000 generated numbers from parallel workers contain no duplicate.
-- [ ] Every allowed transition succeeds and every other pair is refused; a concurrent double update records one event.
-- [ ] Single- and multi-piece bookings from admin, counter and CSV give the same result for the same input.
-- [ ] A 50,000-row import runs in the queue, reports errors by row, and is safe to retry.
-- [ ] Labels and airway bills print with barcodes and QR codes that scan.
-- [ ] Branch staff see only their branch's data.
-- [ ] Public tracking shows only customer-visible events and no personal data, and is rate limited.
-- [ ] Dashboard counters match report totals for the same period.
-- [ ] Charges follow the configured rates to the smallest currency unit, and a later rate change does not alter booked shipments.
-- [ ] Shipment, branch and merchant limits hold under concurrent requests.
-- [ ] Reports export to CSV, Excel and PDF in the queue with the same rows as on screen.
+- [x] Tracking number format is configurable per tenant; 100,000 generated numbers from parallel workers contain no duplicate.
+- [x] Every allowed transition succeeds and every other pair is refused; a concurrent double update records one event.
+- [x] Single- and multi-piece bookings from admin, counter and CSV give the same result for the same input.
+- [x] A 50,000-row import runs in the queue, reports errors by row, and is safe to retry.
+- [x] Labels and airway bills print with barcodes and QR codes that scan.
+- [x] Branch staff see only their branch's data.
+- [x] Public tracking shows only customer-visible events and no personal data, and is rate limited.
+- [x] Dashboard counters match report totals for the same period.
+- [x] Charges follow the configured rates to the smallest currency unit, and a later rate change does not alter booked shipments.
+- [x] Shipment, branch and merchant limits hold under concurrent requests.
+- [x] Reports export to CSV, Excel and PDF in the queue with the same rows as on screen.
 
 ## Phase 3 — Customer website
 

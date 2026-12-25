@@ -3,8 +3,8 @@
 | Phase | State | Features |
 |---|---|---|
 | 1. Foundation | **Complete** | 79 of 79 |
-| 2. Courier operations | Next | 0 of 64 |
-| 3. Customer website | Not started | 0 of 58 |
+| 2. Courier operations | **Complete** | 64 of 64 |
+| 3. Customer website | Next | 0 of 58 |
 | 4. Network operations | Not started | 0 of 89 |
 | 5. Financial management | Not started | 0 of 110 |
 | 6. Mobile application | Not started | 0 of 27 |
@@ -45,9 +45,61 @@ Installation and deployment guides were followed on a fresh clone in production 
 - Subscriptions are renewed by an admin who enters a payment reference. Online payment, invoices, coupons and add-ons are Phase 9.
 - Two-factor sign-in is Phase 9. Turn on extra protection for the admin host (VPN or IP list) until then.
 - The interface is in English. Text shown to companies is ready for translation; languages come in Phase 3.
-- Limits for later features (shipments, branches, riders and so on) can be set now and say on screen from which phase they apply.
-- Only tables used by Phase 1 are migrated. The rest are designed in [DATABASE.md](DATABASE.md) and arrive with their phase.
+- Limits for later features (riders, API calls and so on) can be set now and say on screen from which phase they apply.
+- Only tables used by finished phases are migrated. The rest are designed in [DATABASE.md](DATABASE.md) and arrive with their phase.
 
-## Next: Phase 2
+## Phase 2
 
-Branches and departments, merchants, services and basic rates, the shipment and its state machine, tracking numbers, labels, CSV import, public tracking, basic reports. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| Configurable tracking numbers, no duplicates | `TrackingNumberTest`, `NetworkTest`. `ConcurrencyTest` takes 100,000 numbers in four parallel processes |
+| Only allowed status changes; a double update records one event | `ShipmentStatusTest` tries every pair of the 22 statuses, for shipments between branches and within one. `ConcurrencyTest` sends the same change five times at once |
+| Office, counter and file give the same booking | `BookingTest` compares every stored value, charge and piece |
+| 50,000-row import | Run once with a real worker: 49,500 booked, 500 faulty rows listed, no duplicate number. `ImportTest` covers errors by row, retry after a crash and stopping at the plan limit |
+| Labels and airway bills scan | The browser test prints them and reads barcodes and QR codes back with `zbarimg` |
+| Branch staff see only their branches | `BranchScopeTest`: lists, addresses, search, reports, printing, status changes |
+| Public tracking | `TrackingTest`: no names, addresses, remarks or amounts; 30 requests a minute per address |
+| Dashboard equals reports | `ReportTest` compares every counter with the report and with the list it opens |
+| Charges to the smallest unit; old prices stay | `BookingTest`, exact amounts |
+| Limits under concurrent requests | `ConcurrencyTest` for shipments, branches and merchants |
+| Exports equal the screen | `ReportTest`: all reports in CSV and Excel row by row; PDF by row count |
+
+Screens were opened at 360, 768, 1024 and 1440 px, partly in dark mode, and checked with axe like those of Phase 1.
+
+### Measured
+
+One company with about 50,000 shipments, on a 4-core machine with PHP's built-in server and other work running:
+
+| What | Time |
+|---|---|
+| Import: read and check 50,000 rows, one worker | 137 s. Afterwards the rule check per row went from 2.8 to 1.4 ms; the full run was not repeated |
+| Import: book 49,500 rows, one worker | 151 s |
+| Dashboard | 214 ms |
+| Shipment list and filters | 44–60 ms, 237 ms for a search on a two-word name |
+| Reports on screen | 46–232 ms |
+| Public tracking | 29 ms |
+| Export of 49,642 rows | 6 s CSV, 11 s Excel |
+
+These figures come from live queries on indexes. The daily summary tables in the design are not needed at this size; they stay an option if a company's reports become slow.
+
+### Defects found by these checks and fixed
+
+- Discount and tax lines were shown but missing from the total.
+- The very first bookings of a new company, made at the same moment, could end in a database deadlock.
+- The list of faulty import rows could not be downloaded.
+
+### Known limits
+
+- Codes were read from screen images of the printed pages, not from paper. Try your own label printer and scanner.
+- PDF exports hold up to 2,000 rows. CSV and Excel have no such limit.
+- Weights, prices and countries stay as booked. A wrong one means cancelling and booking again; price adjustments come with invoicing in Phase 5.
+- Pickup time and pickup statuses are recorded, but riders and pickup runs are Phase 4. Until then "assigned" does not name a rider.
+- Cash on delivery is recorded and printed; collecting and settling it is Phase 5.
+- Merchants are added by staff. Their own sign-up and portal are Phase 3, as is the address book.
+- Proof of delivery is a name and a file here. Signature, code and location come with the rider app in Phase 6.
+
+## Next: Phase 3
+
+The customer website, website builder, merchant portal and customer accounts. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).

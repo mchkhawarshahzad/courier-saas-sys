@@ -51,13 +51,16 @@ Or load ten fictional companies to look around with. This refuses to run in prod
 php artisan db:seed --class=DemoSeeder
 ```
 
-Start the site, and a worker in a second terminal for email:
+Start the site, and two workers in other terminals. The first sends email and runs imports, the second builds report exports:
 
 ```bash
 php artisan serve
 ```
 ```bash
-php artisan queue:work --queue=critical,default,notifications
+php artisan queue:work --queue=critical,default,notifications,imports
+```
+```bash
+php artisan queue:work redis-long --queue=reports --timeout=600 --memory=512
 ```
 
 ## Addresses
@@ -97,7 +100,7 @@ GRANT ALL PRIVILEGES ON `courier\_%`.* TO 'courier'@'localhost';
 php artisan test --parallel
 ```
 
-Browser tests start their own server on port 8100 and rebuild `courier_e2e` on every run:
+Browser tests start their own server on port 8100 and rebuild `courier_e2e` on every run. They read printed barcodes with `zbarimg`, from the package `zbar-tools`:
 
 ```bash
 npx playwright install chromium
@@ -122,4 +125,6 @@ vendor/bin/phpstan analyse --memory-limit=1G
 | 404 on every page | The host is not `CENTRAL_DOMAIN`, `admin.` in front of it, or a company's address |
 | Signed out after each click | `SESSION_DOMAIN` is set. Leave it empty |
 | No email arrives | No worker is running, or it does not listen to the `notifications` queue |
+| An import stays on "Reading the file" or "Checking rows" | The first worker is not running, or it does not listen to `imports` |
+| A report export never becomes ready | The `redis-long` worker is not running |
 | `/health` says scheduler or queue failed | Run `php artisan schedule:work` and a worker; they report within a minute or two |

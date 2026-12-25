@@ -125,7 +125,7 @@ Platform staff cannot open a tenant's panel by default. They file a request with
 
 ## 7. Background work
 
-Redis queues, by priority: `critical` (financial postings, OTP), `default`, `notifications`, `integrations`, `imports`, `reports`. Jobs define retries and backoff; exhausted jobs land in `failed_jobs`. The scheduler runs subscription expiry, support-access expiry and reminders.
+Redis queues, by priority: `critical` (financial postings, OTP), `default`, `notifications`, `integrations`, `imports`, `reports`. Jobs define retries and backoff; exhausted jobs land in `failed_jobs`. `reports` has its own connection, `redis-long`, whose jobs may run for ten minutes before Redis hands them out again. Imports run in short steps that each queue the next, so a large file never blocks a worker. The scheduler runs subscription expiry, support-access expiry and reminders.
 
 ## 8. Frontend
 

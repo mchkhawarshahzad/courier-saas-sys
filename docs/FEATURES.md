@@ -5,7 +5,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | Phase | Done | Total |
 |---|---|---|
 | 1 | 79 | 79 |
-| 2 | 0 | 64 |
+| 2 | 64 | 64 |
 | 3 | 0 | 58 |
 | 4 | 0 | 89 |
 | 5 | 0 | 110 |
@@ -13,7 +13,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | 7 | 0 | 69 |
 | 8 | 0 | 62 |
 | 9 | 0 | 39 |
-| **All** | **79** | **597** |
+| **All** | **143** | **597** |
 
 ## 2. Multi-tenant architecture
 
@@ -25,10 +25,10 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Subscription and usage limits (framework, staff, storage) — P1
 - [x] Isolation of queries, cache, files, sessions and jobs — P1
 - [x] Documented path to dedicated databases — P1
-- [ ] Independent branches — P2
-- [ ] Independent merchants — P2
-- [ ] Independent shipment records — P2
-- [ ] Isolation of reports and exports — P2
+- [x] Independent branches — P2
+- [x] Independent merchants — P2
+- [x] Independent shipment records — P2
+- [x] Isolation of reports and exports — P2
 - [ ] Independent customers — P3
 - [ ] Custom domain support — P3
 - [ ] White-label customer website — P3
@@ -62,8 +62,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Audit logs — P1
 - [x] Controlled and audited support access — P1
 - [x] Platform settings — P1
-- [ ] Shipment limits — P2
-- [ ] Branch limits — P2
+- [x] Shipment limits — P2
+- [x] Branch limits — P2
 - [ ] API usage limits — P7
 - [ ] Global notification settings — P7
 - [ ] Automated recurring billing — P9
@@ -102,10 +102,10 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 - [x] Recent activities — P1
 - [x] Setup checklist and plan usage — P1
-- [ ] Booked, in-transit, out-for-delivery, delivered, failed, returned, pending and delayed counts — P2
-- [ ] Branch-wise performance — P2
-- [ ] Daily, weekly and monthly charts — P2
-- [ ] Operational alerts — P2
+- [x] Booked, in-transit, out-for-delivery, delivered, failed, returned, pending and delayed counts — P2
+- [x] Branch-wise performance — P2
+- [x] Daily, weekly and monthly charts — P2
+- [x] Operational alerts — P2
 - [ ] Picked-up shipments — P4
 - [ ] Rider performance — P4
 - [ ] Live delivery map — P4
@@ -118,7 +118,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 - [x] Logo — P1
 - [x] Brand colours — P1
-- [ ] Track shipment page with multiple numbers — P2
+- [x] Track shipment page with multiple numbers — P2
 - [ ] Home — P3
 - [ ] About us — P3
 - [ ] Services — P3
@@ -152,28 +152,28 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 6. Shipment booking
 
-- [ ] Booking from admin panel — P2
-- [ ] Booking at branch counter — P2
-- [ ] CSV and Excel import — P2
-- [ ] Unique, configurable tracking numbers with collision prevention — P2
-- [ ] Airway bill number — P2
-- [ ] Barcode and QR code — P2
-- [ ] Sender and receiver details — P2
-- [ ] Full address fields — P2
-- [ ] Service type — P2
-- [ ] Parcel category — P2
-- [ ] Pieces, dimensions, actual, volumetric and chargeable weight — P2
-- [ ] Declared value — P2
-- [ ] COD amount — P2
-- [ ] Charges, insurance, fuel, tax, discount and total — P2
-- [ ] Payment method — P2
-- [ ] Special instructions — P2
-- [ ] Merchant order reference — P2
-- [ ] Pickup schedule — P2
-- [ ] Expected delivery date — P2
-- [ ] Assigned branch — P2
-- [ ] Attachments — P2
-- [ ] Single- and multi-piece shipments — P2
+- [x] Booking from admin panel — P2
+- [x] Booking at branch counter — P2
+- [x] CSV and Excel import — P2
+- [x] Unique, configurable tracking numbers with collision prevention — P2
+- [x] Airway bill number — P2
+- [x] Barcode and QR code — P2
+- [x] Sender and receiver details — P2
+- [x] Full address fields — P2
+- [x] Service type — P2
+- [x] Parcel category — P2
+- [x] Pieces, dimensions, actual, volumetric and chargeable weight — P2
+- [x] Declared value — P2
+- [x] COD amount — P2
+- [x] Charges, insurance, fuel, tax, discount and total — P2
+- [x] Payment method — P2
+- [x] Special instructions — P2
+- [x] Merchant order reference — P2
+- [x] Pickup schedule — P2
+- [x] Expected delivery date — P2
+- [x] Assigned branch — P2
+- [x] Attachments — P2
+- [x] Single- and multi-piece shipments — P2
 - [ ] Booking from merchant portal — P3
 - [ ] Booking from public website — P3
 - [ ] Assigned rider — P4
@@ -182,21 +182,21 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 7. Lifecycle and tracking
 
-- [ ] Configurable status workflow with 22 default statuses — P2
-- [ ] Events with actor, branch, remarks, attachments and visibility — P2
-- [ ] Visual tracking timeline — P2
-- [ ] Invalid transition prevention — P2
-- [ ] Unauthorised change prevention — P2
+- [x] Configurable status workflow with 22 default statuses — P2
+- [x] Events with actor, branch, remarks, attachments and visibility — P2
+- [x] Visual tracking timeline — P2
+- [x] Invalid transition prevention — P2
+- [x] Unauthorised change prevention — P2
 - [ ] GPS on events — P4
 - [ ] Notification status on events — P7
 
 ## 8. Branches and franchises
 
-- [ ] Head office, regional office, hub, sorting centre, branch, franchise office, pickup and delivery centre types — P2
-- [ ] Branch code, address, GPS, manager, staff, coverage, hours — P2
-- [ ] Branch shipment inventory — P2
-- [ ] Incoming and outgoing shipments — P2
-- [ ] Branch reports — P2
+- [x] Head office, regional office, hub, sorting centre, branch, franchise office, pickup and delivery centre types — P2
+- [x] Branch code, address, GPS, manager, staff, coverage, hours — P2
+- [x] Branch shipment inventory — P2
+- [x] Incoming and outgoing shipments — P2
+- [x] Branch reports — P2
 - [ ] Assigned riders — P4
 - [ ] Branch cash accounts — P5
 - [ ] Franchise registration — P8
@@ -236,7 +236,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 10. Pricing engine
 
-- [ ] Basic flat and weight-slab rates by service — P2
+- [x] Basic flat and weight-slab rates by service — P2
 - [ ] Country-based — P5
 - [ ] City-based — P5
 - [ ] Zone-based — P5
@@ -266,7 +266,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 11. Merchant portal
 
-- [ ] Merchant records and approval by staff — P2
+- [x] Merchant records and approval by staff — P2
 - [ ] Merchant registration — P3
 - [ ] Business verification — P3
 - [ ] Account approval — P3
@@ -476,7 +476,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 
 ## 20. International
 
-- [ ] Countries and international destinations on bookings — P2
+- [x] Countries and international destinations on bookings — P2
 - [ ] International zones — P8
 - [ ] Customs declaration — P8
 - [ ] Commercial invoice — P8
@@ -566,20 +566,20 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] 19 default tenant roles — P1
 - [x] Granular role-based access control — P1
 - [x] Custom roles and permissions — P1
-- [ ] Branch and region data scope — P2
+- [x] Branch and region data scope — P2
 
 ## 25. Reports
 
-- [ ] Booking — P2
-- [ ] Delivery — P2
-- [ ] Undelivered — P2
-- [ ] Ageing — P2
-- [ ] Delayed — P2
-- [ ] Lost and damaged — P2
-- [ ] Branch performance — P2
-- [ ] CSV export — P2
-- [ ] Excel export — P2
-- [ ] PDF export — P2
+- [x] Booking — P2
+- [x] Delivery — P2
+- [x] Undelivered — P2
+- [x] Ageing — P2
+- [x] Delayed — P2
+- [x] Lost and damaged — P2
+- [x] Branch performance — P2
+- [x] CSV export — P2
+- [x] Excel export — P2
+- [x] PDF export — P2
 - [ ] Merchant performance — P3
 - [ ] Returns — P4
 - [ ] Hub performance — P4
@@ -639,15 +639,15 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Toast notifications — P1
 - [x] Accessible components — P1
 - [x] Mobile-friendly layouts — P1
-- [ ] Printable documents — P2
-- [ ] Saved advanced filters — P2
+- [x] Printable documents — P2
+- [x] Saved advanced filters — P2
 
 ## 28. Plans
 
 - [x] Free trial, Starter, Professional, Business and Enterprise (editable demo plans) — P1
 - [x] Configurable values for all 13 limits — P1
 - [x] Enforced: staff, storage, white-label branding — P1
-- [ ] Enforced: monthly shipments, branches, merchants — P2
+- [x] Enforced: monthly shipments, branches, merchants — P2
 - [ ] Enforced: custom domains — P3
 - [ ] Enforced: riders — P4
 - [ ] Enforced: mobile applications — P6
@@ -664,9 +664,9 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Audit trail — P1
 - [x] Health checks — P1
 - [x] Pagination — P1
-- [ ] Large CSV imports — P2
-- [ ] Queued report generation — P2
-- [ ] Dashboard caching — P2
+- [x] Large CSV imports — P2
+- [x] Queued report generation — P2
+- [x] Dashboard caching — P2
 - [ ] Duplicate financial request prevention — P5
 - [ ] Database backups — P9
 - [ ] File backups — P9
@@ -691,7 +691,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Installation guide — P1
 - [x] Deployment guide — P1
 - [x] Demo data — P1
-- [ ] Status transition tests — P2
+- [x] Status transition tests — P2
 - [ ] Pricing tests — P5
 - [ ] COD reconciliation tests — P5
 - [ ] Duplicate payment tests — P5
