@@ -111,14 +111,38 @@ One Flutter app for the riders of every company, for Android and iOS, in `mobile
 
 ## Phase 7 — Integrations
 
-REST API, webhooks, WooCommerce, Shopify, Magento, OpenCart, carrier framework, SMS, WhatsApp, email, push.
+REST API, webhooks, notifications by email, SMS, WhatsApp, push and in the app, shop integrations, and the framework for carriers.
 
-- [ ] Every endpoint in section 23 is in the OpenAPI file, and tests validate responses against it.
-- [ ] Repeating a request with the same idempotency key returns the first response.
-- [ ] Webhooks are signed, retried with backoff, and visible in a log.
-- [ ] The same shop order arriving twice creates one shipment.
-- [ ] A provider without credentials shows "not configured" and cannot be used.
-- [ ] Each live provider is tested against its official sandbox before being marked complete.
+API
+- [ ] Every endpoint of section 23 is in the OpenAPI file, and the tests check real responses against that file.
+- [ ] A key reaches only its own merchant, and only what its scopes allow. Another merchant's or company's numbers answer like numbers that do not exist.
+- [ ] A key is shown once and stored as a hash. Revoking it, its end date and a suspended merchant stop it at once.
+- [ ] Repeating a request with the same idempotency key returns the first response, also when both arrive at the same moment. The same key with other content is refused.
+- [ ] Requests are limited per minute and by the plan per month, and every request is in a log without names, addresses or secrets.
+- [ ] The PHP, JavaScript and Python examples are run by a test against a real server.
+
+Webhooks
+- [ ] Webhooks are signed, retried with growing delays, and visible in a log, from which one can be sent again.
+- [ ] An address inside our own network cannot be called, also not through DNS or a redirect.
+
+Notifications
+- [ ] Each of the twelve events reaches the right people once, only after the change is saved, and a failing provider never stops the work itself.
+- [ ] Companies change the texts per event, channel and language, and see a preview. An unknown placeholder is refused.
+- [ ] Every message is in a log with its state. Delivery codes never appear in a log, a webhook or the panel.
+- [ ] People switch off what they do not want. The delivery code cannot be switched off.
+- [ ] A provider without credentials shows "not set up" and cannot be used.
+
+Shops
+- [ ] The same order arriving twice, by webhook and by import at the same moment, creates one shipment.
+- [ ] A webhook from a shop without a valid signature changes nothing.
+- [ ] Tracking number, status, collected cash and returns go back to the shop. What fails is tried again and is visible.
+- [ ] An order that cannot be booked waits in a list with its reason, and can be put right.
+
+Carriers
+- [ ] A new carrier is one class. Without credentials no carrier can book, and no screen shows a made-up result.
+
+Outside services
+- [ ] Each live provider is tested against its official sandbox before its box in the checklist is ticked: Twilio, WhatsApp, Shopify, WooCommerce, Magento and OpenCart.
 
 ## Phase 8 — Advanced logistics
 
@@ -148,7 +172,8 @@ Recurring billing, add-ons, shipment credits, coupons, platform invoices and pay
 | Product name, logo and domain | Production branding and DNS | before launch |
 | Email provider credentials | Real email delivery | before launch |
 | Apple and Google developer accounts, Firebase project | App release, push | 6 |
-| Shopify partner account, WooCommerce test shop | Shop integrations | 7 |
+| Test shops: Shopify (partner account), WooCommerce, Magento, OpenCart | Shop integrations | 7 |
+| Twilio account, WhatsApp Business account at Meta with approved templates | SMS and WhatsApp | 7 |
 | DHL, FedEx, UPS, Aramex sandbox accounts | Carrier adapters | 7–8 |
 | SMS and WhatsApp Business accounts | Messaging | 7 |
 | Payment gateway account | Recurring billing | 9 |

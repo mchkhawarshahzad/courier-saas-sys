@@ -83,9 +83,9 @@ erDiagram
 | roles **T** | **P1** | ulid, key, name, description, audience, is_system | unique (tenant, name), (tenant, key) |
 | role_permissions **T** | **P1** | role_id, permission_id | composite keys |
 | role_user **T** | **P1** | role_id, user_id | composite keys to both sides |
-| api_keys **T** | P7 | merchant_id, name, prefix, key_hash, scopes, last_used_at, expires_at, revoked_at | unique prefix |
-| api_request_logs **T** | P7 | api_key_id, method, path, status, duration, request_id | partitioned by month |
-| idempotency_keys **T** | P7 | key, request_hash, response, expires_at | unique (tenant, api key, key) |
+| api_keys **T** | P7 | merchant_id, user_id (service account), name, prefix, key_hash, scopes, last_used_at, expires_at, revoked_at | unique key_hash |
+| api_request_logs **T** | P7 | api_key_id, method, route, status, duration, request_id | no bodies; deleted after 30 days, in steps |
+| idempotency_keys **T** | P7 | key, request_hash, status, response, expires_at | unique (tenant, api key, key); deleted after 24 hours |
 | rider_devices **T** | P6 | user_id, installation, name, platform, app version, token_hash, push_token, last_seen_at, signed_out_at | unique token hash; one row per installation and rider; staff can sign it out |
 
 ## Network, customers and vehicles
@@ -193,11 +193,14 @@ The prepaid wallet has no table of its own: it is the ledger balance "Merchant c
 | website_settings **T** | P3 | default locale, locales, contact, social, texts per locale, switches, favicon | one row per tenant |
 | website_pages, website_sections **T** | P3 | locale, slug, kind, title, SEO, status, is_starter, version; type, content (JSON checked against the section catalogue), position, is_visible | unique (tenant, locale, slug) and (tenant, locale, kind) |
 | website_menus, website_banners, testimonials, faqs, contact_messages **T** | P3 | menu tree per place and locale; content, order and dates; messages from the contact form | |
-| notifications **T** | P7 | recipient, type, data, read_at | in-app messages; Phase 1 sends email only |
-| notification_templates, notification_channels, notification_logs **T** | P7 | event, channel, locale, body; provider, credentials (encrypted); status, provider id, attempts | |
-| notification_preferences **T** | P7 | party, event, channel, enabled | |
-| webhook_endpoints, webhook_deliveries **T** | P7 | url, secret, events; payload, status, attempts, next_attempt_at | |
-| integrations, integration_orders, integration_logs **T** | P7 | provider, store, credentials (encrypted), settings; external order id, shipment | unique (integration, external order id) |
+| happenings **T** | P7 | ulid, event, shipment, merchant or customer, subject, data, occurred_at, spread_at | written with the change itself; unique (tenant, event, subject) |
+| inbox_messages **T** | P7 | user, event, title, body, link, read_at | messages in the app |
+| push_subscriptions **T** | P7 | user, endpoint, keys | unique endpoint; deleted when the browser no longer answers |
+| message_templates, message_channels **T** | P7 | event, channel, locale, subject, body; provider, credentials (encrypted), checked_at | unique (tenant, event, channel, locale) |
+| messages **T** | P7 | happening, channel, recipient, locale, status, attempts, provider id, error, next_attempt_at | unique (happening, channel, recipient); the text of a delivery code is not kept |
+| message_preferences **T** | P7 | user or address of a receiver, event, channel, enabled | |
+| webhook_endpoints, webhook_deliveries **T** | P7 | merchant, url, secret (encrypted), events, disabled_at; happening, status, attempts, last answer, next_attempt_at | unique (endpoint, happening) |
+| integrations, integration_orders, integration_logs **T** | P7 | merchant, provider, store, credentials (encrypted), settings; external order id, content, status, reason, shipment; what was sent back and its answer | unique (integration, external order id) |
 | carrier_accounts, carrier_shipments, carrier_invoices **T** | P7–8 | carrier, credentials (encrypted); external number, label; reconciliation | |
 | customs_declarations, customs_items **T** | P8 | shipment, incoterm, invoice no.; HS code, origin, quantity, value | |
 | restricted_commodities **T** | P8 | country, HS prefix or keyword, action | |

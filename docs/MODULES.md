@@ -332,3 +332,70 @@ Handing in cash, new delivery codes and signing in need a connection. Location i
 
 Push messages go through Firebase, from the queue, and say only that something changed. The app then asks for the work.
 
+### API (Phase 7)
+
+`https://<company>/api/v1`, with `Authorization: Bearer <key>`. A key belongs to one merchant and is made in the portal by whoever holds `portal.api`, or by staff for the merchant. It has a name, scopes and perhaps an end date. Behind each key stands a service account of that merchant, so that the API goes through the same booking, requests and visibility rules as the portal, and history shows which key did something. Service accounts cannot sign in and do not appear in the team.
+
+| Scope | Endpoints |
+|---|---|
+| `shipments.read` | list, show, track, labels, proof of delivery |
+| `shipments.write` | book one, book up to 100, cancel |
+| `requests.write` | pickup requests |
+| `rates.read` | rate quotation, services, branches |
+| `finance.read` | COD statement, settlements, invoices |
+| `webhooks.manage` | webhook subscriptions |
+
+- **Same request twice:** writes need an `Idempotency-Key`. The first request stores a row under a unique key before it works; a second one waits for its result and gets the same answer. Keys are kept for 24 hours.
+- **Limits:** 120 requests a minute for each key, and the monthly number of the plan for the company. Both are in response headers.
+- **Errors** have one shape: `code`, `message`, `errors`, `request_id`.
+- **Log:** method, path without numbers, status, duration, key and request id, for 30 days. No bodies.
+- **Versions:** the version is in the path. Within a version only additions are made.
+
+### Events and notifications (Phase 7)
+
+```mermaid
+flowchart LR
+  A[Status change, settlement, invoice, payment] -->|same transaction| B[(happenings)]
+  B -->|after commit, queue| C{Who and how}
+  C --> D[Messages: email, SMS, WhatsApp, push, in the app]
+  C --> E[Webhooks]
+  C --> F[Shops]
+```
+
+A happening is written in the same transaction as the change, so it is neither lost nor sent for something that was rolled back. A job then writes one row per message, unique for happening, channel and recipient, and one job sends each. A scheduled command picks up happenings whose job got lost.
+
+| Event | Sender or merchant | Receiver |
+|---|---|---|
+| Booking confirmation, pickup confirmation | yes | – |
+| Dispatched, in transit | in the app only | yes, off at first |
+| Out for delivery | – | yes |
+| Delivery code | – | always, on every channel that is set up |
+| Delivered, failed delivery | yes | yes |
+| Return initiated | yes | – |
+| COD settlement completed, invoice generated, payment received | yes | – |
+
+- **Texts:** the company changes them per event, channel and language. Placeholders come from a fixed list per event. Without an own text the standard text of the language is used.
+- **Providers:** email through the company's own SMTP server, or the platform's; SMS through Twilio; WhatsApp through Meta's Cloud API, which needs templates approved by Meta; push to browsers by the Web Push standard, and to the rider app through Firebase. Credentials are encrypted, never shown again, and can be tried with a message to oneself.
+- **Failures:** a temporary error is retried after 1, 5, 30 and 120 minutes. A final one, such as a wrong number, is not.
+- **Preferences:** merchants and customers choose event and channel in their account. Receivers without an account stop email with a link in the message, and SMS by replying STOP at Twilio.
+
+### Webhooks (Phase 7)
+
+`POST` with JSON. `X-Courier-Signature: t=<time>,v1=<HMAC-SHA256 of "time.body">`. Any 2xx answer within 10 seconds counts as received. Otherwise it is sent again after 1, 5 and 30 minutes, 2, 6, 12 and 24 hours. After 3 days without any success the endpoint is switched off and the merchant told. The order is not guaranteed; each event has an id and a time. Only HTTPS, only public addresses, no redirects; the address that was checked is the one connected to.
+
+### Shops (Phase 7)
+
+| Shop | Orders come by | Results go back by |
+|---|---|---|
+| WooCommerce | signed webhook and import through its REST API | order note, status and meta data |
+| Shopify | signed webhook and import through its GraphQL Admin API | fulfilment with tracking number, order marked as paid |
+| Magento / Adobe Commerce | import through its REST API every 5 minutes | shipment with track, order comment |
+| OpenCart | our extension, signed | the same extension |
+| Custom PHP website | our PHP client | webhooks |
+| Anything else | `POST /api/v1/orders` | webhooks |
+
+An order becomes one row, unique for shop and order number, before anything is booked. The merchant chooses whether orders are booked at once or wait for a click, which states of an order count, where parcels are collected, and which service is used. An order that cannot be booked keeps its reason in the list. Every call to a shop is in the log of the integration, without credentials.
+
+### Carriers (Phase 7, used in Phase 8)
+
+`CarrierAdapter` describes what a carrier can do: rates, booking, label, tracking, cancellation, pickup. Each carrier is one class that names its credentials and abilities. A company sets up accounts under Carriers, and only an account whose credentials the carrier has accepted can be used. Phase 7 contains the framework and one adapter for partners that run this same platform, tested between two companies. DHL, FedEx, UPS and Aramex follow in Phase 8 with their sandbox accounts.
