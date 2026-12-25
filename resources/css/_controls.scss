@@ -171,6 +171,7 @@ dialog.confirm { border: 1px solid var(--line); border-radius: var(--bs-border-r
 .flex-none { flex: none; }
 .chip a[aria-current] { font-weight: 600; box-shadow: inset 0 -3px var(--accent); }
 .log li .num { white-space: nowrap; }
+.log li a:not(.btn) { display: inline-block; min-height: 24px; }
 .log li > .tag { align-self: flex-start; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .chip { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface); a { padding: .3rem .25rem .3rem .75rem; color: var(--ink); text-decoration: none; &:hover { text-decoration: underline; } } button { border: 0; background: none; color: var(--ink-soft); min-width: 28px; min-height: 28px; } }

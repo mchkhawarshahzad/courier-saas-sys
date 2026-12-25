@@ -6,8 +6,8 @@
 | 2. Courier operations | **Complete** | 64 of 64 |
 | 3. Customer website | **Complete** | 58 of 58 |
 | 4. Network operations | **Complete** | 89 of 89 |
-| 5. Financial management | Next | 0 of 110 |
-| 6. Mobile application | Not started | 0 of 27 |
+| 5. Financial management | **Complete** | 110 of 110 |
+| 6. Mobile application | Next | 0 of 27 |
 | 7. Integrations | Not started | 0 of 69 |
 | 8. Advanced logistics | Not started | 0 of 62 |
 | 9. Commercial SaaS | Not started | 0 of 39 |
@@ -176,6 +176,52 @@ The upgrade was tried on a database filled by the Phase 3 version: every piece g
 - Without a position, an address is matched to an area by postcode or city. Looking up positions from addresses needs a geocoding service (Phase 8).
 - The new Arabic and Urdu texts, like the earlier ones, need a native reader.
 
-## Next: Phase 5
+## Phase 5
 
-Pricing engine, cash on delivery, settlements, invoices, accounting. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| Table of priced examples | `PricingTest`: 132 examples, worked out by a separate script with exact fractions |
+| Published versions never change | `PricingTest`: refused by the model, the next version starts on its day, booked shipments keep their lines. The browser test `finance.flow` publishes a price and sees it charged |
+| Debits equal credits | `LedgerTest`: 10,000 random postings in three currencies, in four runs with different seeds, compared with a separate count in whole cents |
+| Rider, branch, transit and head office balances | `CashTest` compares the accounts after every step |
+| Eleven steps, on screen | `finance.flow` in the browser: counter, rider's phone, cash desk, settlement by two people, payout, merchant portal. `CashTest` and `FinanceScreensTest` add the transfer to the bank |
+| Twice submitted, posted once | `MoneyRaceTest`: four processes at the same moment hand in, count, settle, pay out, record and refund |
+| Entries cannot change | `LedgerTest`: refused by the model, and an amount changed with SQL is found by the check |
+| Two people; checked accounts | `CashTest`, `FinanceScreensTest` |
+| Settled once, invoiced once | `MoneyRaceTest`, unique keys in MySQL |
+| Shortage stays visible | `CashTest` |
+| Limits and prepaid balances | `MoneyRaceTest`: five bookings at once, two and three fit |
+| Scheduled invoices | `FinanceReportTest`: weekly and monthly, in the company's time zone, run twice; `MoneyRaceTest`: run four times at once |
+| Figures equal the ledger | `FinanceReportTest` compares the money reports and the dashboard with sums over the journal lines |
+| Own money only | `FinanceScreensTest`, `FinanceReportTest`: another branch, merchant, rider and company |
+
+The upgrade was tried on a database filled by the Phase 4 version: rates became price lists, open shipments were charged, and deliveries, cash and settlements went on with the books in balance.
+
+Every page was opened in the browser at five sizes and in both colour schemes, with axe. The books of the three demo companies, about a month of work each, pass the check.
+
+### Defects found by these checks and fixed
+
+- A platform administrator could not create a company any more: its first price list named the administrator as one of the company's own people.
+- A merchant could not open an invoice that contained a shipment.
+- A rider could not be saved by somebody without access to finance, because the pay fields were required although they were not shown.
+- Cash that receivers still had to pay was shown nowhere.
+- City names on invoices went through the translation.
+- Amounts broke after the currency in narrow boxes.
+
+### Known limits
+
+- Bank transfers are carried out in the company's own bank: the program writes a file with the payouts and records the reference. There is no connection to a bank, and no import of bank statements. Card payments and payment links come in Phase 9.
+- The bank file is a plain CSV. Banks with a format of their own need a converter.
+- Exchange rates are typed in. Fetching them is Phase 8.
+- Distance prices use the straight line between two positions. Road distance is Phase 8.
+- A shipment delivered before this version has no collection in the ledger. Such cash is settled outside the program; see [DEPLOYMENT.md](DEPLOYMENT.md).
+- The rider's pay is a fixed amount for each delivery and pickup. Payroll is not part of the product.
+- Tax reports list what was charged and paid. Filing in the format of a country's tax office is not included.
+- Same-day, next-day and economy services are prepared for new companies and switched off until they have prices. Companies from before this version add them under Services.
+- The new Arabic and Urdu texts need a native reader, like the earlier ones.
+
+## Next: Phase 6
+
+The rider app in Flutter. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).

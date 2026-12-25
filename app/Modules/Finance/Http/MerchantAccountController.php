@@ -8,6 +8,7 @@ use App\Core\Support\Period;
 use App\Modules\Finance\Credit;
 use App\Modules\Finance\Invoicing;
 use App\Modules\Finance\Ledger;
+use App\Modules\Finance\Models\CashCollection;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Payments;
 use App\Modules\Finance\Payouts;
@@ -93,10 +94,11 @@ class MerchantAccountController
         return $invoice ? redirect()->route('tenant.invoices.show', $invoice)->with('status', __('Invoice issued.')) : back()->with('error', __('There are no charges to invoice.'));
     }
 
-    /** @return array<string, Money> what the merchant has with the company, by account */
+    /** @return array<string, Money> what the merchant has with the company, by account, and what receivers still have to pay */
     public static function balances(Ledger $ledger, Merchant $merchant, string $currency): array
     {
-        return array_map(fn (string $purpose) => $ledger->balance($purpose, $currency, $merchant->id), ['cod' => 'cod_payable', 'settled' => 'settlements_payable', 'credit' => 'merchant_credit', 'reserved' => 'reserved', 'uninvoiced' => 'uninvoiced', 'owed' => 'receivables']);
+        return ['expected' => Money::of((string) CashCollection::expected()->where('merchant_id', $merchant->id)->where('currency', $currency)->sum('cod_amount'), $currency)]
+            + array_map(fn (string $purpose) => $ledger->balance($purpose, $currency, $merchant->id), ['cod' => 'cod_payable', 'settled' => 'settlements_payable', 'credit' => 'merchant_credit', 'reserved' => 'reserved', 'uninvoiced' => 'uninvoiced', 'owed' => 'receivables']);
     }
 
     /** @return array{0: string, 1: Period} */

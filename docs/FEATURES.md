@@ -8,12 +8,12 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | 2 | 64 | 64 |
 | 3 | 58 | 58 |
 | 4 | 89 | 89 |
-| 5 | 0 | 110 |
+| 5 | 110 | 110 |
 | 6 | 0 | 27 |
 | 7 | 0 | 69 |
 | 8 | 0 | 62 |
 | 9 | 0 | 39 |
-| **All** | **290** | **597** |
+| **All** | **400** | **597** |
 
 ## 2. Multi-tenant architecture
 
@@ -34,9 +34,9 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] White-label customer website — P3
 - [x] White-label tracking page — P3
 - [x] Configurable languages, including right-to-left — P3
-- [ ] Independent financial records — P5
-- [ ] Independent pricing configuration — P5
-- [ ] Multiple currencies per tenant — P5
+- [x] Independent financial records — P5
+- [x] Independent pricing configuration — P5
+- [x] Multiple currencies per tenant — P5
 - [ ] Independent notification templates — P7
 - [ ] Isolation of APIs — P7
 - [ ] Independent franchises — P8
@@ -109,10 +109,10 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Picked-up shipments — P4
 - [x] Rider performance — P4
 - [x] Live delivery map — P4
-- [ ] COD collected — P5
-- [ ] COD pending settlement — P5
-- [ ] Merchant outstanding balances — P5
-- [ ] Revenue and expenses — P5
+- [x] COD collected — P5
+- [x] COD pending settlement — P5
+- [x] Merchant outstanding balances — P5
+- [x] Revenue and expenses — P5
 
 ## 5. Public website and CMS
 
@@ -198,7 +198,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Incoming and outgoing shipments — P2
 - [x] Branch reports — P2
 - [x] Assigned riders — P4
-- [ ] Branch cash accounts — P5
+- [x] Branch cash accounts — P5
 - [ ] Franchise registration — P8
 - [ ] Agreement records — P8
 - [ ] Commission rules — P8
@@ -237,32 +237,32 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 ## 10. Pricing engine
 
 - [x] Basic flat and weight-slab rates by service — P2
-- [ ] Country-based — P5
-- [ ] City-based — P5
-- [ ] Zone-based — P5
-- [ ] Distance-based — P5
-- [ ] Weight-based and slabs — P5
-- [ ] Volumetric weight — P5
-- [ ] Domestic pricing — P5
-- [ ] International pricing — P5
-- [ ] Express, standard, same-day, next-day and economy services — P5
-- [ ] COD charges — P5
-- [ ] Return charges — P5
-- [ ] Fuel surcharges — P5
-- [ ] Remote area surcharges — P5
-- [ ] Insurance — P5
-- [ ] Taxes — P5
-- [ ] Minimum charges — P5
-- [ ] Additional piece charges — P5
-- [ ] Merchant-specific pricing — P5
-- [ ] Contract pricing — P5
-- [ ] Promotional discounts — P5
-- [ ] Effective and expiry dates — P5
-- [ ] Currency conversion — P5
-- [ ] Rate card version history — P5
-- [ ] Quotation calculator — P5
-- [ ] Test before publishing — P5
-- [ ] Permanent breakdown per shipment — P5
+- [x] Country-based — P5
+- [x] City-based — P5
+- [x] Zone-based — P5
+- [x] Distance-based — P5
+- [x] Weight-based and slabs — P5
+- [x] Volumetric weight — P5
+- [x] Domestic pricing — P5
+- [x] International pricing — P5
+- [x] Express, standard, same-day, next-day and economy services — P5
+- [x] COD charges — P5
+- [x] Return charges — P5
+- [x] Fuel surcharges — P5
+- [x] Remote area surcharges — P5
+- [x] Insurance — P5
+- [x] Taxes — P5
+- [x] Minimum charges — P5
+- [x] Additional piece charges — P5
+- [x] Merchant-specific pricing — P5
+- [x] Contract pricing — P5
+- [x] Promotional discounts — P5
+- [x] Effective and expiry dates — P5
+- [x] Currency conversion — P5
+- [x] Rate card version history — P5
+- [x] Quotation calculator — P5
+- [x] Test before publishing — P5
+- [x] Permanent breakdown per shipment — P5
 
 ## 11. Merchant portal
 
@@ -286,12 +286,12 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Return requests — P3
 - [x] Multiple stores and warehouses — P3
 - [x] Reports and exports — P3
-- [ ] COD dashboard — P5
-- [ ] COD settlement history — P5
-- [ ] Invoice downloads — P5
-- [ ] Account statements — P5
-- [ ] Outstanding balance — P5
-- [ ] Rate card — P5
+- [x] COD dashboard — P5
+- [x] COD settlement history — P5
+- [x] Invoice downloads — P5
+- [x] Account statements — P5
+- [x] Outstanding balance — P5
+- [x] Rate card — P5
 - [ ] API credentials — P7
 - [ ] Webhook configuration — P7
 - [ ] Notifications — P7
@@ -315,9 +315,9 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Rider performance — P4
 - [x] Attendance — P4
 - [x] Delivery history — P4
-- [ ] COD collection — P5
-- [ ] Cash handover — P5
-- [ ] Delivery commission — P5
+- [x] COD collection — P5
+- [x] Cash handover — P5
+- [x] Delivery commission — P5
 - [ ] Live location in working periods — P6
 
 ## 13. Flutter rider app
@@ -359,63 +359,63 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Notes — P4
 - [x] Downloadable PDF — P4
 - [x] Mandatory proof settings per tenant — P4
-- [ ] Collected COD amount — P5
+- [x] Collected COD amount — P5
 
 ## 15. Cash on delivery
 
-- [ ] Eleven-step COD lifecycle — P5
-- [ ] COD receivable — P5
-- [ ] COD collected — P5
-- [ ] Rider balance — P5
-- [ ] Branch balance — P5
-- [ ] Head office balance — P5
-- [ ] Cash in transit — P5
-- [ ] Merchant payable — P5
-- [ ] Settlement batches — P5
-- [ ] Partial settlements — P5
-- [ ] Approval workflow — P5
-- [ ] Bank transfer reference — P5
-- [ ] Bank payment export — P5
-- [ ] Payout statements — P5
-- [ ] COD deductions — P5
-- [ ] Return charges — P5
-- [ ] Adjustments — P5
-- [ ] Discrepancies — P5
-- [ ] Shortage and excess — P5
-- [ ] Reconciliation reports — P5
-- [ ] Multi-currency settlements — P5
-- [ ] Immutable transaction history — P5
+- [x] Eleven-step COD lifecycle — P5
+- [x] COD receivable — P5
+- [x] COD collected — P5
+- [x] Rider balance — P5
+- [x] Branch balance — P5
+- [x] Head office balance — P5
+- [x] Cash in transit — P5
+- [x] Merchant payable — P5
+- [x] Settlement batches — P5
+- [x] Partial settlements — P5
+- [x] Approval workflow — P5
+- [x] Bank transfer reference — P5
+- [x] Bank payment export — P5
+- [x] Payout statements — P5
+- [x] COD deductions — P5
+- [x] Return charges — P5
+- [x] Adjustments — P5
+- [x] Discrepancies — P5
+- [x] Shortage and excess — P5
+- [x] Reconciliation reports — P5
+- [x] Multi-currency settlements — P5
+- [x] Immutable transaction history — P5
 
 ## 16. Finance and accounting
 
 - [x] Decimal money type (no floats) — P1
-- [ ] Chart of accounts — P5
-- [ ] Accounts receivable — P5
-- [ ] Accounts payable — P5
-- [ ] Cash book — P5
-- [ ] Bank accounts — P5
-- [ ] Income — P5
-- [ ] Expenses — P5
-- [ ] Journal entries — P5
-- [ ] Merchant invoices — P5
-- [ ] Credit notes — P5
-- [ ] Debit notes — P5
-- [ ] Receipts — P5
-- [ ] Payment allocation — P5
-- [ ] Tax configuration — P5
-- [ ] Credit limits — P5
-- [ ] Prepaid wallets — P5
-- [ ] Postpaid accounts — P5
-- [ ] Automatic invoicing — P5
-- [ ] Weekly and monthly billing — P5
-- [ ] COD invoice compensation — P5
-- [ ] Profit and loss — P5
-- [ ] Revenue by branch — P5
-- [ ] Revenue by service — P5
-- [ ] Outstanding balances — P5
-- [ ] Audit reports — P5
-- [ ] Double-entry posting — P5
-- [ ] Correction by reversal only — P5
+- [x] Chart of accounts — P5
+- [x] Accounts receivable — P5
+- [x] Accounts payable — P5
+- [x] Cash book — P5
+- [x] Bank accounts — P5
+- [x] Income — P5
+- [x] Expenses — P5
+- [x] Journal entries — P5
+- [x] Merchant invoices — P5
+- [x] Credit notes — P5
+- [x] Debit notes — P5
+- [x] Receipts — P5
+- [x] Payment allocation — P5
+- [x] Tax configuration — P5
+- [x] Credit limits — P5
+- [x] Prepaid wallets — P5
+- [x] Postpaid accounts — P5
+- [x] Automatic invoicing — P5
+- [x] Weekly and monthly billing — P5
+- [x] COD invoice compensation — P5
+- [x] Profit and loss — P5
+- [x] Revenue by branch — P5
+- [x] Revenue by service — P5
+- [x] Outstanding balances — P5
+- [x] Audit reports — P5
+- [x] Double-entry posting — P5
+- [x] Correction by reversal only — P5
 
 ## 17. Returns
 
@@ -435,7 +435,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Return tracking — P4
 - [x] Return inventory — P4
 - [x] Return performance report — P4
-- [ ] Return charges — P5
+- [x] Return charges — P5
 
 ## 18. Dispatch
 
@@ -587,17 +587,17 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Route performance — P4
 - [x] Delivery success rate — P4
 - [x] First-attempt rate — P4
-- [ ] COD collection — P5
-- [ ] COD outstanding — P5
-- [ ] COD settlement — P5
-- [ ] Rider cash reconciliation — P5
-- [ ] Branch cash reconciliation — P5
-- [ ] Revenue — P5
-- [ ] Expenses — P5
-- [ ] Profitability — P5
-- [ ] Invoices — P5
-- [ ] Tax — P5
-- [ ] Customer outstanding — P5
+- [x] COD collection — P5
+- [x] COD outstanding — P5
+- [x] COD settlement — P5
+- [x] Rider cash reconciliation — P5
+- [x] Branch cash reconciliation — P5
+- [x] Revenue — P5
+- [x] Expenses — P5
+- [x] Profitability — P5
+- [x] Invoices — P5
+- [x] Tax — P5
+- [x] Customer outstanding — P5
 - [ ] Franchise performance — P8
 - [ ] SLA compliance — P8
 
@@ -667,7 +667,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Large CSV imports — P2
 - [x] Queued report generation — P2
 - [x] Dashboard caching — P2
-- [ ] Duplicate financial request prevention — P5
+- [x] Duplicate financial request prevention — P5
 - [ ] Database backups — P9
 - [ ] File backups — P9
 - [ ] Restore documentation with tested restore — P9
@@ -692,10 +692,10 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Deployment guide — P1
 - [x] Demo data — P1
 - [x] Status transition tests — P2
-- [ ] Pricing tests — P5
-- [ ] COD reconciliation tests — P5
-- [ ] Duplicate payment tests — P5
-- [ ] Ledger balance tests — P5
+- [x] Pricing tests — P5
+- [x] COD reconciliation tests — P5
+- [x] Duplicate payment tests — P5
+- [x] Ledger balance tests — P5
 - [ ] Mobile sync tests — P6
 - [ ] API response tests — P7
 - [ ] Tenant onboarding wizard extensions (data import, sample shipment) — P9

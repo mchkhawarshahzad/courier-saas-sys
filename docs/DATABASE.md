@@ -147,33 +147,41 @@ erDiagram
 
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
-| zones, zone_locations **T** | P5 | name, scope; country, state, city, postal range | |
-| rate_cards **T** | P5 | name, kind (default, contract, promotion), merchant_id, currency | |
-| rate_card_versions **T** | P5 | version, status (draft, published, retired), effective_from/to | published versions are immutable |
-| rate_rules **T** | P5 | version_id, service, from/to zone or city, weight from/to, base, per step, step, distance rate, extra piece, minimum, priority | |
-| surcharges **T** | P5 | version_id, kind (fuel, remote, COD, return, insurance), basis, value, min, max | |
-| tax_rates **T** | P5 | name, rate, applies_to, country, valid from/to | |
-| promotions **T** | P5 | code, type, value, conditions, limits | |
-| exchange_rates **T** | P5/P8 | base, quote, rate, source, effective_at | history, never overwritten |
+| exchange_rates **T** | P5 | base_currency, currency, rate, effective_on | a new rate is a new row |
+| price_zones, price_zone_places **T** | P5 | name; country, city, postcode prefix | unique (tenant, name) |
+| rate_cards **T** | P5 | name, merchant (empty: the company's own list), currency | one in use per owner and currency |
+| rate_card_versions **T** | P5 | version, status (draft, published), effective_from/to, weight step, who published it | unique (list, version); one draft per list; a published version is immutable |
+| rate_rules, rate_slabs **T** | P5 | service, scope, from and to (country, city or area), free km, per km, extra piece, minimum; weight up to, amount, step, per step | the most exact rule wins |
+| rate_surcharges **T** | P5 | kind (fuel, remote, COD, insurance, return, other), basis, value, minimum, maximum, area, service, taxable | |
+| tax_rates **T** | P5 | percent, applies to, country, valid from/to | |
+| promotions **T** | P5 | code, kind, value, maximum, minimum order, service, merchant, dates, limit, used | unique (tenant, code) |
+| shipments (added) | P5 | rate_card_version, promotion, exchange_rate, is_reserved | the price lines stay in shipment_charges |
 
 ## COD and accounting
 
+Columns named `live_…` are computed by MySQL and empty once a row is reversed or void. A unique key on them allows one valid row and any number of undone ones.
+
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
-| ledger_accounts **T** | P5 | code, name, type, parent, currency, party type/id | unique (tenant, code) |
-| journal_entries **T** | P5 | number, date, description, source type/id/purpose, reversal_of_id, posted_by | unique (tenant, source type, id, purpose): posts once |
-| journal_lines **T** | P5 | entry_id, account_id, debit, credit, currency, base amount | check: exactly one of debit or credit is positive |
-| fiscal_periods **T** | P5 | starts, ends, closed_at | no posting to closed periods |
-| cod_collections **T** | P5 | shipment_id, rider_id, amount, method, status, operation_id | unique (tenant, shipment); unique (tenant, operation_id) |
-| cash_handovers, cash_handover_items **T** | P5 | from/to holder, declared, counted, difference, status, verified_by | |
-| cash_discrepancies **T** | P5 | handover_id, amount, kind, resolution | |
-| settlements, settlement_items **T** | P5 | merchant, number, period, gross, deductions, net, status, prepared_by, approved_by; kind, shipment | COD item unique per shipment while not void |
-| payouts **T** | P5 | settlement_id, amount, bank reference, status | unique (tenant, reference) |
-| invoices, invoice_items **T** | P5 | number, merchant, period, status, totals; shipment, description, tax | unique (tenant, number) |
-| credit_notes, debit_notes **T** | P5 | invoice_id, number, amount, reason | |
-| payments, payment_allocations **T** | P5 | party, method, amount, reference; invoice_id, amount | unique (tenant, method, reference) |
-| wallet_entries **T** | P5 | merchant_id, type, amount, balance_after | append-only |
-| bank_accounts, expenses **T** | P5 | bank details; category, branch, amount, receipt | |
+| finance_settings **T** | P5 | settle after (counted or received), days to pay, tax number, closed through | one row per company |
+| ledger_accounts **T** | P5 | code, name, type, purpose, party (branch, rider, merchant, supplier, bank) | unique (tenant, code) and (tenant, purpose) |
+| ledger_heads **T** | P5 | last number, last hash | the lock that keeps postings of a company in order |
+| journal_entries **T** | P5 | number, date, description, source type and id, purpose, reversal_of, previous hash, hash | unique (tenant, source type, source id, purpose): posts once; no updates or deletes |
+| journal_lines **T** | P5 | account, party, branch, service, currency, debit, credit, both in the base currency | |
+| ledger_balances **T** | P5 | account, party, currency, amount, base amount | unique per account, party and currency; recomputed by the check |
+| bank_accounts, merchant_bank_accounts **T** | P5 | bank, account number (encrypted), currency; merchant, status, who checked it | |
+| cash_collections **T** | P5 | shipment, kind (delivery, sender, return), merchant, rider, branch, COD and charge amounts, state, handover, remittance | one valid per shipment and kind |
+| cash_transfers **T** | P5 | number, kind (handover, remittance), from, to, amount, counted, reference | unique (tenant, operation) |
+| cash_differences **T** | P5 | transfer, rider, branch, amount, decision, note, who decided | |
+| merchant_charges **T** | P5 | merchant, shipment, kind, net, tax, invoice | one valid per shipment and kind; on one invoice |
+| invoices, invoice_items **T** | P5 | kind (invoice, credit note, debit note), number, related invoice, dates, totals, settled | unique (tenant, number); one per merchant, currency and period |
+| payments, payment_allocations **T** | P5 | number, method, amount, allocated, reference; invoice, payment or credit note | unique valid reference per method |
+| settlements, settlement_items **T** | P5 | number, batch, gross, deductions, net, paid, status, prepared by, approved by; collection, charge, invoice or adjustment | a collection and a charge in one valid settlement |
+| payouts **T** | P5 | kind (settlement, sender, rider, refund), payee, amount, status, account, reference | unique valid reference; one per sender's collection |
+| rider_earnings **T** | P5 | rider, shipment, kind, amount, payout | one valid per shipment and kind |
+| suppliers, expenses **T** | P5 | name; account, branch, supplier, net, tax, paid from, receipt | corrected by a reversal |
+
+The prepaid wallet has no table of its own: it is the ledger balance "Merchant credit".
 
 ## Website, communication, integrations, support
 

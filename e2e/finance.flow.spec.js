@@ -12,7 +12,8 @@ test('collected cash goes from the door to the bank account of the merchant', as
     // A parcel of a merchant with cash on delivery, brought to the counter.
     await office.goto(`${site}/app/counter`);
     await office.getByLabel('Branch').first().selectOption({ label: 'LHE · Lahore Head Office' }).catch(() => {});
-    await office.locator('#merchant').selectOption({ label: 'Juniper Home' });
+    const shop = office.locator('#merchant');
+    await shop.selectOption(await shop.locator('option', { hasText: 'Juniper Home' }).getAttribute('value'));
     const receiver = `Cash ${Date.now()}`;
     for (const [key, value] of [['name', receiver], ['phone', '+92 300 7770003'], ['line1', '4 Money Lane'], ['city', 'Lahore']]) await office.locator(`#receiver-${key}`).fill(value);
     await office.locator('#piece-0-weight').fill('1');
@@ -51,14 +52,14 @@ test('collected cash goes from the door to the bank account of the merchant', as
     // The office counts, one note short at first.
     await office.goto(`${site}/app/cash`);
     await office.locator('#branch').selectOption({ label: 'LHE · Lahore Head Office' });
-    await expect(office.locator('main .page-head, main')).toContainText('LHE · Lahore Head Office');
+    await expect(office.locator('.page-head p')).toContainText('LHE · Lahore Head Office');
     await expect(office.locator('h2', { hasText: 'Count now' })).toBeVisible();
     const before = await till(office);
     await office.locator('li', { hasText: 'PKR 2,500.00' }).getByRole('link', { name: 'Count', exact: true }).last().click();
     const counted = office.getByLabel('Counted amount');
     await counted.fill('2400');
     await office.getByRole('button', { name: 'Confirm' }).click();
-    await expect(office.locator('main')).toContainText('but PKR 2,500.00 is expected');
+    await expect(office.getByText(/but PKR 2,500.00 is expected/).first()).toBeVisible();
     await counted.fill('2500');
     await office.getByRole('button', { name: 'Confirm' }).click();
     await office.goto(`${site}/app/cash`);
@@ -83,6 +84,13 @@ test('collected cash goes from the door to the bank account of the merchant', as
     await form.getByRole('button', { name: 'Pay out' }).click();
     const net = money(await finance.locator('.figure-cell', { hasText: 'To pay' }).innerText());
     const settlement = await finance.locator('main .mono').first().textContent();
+    await finance.goto(`${site}/app/payouts`);
+    await finance.locator('tr', { hasText: settlement }).getByRole('button', { name: 'Confirm' }).click();
+    const reference = `TRF${Date.now()}`;
+    await finance.getByRole('dialog').getByLabel('Bank reference').fill(reference);
+    await finance.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
+    await finance.goto(address);
+    await expect(finance.locator('.page-head')).toContainText('Completed');
 
     // The merchant sees the same amount.
     const merchant = await browser.newPage();
@@ -90,6 +98,7 @@ test('collected cash goes from the door to the bank account of the merchant', as
     await merchant.goto(`${site}/merchant/settlements`);
     await merchant.getByRole('link', { name: settlement }).click();
     await expect(merchant.locator('main')).toContainText(number);
+    await expect(merchant.locator('main')).toContainText(reference);
     expect(money(await merchant.locator('.figure-cell', { hasText: 'For you' }).innerText())).toBe(net);
     for (const p of [phone, finance, merchant]) await p.close();
 });
@@ -111,7 +120,7 @@ test('a new price is published and charged from today', async ({ page }) => {
     const amount = page.locator('#r0-s0-amount');
     await amount.fill('77.70');
     await page.getByRole('button', { name: 'Save draft' }).click();
-    await expect(page.getByText(/^Saved/).first()).toBeVisible();
+    await expect(page.getByText('Draft saved.')).toBeVisible();
     expect(await price()).not.toContain('77.70');
     await page.goto(`${base}/app/prices`);
     await page.locator('tr', { hasText: 'Everyone' }).locator('a.main').click();

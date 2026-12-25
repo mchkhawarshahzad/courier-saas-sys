@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * For companies that existed before the ledger. Sets up their accounts and charges the open shipments of merchants with an account.
- * Cash collected before is not invented: enter what is still owed as an opening entry.
+ * Cash collected before is not invented. It is settled the way it was until then.
  */
 class InstallFinance extends Command
 {

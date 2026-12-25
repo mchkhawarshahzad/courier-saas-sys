@@ -84,7 +84,7 @@ class Figures
     public function money(ReportFilters $filters): array
     {
         $reports = ReportCatalogue::for($filters->user);
-        $wanted = ['cod-collection' => ['COD' => 'COD collected'], 'cod-outstanding' => ['Owed' => 'COD owed to merchants'], 'outstanding' => ['Owed' => 'Merchants owe'], 'profit' => ['Income' => 'Income', 'Expenses' => 'Expenses', 'Profit' => 'Profit', 'Loss' => 'Loss']];
+        $wanted = ['cod-collection' => ['COD' => 'COD collected'], 'cod-outstanding' => ['To be collected' => 'COD to be collected', 'Owed' => 'COD owed to merchants'], 'outstanding' => ['Owed' => 'Merchants owe'], 'profit' => ['Income' => 'Income', 'Expenses' => 'Expenses', 'Profit' => 'Profit', 'Loss' => 'Loss']];
         $wanted = array_intersect_key($wanted, $reports);
         $key = 'money:'.sha1((string) json_encode([$this->access->ids($filters->user), $filters->toArray(), array_keys($wanted)]));
 

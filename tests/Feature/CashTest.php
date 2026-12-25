@@ -2,18 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Money\Money;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Dispatch\Dispatcher;
 use App\Modules\Dispatch\RunWork;
 use App\Modules\Finance\CashDesk;
+use App\Modules\Finance\Ledger;
+use App\Modules\Finance\Models\BankAccount;
 use App\Modules\Finance\Models\CashCollection;
 use App\Modules\Finance\Models\CashDifference;
 use App\Modules\Finance\Models\FinanceSettings;
 use App\Modules\Finance\Models\Invoice;
+use App\Modules\Finance\Models\MerchantBankAccount;
 use App\Modules\Finance\Models\Settlement;
 use App\Modules\Finance\Payouts;
 use App\Modules\Finance\Settlements;
 use App\Modules\Finance\ShipmentMoney;
+use App\Modules\Pricing\Models\ExchangeRate;
 use App\Modules\Returns\Returns;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\Models\Shipment;
@@ -120,6 +126,50 @@ class CashTest extends TestCase
         $third = $pay(fn ($p) => $p->order($manager, $settlement, $this->pkr('1500'), $bank, $to, $this->id()));
         $pay(fn ($p) => $p->confirm($manager, $third, 'TRF-2', today()->toDateString()));
         $this->assertHolds(['settlements_payable' => '0.00', 'bank' => '500.00'], $t, 'paid again');
+    }
+
+    public function test_each_currency_is_collected_settled_and_paid_by_itself(): void
+    {
+        [$t, $b, $r] = [$this->tenant, $this->branch, $this->rider];
+        $this->in($t, fn () => ExchangeRate::create(['base_currency' => 'PKR', 'currency' => 'USD', 'rate' => '280', 'effective_on' => '2020-01-01']));
+        $merchant = $this->merchant($t, ['billing_type' => 'account']);
+        $ship = fn (string $currency, string $cod) => $this->delivered($t, $b, $r, ['merchant' => $merchant->ulid, 'payment_method' => 'account', 'currency' => $currency, 'cod_amount' => $cod]);
+        $ship('USD', '50');
+        $ship('PKR', '3000');
+
+        $this->in($t, function () use ($t, $b, $r, $merchant) {
+            [$desk, $owner, $manager] = [app(CashDesk::class), $this->owner($t), $this->staff($t, 'finance_manager', 'Second Person')];
+            $bank = BankAccount::create(['name' => 'Dollars', 'bank_name' => 'HBL', 'account_number' => 'PK2', 'currency' => 'USD']);
+            $balance = fn (string $of, string $currency) => app(Ledger::class)->balance($of, $currency)->format();
+            $dollars = $desk->handOver($r->user, $r, $b, 'USD', null, $this->id());
+            $this->assertSame(['USD', '50.0000'], [$dollars->currency, $dollars->amount]);
+            $desk->count($owner, $dollars, '50');
+            $desk->count($owner, $rupees = $desk->handOver($r->user, $r, $b, 'PKR', null, $this->id()), $rupees->amount);
+            $sent = $desk->send($owner, $b, $bank, Money::of('50', 'USD'), 'SLIP', null, $this->id());
+            $desk->receive($manager, $sent, '50');
+
+            [, $count] = app(Settlements::class)->prepareBatch($owner, null, $this->id());
+            $this->assertSame(2, $count);
+            $settlement = Settlement::query()->where('currency', 'USD')->sole();
+            app(Settlements::class)->approve($manager, $settlement);
+            $net = $settlement->refresh()->money('net');
+            $this->assertSame('50.0000', $settlement->gross);
+            $account = fn (string $currency) => MerchantBankAccount::create(['merchant_id' => $merchant->id, 'currency' => $currency, 'holder' => 'Shop', 'bank_name' => 'Meezan', 'account_number' => "PK{$currency}", 'status' => 'checked']);
+
+            try {
+                app(Payouts::class)->order($owner, $settlement, $net, $bank, $account('PKR'), $this->id());
+                $this->fail('Dollars went to an account in rupees.');
+            } catch (DomainRuleViolation $e) {
+                $this->assertStringContainsString('USD', $e->getMessage());
+            }
+
+            $payout = app(Payouts::class)->order($owner, $settlement, $net, $bank, $account('USD'), $this->id());
+            app(Payouts::class)->confirm($manager, $payout, 'TRF-1', app(Ledger::class)->today());
+            $this->assertSame('completed', $settlement->refresh()->status);
+            $this->assertSame([$settlement->money('deductions')->format(), 'USD 0.00', 'USD 0.00', 'USD 0.00'], [$balance('bank', 'USD'), $balance('cod_payable', 'USD'), $balance('settlements_payable', 'USD'), $balance('receivables', 'USD')]);
+            $this->assertSame('PKR 3,000.00', $balance('cod_payable', 'PKR'));
+        });
+        $this->assertBooksRight($t);
     }
 
     public function test_a_difference_stays_open_until_someone_decides(): void

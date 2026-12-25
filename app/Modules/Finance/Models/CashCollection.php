@@ -8,8 +8,10 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\OfMerchant;
 use App\Modules\Riders\Models\Rider;
+use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -84,5 +86,17 @@ class CashCollection extends Model
     public function money(string $column): Money
     {
         return Money::of($this->getAttribute($column), $this->currency);
+    }
+
+    /**
+     * Cash that receivers still have to pay: the receivable of a merchant. It is not money yet, so the ledger does not know it.
+     *
+     * @return Builder<Shipment>
+     */
+    public static function expected(): Builder
+    {
+        return Shipment::query()->whereNotNull('merchant_id')->where('cod_amount', '>', 0)
+            ->whereIn('category', [StatusCategory::Booked, StatusCategory::Pickup, StatusCategory::Facility, StatusCategory::Transit, StatusCategory::OutForDelivery, StatusCategory::Failed, StatusCategory::Held])
+            ->whereNotExists(fn ($q) => $q->from('cash_collections as c')->whereColumn('c.tenant_id', 'shipments.tenant_id')->whereColumn('c.shipment_id', 'shipments.id')->where('c.kind', 'delivery')->where('c.state', '!=', 'reversed'));
     }
 }

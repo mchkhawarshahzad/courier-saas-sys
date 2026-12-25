@@ -1078,5 +1078,9 @@
     "Domestic": "محلي",
     "International": "دولي",
     "international": "دولي",
-    "Paid by the receiver": "يدفعها المستلم"
+    "Paid by the receiver": "يدفعها المستلم",
+    "To be collected from receivers": "بانتظار التحصيل من المستلمين",
+    "Same day": "في اليوم نفسه",
+    "Next day": "في اليوم التالي",
+    "Economy": "اقتصادي"
 }

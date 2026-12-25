@@ -94,7 +94,7 @@ Password for all: `demo-password-1`
 | bilal@karakoram.example | karakoram | Owner |
 | sara@karakoram.example | karakoram | Administrator |
 | omar@karakoram.example | karakoram | Operations manager |
-| lin@karakoram.example | karakoram | Finance manager |
+| lin@karakoram.example | karakoram | Finance manager: approves what the owner prepares |
 | rosa@karakoram.example | karakoram | Dispatch officer |
 | adeel@karakoram.example, rehan@karakoram.example | karakoram, `/rider` | Rider in Lahore |
 | waqas@, junaid@, shahid@, farhan@karakoram.example | karakoram, `/rider` | Rider in another branch |

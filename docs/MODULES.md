@@ -237,7 +237,7 @@ Every amount is posted in double entry by one class, `Ledger`. An entry has a so
 
 | Step of the brief | What happens | Ledger |
 |---|---|---|
-| 1. Merchant books | the amount is expected ("receivable"), not yet money | – |
+| 1. Merchant books | the amount is expected and shown as "to be collected", but it is not money yet | – |
 | 2–3. Rider delivers and collects | `cash_collections` row with holder "rider" | Dr Rider cash · Cr COD payable (· Cr Shipping income and tax, when the receiver pays) |
 | 4. Hands over to the branch | `cash_transfers` lists the collections | Dr Cash awaiting count · Cr Rider cash |
 | 5. Branch counts | counted amount is entered; a difference opens a case | Dr Branch cash ± Rider differences · Cr Cash awaiting count |
@@ -247,7 +247,7 @@ Every amount is posted in double entry by one class, `Ledger`. An entry has a so
 | 10. Payout | one or several payments with a unique bank reference | Dr Settlements payable · Cr Bank |
 | 11. Completed | when paid in full | – |
 
-A delivery at the counter starts at step 5: the branch has the cash. One collection per shipment and purpose is enforced by a unique key, not only by code. A collection can be in one settlement that is not void. The company chooses whether a collection can be settled once counted or once reconciled. A walk-in sender without an account is paid from the till, against a signature name.
+A delivery at the counter starts at step 5: the branch has the cash. One collection per shipment and purpose is enforced by a unique key, not only by code. A collection can be in one settlement that is not void. The company chooses whether a collection can be settled once counted or once received by finance. Only collections that a transfer covers in full travel with it and become "reconciled", the oldest first. A walk-in sender without an account is paid from the till, against a signature name.
 
 ```mermaid
 stateDiagram-v2
@@ -277,7 +277,7 @@ The credit limit covers receivables, uninvoiced charges and shipments booked but
 
 ### Pricing (Phase 5)
 
-A **price list** is the default of the company or the contract of a merchant, in one currency. It has **versions**: draft, published, retired. A published version is never edited; a copy becomes the next draft. The version valid on the day of booking applies.
+A **price list** is the default of the company or the contract of a merchant, in one currency. It has **versions**: draft and published. A published version is never edited; a copy becomes the next draft. The version valid on the day of booking applies.
 
 A version holds rules, slabs and surcharges. The most specific rule for a service wins: city before zone before country before anywhere, first for the receiver's side, then the sender's.
 

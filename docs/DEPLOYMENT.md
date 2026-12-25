@@ -82,6 +82,13 @@ Pull the new code, then run `./deployment/release.sh`. It shows a maintenance pa
 
 When coming from Phase 3: copy `supervisor.conf` and `nginx-app.conf` again, add the `REVERB_*` and `LIVE_*` settings from `.env.example`, and run `sudo supervisorctl update` and `sudo systemctl reload nginx`.
 
+When coming from Phase 4, the migration turns the rates of every company into version 1 of its price list. Then `release.sh` runs `finance:install`, which opens the accounts and records the charges of merchants' shipments that are still under way. It can run again without harm. Two things are for each company's finance team:
+
+- The balance of each bank account and till is entered once under Accounts, New entry, against "Opening equity".
+- Cash collected before the release, and older debts of merchants, are not in the ledger. Settle them the way you did until then.
+
+The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, once per period in each company's time zone).
+
 ## 5. Watching it
 
 - `https://example.com/up` answers if PHP runs. Use it for a load balancer.

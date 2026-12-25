@@ -75,20 +75,20 @@ Riders, vehicles, shifts, dispatch, pickup and delivery runs, proof of delivery,
 
 Pricing engine, COD, cash handover, settlements, invoicing, accounting, financial reports.
 
-- [ ] A table of at least 100 priced examples passes, covering places, slabs, distance, volumetric weight, minimums, surcharges, promotions, tax, currency conversion and rounding.
-- [ ] A published price list never changes. A new version starts on its date, can be tried on real shipments before, and shipments already booked keep their price lines and the version they came from.
-- [ ] Debits equal credits for every journal entry and for the whole ledger after a randomised run of 10,000 operations.
-- [ ] Rider, branch, transit and head office balances equal their ledger accounts at every step.
-- [ ] Every parcel of a COD shipment passes the eleven steps of the brief, on screen, from booking to a completed settlement.
-- [ ] The same collection, payment or payout submitted twice, in sequence or in parallel, posts once.
-- [ ] Posted entries cannot be edited or deleted; reversals restore the balance. A change made directly in the database is found by the audit report.
-- [ ] Preparer and approver of a settlement must differ. A payout goes only to a bank account that staff have checked.
-- [ ] A collection is settled once and a charge is invoiced once, also when two people act at the same moment.
-- [ ] A rider's shortage stays visible until a person with that right decides about it.
-- [ ] Credit limits and prepaid balances hold under parallel bookings.
-- [ ] Weekly and monthly invoices are made by the scheduler, once per period, also when it runs twice.
-- [ ] Every figure on the dashboard and in the financial reports equals the ledger.
-- [ ] Merchants see their own balances, settlements, invoices, statement and prices only; riders their own cash only.
+- [x] A table of at least 100 priced examples passes, covering places, slabs, distance, volumetric weight, minimums, surcharges, promotions, tax, currency conversion and rounding.
+- [x] A published price list never changes. A new version starts on its date, can be tried on real shipments before, and shipments already booked keep their price lines and the version they came from.
+- [x] Debits equal credits for every journal entry and for the whole ledger after a randomised run of 10,000 operations.
+- [x] Rider, branch, transit and head office balances equal their ledger accounts at every step.
+- [x] Every parcel of a COD shipment passes the eleven steps of the brief, on screen, from booking to a completed settlement.
+- [x] The same collection, payment or payout submitted twice, in sequence or in parallel, posts once.
+- [x] Posted entries cannot be edited or deleted; reversals restore the balance. A change made directly in the database is found by the audit report.
+- [x] Preparer and approver of a settlement must differ. A payout goes only to a bank account that staff have checked.
+- [x] A collection is settled once and a charge is invoiced once, also when two people act at the same moment.
+- [x] A rider's shortage stays visible until a person with that right decides about it.
+- [x] Credit limits and prepaid balances hold under parallel bookings.
+- [x] Weekly and monthly invoices are made by the scheduler, once per period, also when it runs twice.
+- [x] Every figure on the dashboard and in the financial reports equals the ledger.
+- [x] Merchants see their own balances, settlements, invoices, statement and prices only; riders their own cash only.
 
 ## Phase 6 — Mobile application
 

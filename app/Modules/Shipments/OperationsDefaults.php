@@ -61,6 +61,11 @@ class OperationsDefaults
             ServiceType::create(['code' => 'STD', 'name' => 'Standard', 'transit_hours' => 72]);
             ServiceType::create(['code' => 'EXP', 'name' => 'Express', 'transit_hours' => 24, 'is_priority' => true]);
 
+            // Not offered until the company has prices for them.
+            foreach ([['SDD', 'Same day', 12, true], ['NDD', 'Next day', 36, true], ['ECO', 'Economy', 120, false]] as [$code, $name, $hours, $priority]) {
+                ServiceType::create(['code' => $code, 'name' => $name, 'transit_hours' => $hours, 'is_priority' => $priority, 'is_active' => false]);
+            }
+
             foreach (['Documents', 'Parcel', 'Fragile'] as $name) {
                 ParcelCategory::create(['name' => $name]);
             }

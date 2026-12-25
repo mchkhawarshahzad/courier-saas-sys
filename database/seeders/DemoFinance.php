@@ -66,7 +66,7 @@ class DemoFinance
         Rider::query()->update(['pay_per_delivery' => $this->money(0.6)->amount(), 'pay_per_pickup' => $this->money(0.3)->amount()]);
 
         foreach ($merchants as $i => $merchant) {
-            $merchant->update(['billing_cycle' => $i === 2 ? 'manual' : 'weekly', 'settlement_cycle' => 'weekly', 'credit_limit' => $merchant->billing_type === 'account' ? $this->money(900)->amount() : null]);
+            $merchant->update(['billing_cycle' => $i === 2 ? 'manual' : 'weekly', 'settlement_cycle' => $i === 2 ? 'manual' : 'weekly', 'credit_limit' => $merchant->billing_type === 'account' ? $this->money(900)->amount() : null]);
             MerchantBankAccount::create(['merchant_id' => $merchant->id, 'currency' => $this->currency, 'holder' => $merchant->business_name, 'bank_name' => 'City Bank', 'account_number' => '00700'.(4410 + $i).'8821', 'status' => $i === 3 ? 'pending' : 'checked', ...($i === 3 ? [] : ['checked_by' => $this->finance->id, 'checked_at' => now()])]);
         }
 

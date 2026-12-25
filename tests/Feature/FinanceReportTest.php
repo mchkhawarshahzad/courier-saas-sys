@@ -51,6 +51,7 @@ class FinanceReportTest extends TestCase
         $this->delivered($t, $karachi, $b, $account($other, '1200'));
         $this->delivered($t, $lahore, $a, ['payment_method' => 'receiver_pays', 'cod_amount' => '0']);
         $this->scanIn($t, $karachi, $this->book($t, $karachi, $account($other, '0')));
+        $this->book($t, $lahore, $account($merchant, '650'));
         $this->in($t, function () use ($owner, $merchant, $other, $settled, $lahore, $karachi) {
             $s = app(Settlements::class)->prepare($owner, $merchant, 'PKR', ['collections' => [$settled->ulid], 'charges' => true], $this->id());
             app(Settlements::class)->approve($this->staffIn('finance_manager'), $s);
@@ -98,6 +99,7 @@ class FinanceReportTest extends TestCase
             $money = collect(app(Figures::class)->money($filters))->pluck('value', 'label');
             $this->assertSame('PKR 4,200.00', $money['COD collected']);
             $this->assertSame($sum('cod-outstanding', 'total')->format(), $money['COD owed to merchants']);
+            $this->assertSame(['PKR 650.00', 'PKR 650.00'], [$sum('cod-outstanding', 'expected')->format(), $money['COD to be collected']]);
             $this->assertSame($sum('outstanding', 'total')->format(), $money['Merchants owe']);
             $this->assertSame($sum('revenue-branches', 'total')->format(), $money['Income']);
 

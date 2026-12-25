@@ -120,7 +120,7 @@ test.describe('courier work', () => {
         await expect(page.locator('td a.mono')).toHaveText(/^TRK/);
     });
 
-    test('a branch and its rates are set up', async ({ page }) => {
+    test('a branch and a service are set up', async ({ page }) => {
         const code = `T${Date.now().toString(36).slice(-6)}`.toUpperCase();
         await page.goto(`${owner}/app/branches/new`);
         await page.getByLabel('Code', { exact: true }).fill(code);
@@ -141,10 +141,7 @@ test.describe('courier work', () => {
         await page.getByLabel('Name').fill(`Service ${code}`);
         await page.getByLabel('Delivery time').fill('48');
         await page.getByRole('button', { name: 'Add service' }).click();
-        await page.getByRole('button', { name: 'Add a price' }).click();
-        await page.getByLabel('Price', { exact: true }).fill('75.5');
-        await page.getByRole('button', { name: 'Save rates' }).click();
-        await expect(page.getByLabel('Price', { exact: true })).toHaveValue('75.5');
+        await expect(page.getByLabel('Name')).toHaveValue(`Service ${code}`);
         await page.getByLabel('In use').uncheck();
         await page.getByRole('button', { name: 'Save service' }).click();
         await expect(page.getByText(`Service ${code} saved.`)).toBeVisible();
