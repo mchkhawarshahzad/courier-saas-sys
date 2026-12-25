@@ -15,8 +15,6 @@ class BookingRules
     /** @return array<string, mixed> */
     public static function rules(): array
     {
-        static $countries = null;
-        $countries ??= Rule::in(array_keys(Regions::countries()));
         $amount = ['nullable', 'string', 'regex:/^\d{1,13}(\.\d{1,4})?\z/'];
         $weight = 'regex:/^(?!0+(\.0+)?\z)\d{1,5}(\.\d{1,3})?\z/';
         $size = ['nullable', 'string', 'regex:/^(?!0+(\.0+)?\z)\d{1,4}(\.\d{1,2})?\z/'];
@@ -42,15 +40,17 @@ class BookingRules
         ];
 
         foreach (['sender', 'receiver'] as $party) {
-            $rules += array_combine(array_map(fn ($k) => "{$party}.{$k}", array_keys(self::contact($countries))), self::contact($countries));
+            $rules += array_combine(array_map(fn ($k) => "{$party}.{$k}", array_keys(self::contact())), self::contact());
         }
 
         return $rules;
     }
 
     /** @return array<string, mixed> */
-    public static function contact(mixed $countries = null): array
+    public static function contact(): array
     {
+        $countries = Regions::countries();
+
         return [
             'name' => ['required', 'string', 'max:120'],
             'company' => ['nullable', 'string', 'max:120'],
@@ -61,7 +61,10 @@ class BookingRules
             'city' => ['required', 'string', 'max:120'],
             'state' => ['nullable', 'string', 'max:120'],
             'postal_code' => ['nullable', 'string', 'max:20'],
-            'country' => ['required', $countries ?? Rule::in(array_keys(Regions::countries()))],
+            'country' => ['required', 'string',
+                // Rule::in would parse all 249 names again for every row of an import.
+                fn (string $attribute, mixed $value, callable $fail) => is_string($value) && isset($countries[$value]) ? null : $fail(__('The selected :attribute is invalid.')),
+            ],
         ];
     }
 

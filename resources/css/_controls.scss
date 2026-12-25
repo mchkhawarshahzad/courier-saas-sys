@@ -170,3 +170,5 @@ dialog.confirm { border: 1px solid var(--line); border-radius: var(--bs-border-r
 .track { padding: clamp(2rem, 6vw, 4rem) 0; max-width: 760px; h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); } }
 .track-form { margin-bottom: 1.75rem; input { flex: 1 1 260px; min-width: 0; width: auto; } }
 .form-select-sm { padding-inline-end: 2rem; }
+.table.dense td { white-space: nowrap; }
+.table.dense td.wrap { white-space: normal; min-width: 14rem; }

@@ -172,7 +172,7 @@ class OperationsController
             'scope' => ['required', Rule::in(array_keys(ServiceType::SCOPES))],
             'transit_hours' => ['required', 'integer', 'between:1,2160'],
             'volumetric_divisor' => ['required', 'integer', 'between:1000,10000'],
-        ], ['code.regex' => __('Use 2 to 12 letters, digits or dashes.')]), 'is_active' => $request->boolean('is_active')];
+        ], ['code.regex' => __('Use 2 to 12 letters, digits or dashes.')], ['transit_hours' => __('delivery time'), 'scope' => __('used for')]), 'is_active' => $request->boolean('is_active')];
     }
 
     /** @return array<string, mixed> */
