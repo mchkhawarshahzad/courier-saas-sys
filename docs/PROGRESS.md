@@ -7,7 +7,7 @@
 | 3. Customer website | **Complete** | 58 of 58 |
 | 4. Network operations | **Complete** | 89 of 89 |
 | 5. Financial management | **Complete** | 110 of 110 |
-| 6. Mobile application | Next | 0 of 27 |
+| 6. Mobile application | In progress: built, last checks running | 0 of 27 |
 | 7. Integrations | Not started | 0 of 69 |
 | 8. Advanced logistics | Not started | 0 of 62 |
 | 9. Commercial SaaS | Not started | 0 of 39 |
@@ -224,6 +224,51 @@ Every page was opened in the browser at five sizes and in both colour schemes, w
 - Same-day, next-day and economy services are prepared for new companies and switched off until they have prices. Companies from before this version add them under Services.
 - The new Arabic and Urdu texts need a native reader, like the earlier ones.
 
-## Next: Phase 6
+## Phase 6
 
-The rider app in Flutter. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| A day without a connection arrives complete and once | `RiderAppSyncTest`: the app's own code works through a day of 12 actions with no connection against a real server, then every answer is lost once. `RiderAppTest` covers the server side |
+| The same batch again, or at the same moment | `RiderAppRaceTest`: four processes at once. One proof, one collection, one ledger entry; keys in MySQL |
+| Refused actions wait for staff | `RiderAppTest`, `RiderAppSyncTest`: with files and the cash reported. Staff record it again or settle it, and the rider sees the answer |
+| Time of an offline action, wrong clock | `RiderAppTest` |
+| No way around a rule | `RiderAppTest`: the app calls the same code as the web pages |
+| Interrupted uploads | `RiderAppTest`, `core_test` |
+| Location only on shift, not in breaks | `RiderAppTest` (the server throws other points away), `screens_test` (the app does not ask for them) |
+| Token, phones, sign-out by staff | `RiderAppTest`; `phone_test` for the keystore |
+| Own work only | `RiderAppTest`: another rider and another company |
+| Barcodes and QR codes | `phone_test` reads a label printed by the platform; `screens_test` for typing |
+| Three languages, both colour schemes, large text, labels | `screens_test`, `texts_test`, `theme_test`; the pictures were looked at |
+| A plan without the app | `RiderAppTest` |
+| Packages from the repository | CI jobs for Android and iOS |
+
+`phone_test` is the app on an Android emulator and an iPhone simulator, with the real keystore, database, location and signature. On Android it also takes a photo and starts the scanner's camera. A simulator of an iPhone has no camera. **It has not passed yet:** the first runs are under way, and no box is ticked before they do.
+
+### Defects found by these checks and fixed
+
+- One file missing on the phone kept the app sending the same batch for ever.
+- Work saved at the moment a sending failed waited for the next minute instead of being tried again.
+- The signature moved the page instead of drawing.
+- Some brand colours made text hard to read. The app now adjusts them, and a test covers every pair of colours.
+- Between 19:00 and midnight UTC a pickup could be planned for the wrong day in companies whose day had already changed.
+
+### Not finished: needs something from outside
+
+- **Push messages** are written on both sides, and tested against a stand-in for Google's service. They have never reached a phone, because that needs a Firebase project. The feature stays open in the checklist until one has arrived. Until then the app asks for new work every minute while it is open, and says so.
+- **Real phones.** No test replaces a day on the road: scanning in poor light, photos on an iPhone, the location with the screen off, battery. [DEPLOYMENT.md](DEPLOYMENT.md) lists what to try.
+- **The stores** need developer accounts at Google and Apple. The Android package made by the CI is signed with a test key.
+
+### Known limits
+
+- Signing in, a new delivery code and handing in cash need a connection.
+- A delivery code entered without a connection is checked when it arrives. If it is wrong, the delivery goes to staff.
+- The map of the route needs a connection the first time an area is shown. Without one the stops are still listed in order.
+- iOS shows its questions for permission with an English explanation.
+- On Android 13 and later a rider can refuse notifications. The location then works, but Android shows its notice only in the list of active apps.
+- The new Arabic and Urdu texts need a native reader, like the earlier ones.
+
+## Next: Phase 7
+
+REST API, webhooks, shop plugins, SMS and WhatsApp. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).

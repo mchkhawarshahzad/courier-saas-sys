@@ -37,7 +37,8 @@ flowchart LR
 | `{tenant}.{central}` or a verified custom domain | `/` | The courier's public website (Phase 3) | none / `customer` | `routes/tenant.php` |
 | same | `/app` | Courier staff | `web` | `routes/tenant.php` |
 | same | `/merchant` | Merchants (Phase 3) | `web`, audience `merchant` | `routes/tenant.php` |
-| same | `/api/v1` | Integrations and rider app (Phases 6–7) | API key / Sanctum token | `routes/api_v1.php` |
+| same | `/api/rider/v1` | Rider app | token of one phone, kept as a hash | `routes/rider-api.php` |
+| same | `/api/v1` | Integrations (Phase 7) | API key | `routes/api_v1.php` |
 
 Session cookies are host-only. A browser signed in to one courier never sends that cookie to another courier or to the platform panel.
 

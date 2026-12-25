@@ -34,6 +34,8 @@ Copy `.env.example` to `.env`, run `php artisan key:generate`, and change:
 | `TENANT_DISK`, `AWS_*` | `s3` and the bucket's details. Keep the bucket private |
 | `BROADCAST_CONNECTION`, `REVERB_APP_*` | `reverb`, and an id, key and secret of your own: long random text. Leave the other `REVERB_*` and `LIVE_*` settings as they are on one server |
 | `MAIL_*` | Your SMTP provider, and a sender address on your domain |
+| `RIDER_APP_MIN_VERSION` | Oldest version of the rider app that may work. Raise it only after the new version is in both stores |
+| `FCM_CREDENTIALS` | Path to the service account file of your Firebase project, outside of the web folder and readable by PHP only. Empty: no push messages |
 | `LOG_STACK`, `LOG_LEVEL` | `daily`, `warning` |
 
 Keep a copy of `APP_KEY` somewhere safe. Without it, encrypted data cannot be read.
@@ -87,6 +89,8 @@ When coming from Phase 4, the migration turns the rates of every company into ve
 - The balance of each bank account and till is entered once under Accounts, New entry, against "Opening equity".
 - Cash collected before the release, and older debts of merchants, are not in the ledger. Settle them the way you did until then.
 
+When coming from Phase 5, nothing has to be done by hand: the release adds empty tables. The rider app works as soon as it is installed on a phone; riders can go on using `/rider` in the browser. Copy `RIDER_APP_MIN_VERSION` and `FCM_CREDENTIALS` from `.env.example`.
+
 The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, once per period in each company's time zone).
 
 ## 5. Watching it
@@ -96,6 +100,7 @@ The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, 
 - Failed jobs: `php artisan queue:failed`, then `php artisan queue:retry all`.
 - Two kinds of worker run: `courier-worker` for everything short and for imports, `courier-reports` for exports. Large imports delay other jobs of the first kind only if all its processes are busy; raise `numprocs` then.
 - `courier-live` (Reverb) tells open pages when something changes. NGINX passes `/live/` on to it. If it stops, work goes on and pages ask every 20 seconds.
+- `rider-app:prune` deletes positions of riders after 30 days and files that no action used after 14 days, every night.
 - Exports are deleted after 7 days by the scheduler.
 - Logs: `storage/logs`.
 
@@ -112,3 +117,13 @@ Turn on binary logs to restore to a point in time, and versioning on the bucket.
 ## 7. Growing
 
 With several web servers, run `courier-live` on one, reachable from the others only, and point `REVERB_HOST` and the `/live/` block of NGINX at it. Web servers and workers keep no state once sessions are in Redis and files in S3, so add more of either. Run the scheduler on every server or one; tasks take a lock in Redis so each runs once. Moving a large company to its own database is described in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## 8. The rider app
+
+One app serves all companies. You need a developer account at Google and at Apple, in the name of your business.
+
+1. Build and sign it as described in the [README of the app](../mobile/rider_app/README.md). Keep the Android keystore and its password as safe as `APP_KEY`: without them no update can be published.
+2. For push messages, create a Firebase project, give its values to both builds, and set `FCM_CREDENTIALS` on the server.
+3. In both stores, declare that the app uses the location while a rider is on shift, also in the background, and the camera for labels and photos. State that name, email address, location and photos are processed for the courier company, and link your privacy page.
+4. Give the reviewers of the stores the address and a rider account of a demo company.
+5. Before the first release, work one day with real phones: scan labels in poor light, take photos, ride with the screen off, switch to flight mode and back, and receive a push message.

@@ -62,6 +62,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     }
 
+    // Development servers have names like this one.
+    if (Platform.isAndroid) expect((await InternetAddress.lookup('karakoram.courier.localhost')).any((a) => a.isLoopback), isTrue);
     var state = start();
     await state.device.keepSecret('token', null);
     await tester.pumpWidget(RiderApp(state));

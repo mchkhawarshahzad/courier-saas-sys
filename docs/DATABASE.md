@@ -106,6 +106,7 @@ erDiagram
 | vehicles **T** | P4 | registration, type, capacity kg and pieces, branch_id, is_active | unique (tenant, registration) |
 | riders **T** | P4 | user_id, employee_code, branch_id, vehicle_id, licence no. and expiry, on_break, last position | unique (tenant, user), (tenant, employee_code); counts toward the plan |
 | rider_shifts **T** | P4 | rider_id, starts_at, ends_at, checked_in_at, checked_out_at | attendance is worked out from planned and real times |
+| rider_breaks **T** | P6 | rider_shift_id, started_at, ended_at | no position is kept in a break |
 | delivery_zones, rider_zone **T** | P4 | name, branch_id, postcodes, cities, polygon; which riders serve it | |
 | delivery_settings **T** | P4 | required proof, maximum attempts, stops per rider | one row per tenant |
 | rider_locations **T** | P6 | rider_id, rider_shift_id, lat/lng, accuracy, recorded_at | unique (rider, recorded_at); only within a shift; deleted after 30 days, in steps |

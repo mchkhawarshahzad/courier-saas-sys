@@ -7,6 +7,7 @@
 - Node.js 22 and npm
 - MySQL 8.0 or newer (not MariaDB or SQLite: isolation depends on MySQL's foreign keys and locks)
 - Redis 6 or newer
+- Only to work on the rider app: Flutter 3.50, with Android Studio, or Xcode on a Mac. See its [README](../mobile/rider_app/README.md)
 
 ## Set up
 
@@ -105,6 +106,8 @@ Password for all: `demo-password-1`
 
 Email is written to `storage/logs/mail.log`. Look there for invitation and password links.
 
+To try the rider app, run it in an emulator (`flutter run` in `mobile/rider_app`) and give it the address of a company. A debug build accepts `http://karakoram.courier.localhost:8000`; for an Android emulator, run `adb reverse tcp:8000 tcp:8000` first.
+
 ## Tests
 
 PHP tests need a database of their own, and permission to create one per parallel process:
@@ -126,6 +129,17 @@ npx playwright install chromium
 ```bash
 npm run e2e
 ```
+
+The rider app has tests of its own, and one that lets its code work a day without a connection against this server. That one needs `flutter` in the `PATH`:
+
+```bash
+cd mobile/rider_app && flutter test
+```
+```bash
+composer test:mobile
+```
+
+`mobile/rider_app/tool/on_android.sh` runs the app on a connected emulator, with the real keystore, database, location and camera. The CI does all of this for every push.
 
 Style and static analysis:
 
