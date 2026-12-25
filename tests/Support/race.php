@@ -41,6 +41,7 @@ use App\Modules\Website\DomainManager;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Http\Request;
 use Ramsey\Uuid\Uuid;
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -137,6 +138,16 @@ $action = match ($scenario) {
             foreach ($app->make(ActionInbox::class)->receive($rider, $device, now(), false, json_decode((string) getenv('RACE_INPUT'), true)) as $result) {
                 $result['status'] === 'done' || throw new DomainRuleViolation((string) $result['message']);
             }
+        };
+    },
+    // The same request to the API, several times at once. The answers are left for the test to compare.
+    'api' => function () use ($app, $worker) {
+        $input = json_decode((string) getenv('RACE_INPUT'), true);
+        $request = Request::create($input['url'], 'POST', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$input['token'], 'HTTP_IDEMPOTENCY_KEY' => $input['key'], 'CONTENT_TYPE' => 'application/json'], content: json_encode($input['body']));
+
+        return function () use ($app, $request, $worker, $input) {
+            $response = $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request);
+            file_put_contents("{$input['dir']}/{$worker}", $response->getStatusCode().' '.$response->getContent());
         };
     },
     'domain' => function () use ($app, $context, $tenant, $worker) {

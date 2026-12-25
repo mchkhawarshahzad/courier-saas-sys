@@ -30,12 +30,13 @@ class User extends Authenticatable implements HasLocalePreference
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $attributes = ['type' => 'staff', 'is_active' => true];
+    protected $attributes = ['type' => 'staff', 'is_active' => true, 'is_service' => false];
 
     protected $casts = [
         'type' => UserType::class,
         'password' => 'hashed',
         'is_active' => 'boolean',
+        'is_service' => 'boolean',
         'email_verified_at' => 'datetime',
         'last_login_at' => 'datetime',
     ];
@@ -78,6 +79,16 @@ class User extends Authenticatable implements HasLocalePreference
         $query->where('users.type', UserType::Staff);
     }
 
+    /**
+     * Not the accounts behind API keys.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopePeople(Builder $query): void
+    {
+        $query->where('users.is_service', false);
+    }
+
     public function isSupport(): bool
     {
         return $this->type === UserType::Support;
@@ -86,6 +97,12 @@ class User extends Authenticatable implements HasLocalePreference
     public function isOwner(): bool
     {
         return $this->roles->contains(fn (Role $role) => $role->isOwner());
+    }
+
+    /** Nobody reads the mail of an API key. */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->is_service ? null : $this->email;
     }
 
     public function hasPassword(): bool

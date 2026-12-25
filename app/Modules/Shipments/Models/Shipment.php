@@ -39,7 +39,7 @@ class Shipment extends Model
 
     public const PAYMENT = ['sender_cash' => 'Paid by sender', 'receiver_pays' => 'Paid by receiver', 'account' => 'Merchant account'];
 
-    public const SOURCES = ['panel' => 'Office', 'counter' => 'Branch counter', 'import' => 'File import', 'portal' => 'Merchant portal', 'website' => 'Website', 'return' => 'Return'];
+    public const SOURCES = ['panel' => 'Office', 'counter' => 'Branch counter', 'import' => 'File import', 'portal' => 'Merchant portal', 'website' => 'Website', 'return' => 'Return', 'api' => 'API'];
 
     /** How a shipment belongs to the one it came from. */
     public const RELATIONS = ['part' => 'Part of', 'reverse' => 'Collected back for', 'exchange' => 'Exchange for'];

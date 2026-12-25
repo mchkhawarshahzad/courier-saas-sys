@@ -118,6 +118,7 @@ class PermissionCatalogue
             'portal.finance' => ['label' => 'View money', 'description' => 'Collected cash, settlements, invoices, prices and bank details'],
             'portal.reports' => ['label' => 'Use reports', 'description' => 'Open and download reports'],
             'portal.profile' => ['label' => 'Manage the business', 'description' => 'Company details and verification documents'],
+            'portal.api' => ['label' => 'Manage the API', 'description' => 'Keys for programs that book and track'],
             'portal.team' => ['label' => 'Manage the team', 'description' => 'Invite colleagues and choose their role'],
         ]];
     }

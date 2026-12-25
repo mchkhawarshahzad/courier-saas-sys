@@ -20,7 +20,7 @@ class TeamController
     public function index(Request $request): View
     {
         return view('portal.team', [
-            'people' => User::query()->with('roles')->where('type', UserType::Merchant)->where('merchant_id', $request->user()->merchant_id)->orderBy('name')->get(),
+            'people' => User::query()->people()->with('roles')->where('type', UserType::Merchant)->where('merchant_id', $request->user()->merchant_id)->orderBy('name')->get(),
             'roles' => $this->team->roles(),
         ]);
     }
@@ -79,6 +79,6 @@ class TeamController
 
     private function colleague(Request $request, User $person): void
     {
-        abort_unless($person->type === UserType::Merchant && $person->merchant_id === $request->user()->merchant_id, 404);
+        abort_unless($person->type === UserType::Merchant && ! $person->is_service && $person->merchant_id === $request->user()->merchant_id, 404);
     }
 }

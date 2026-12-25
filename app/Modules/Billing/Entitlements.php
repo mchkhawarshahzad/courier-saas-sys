@@ -57,7 +57,7 @@ class Entitlements
             'merchants' => Merchant::query()->where('tenant_id', $tenant->id)->whereIn('status', [MerchantStatus::Active, MerchantStatus::Suspended])->count(),
             'riders' => User::query()->where('tenant_id', $tenant->id)->where('type', UserType::Rider)->where('is_active', true)->count(),
             'custom_domains' => $tenant->domains()->where('type', 'custom')->count(),
-            'monthly_shipments' => (int) DB::table('usage_counters')->where('tenant_id', $tenant->id)->where('feature', $feature)
+            'monthly_shipments', 'api_requests' => (int) DB::table('usage_counters')->where('tenant_id', $tenant->id)->where('feature', $feature)
                 ->where('period', $this->month($tenant))->value('used'),
             default => null,
         };
@@ -99,8 +99,19 @@ class Entitlements
      */
     public function useShipments(Tenant $tenant, int $count): void
     {
-        $limit = $this->value($tenant, 'monthly_shipments');
-        $row = ['tenant_id' => $tenant->id, 'feature' => 'monthly_shipments', 'period' => $this->month($tenant)];
+        $this->count($tenant, 'monthly_shipments', $count, __('Your plan includes :count shipments a month and this would pass it. Upgrade the plan to book more.'));
+    }
+
+    /** One more request to the API this month. */
+    public function useApiRequest(Tenant $tenant): void
+    {
+        $this->count($tenant, 'api_requests', 1, __('The plan of this company includes :count API requests a month and all are used.'));
+    }
+
+    private function count(Tenant $tenant, string $feature, int $count, string $message): void
+    {
+        $limit = $this->value($tenant, $feature);
+        $row = ['tenant_id' => $tenant->id, 'feature' => $feature, 'period' => $this->month($tenant)];
         $add = fn () => DB::table('usage_counters')->where($row)
             ->when($limit !== null, fn ($q) => $q->whereRaw('used + ? <= ?', [$count, $limit]))
             ->update(['used' => DB::raw('used + '.$count), 'updated_at' => now()]);
@@ -112,7 +123,7 @@ class Entitlements
         DB::table('usage_counters')->insertOrIgnore([...$row, 'used' => 0, 'created_at' => now(), 'updated_at' => now()]);
 
         if ($add() !== 1) {
-            throw new LimitReached(__('Your plan includes :count shipments a month and this would pass it. Upgrade the plan to book more.', ['count' => number_format((int) $limit)]));
+            throw new LimitReached(str_replace(':count', number_format((int) $limit), $message));
         }
     }
 
