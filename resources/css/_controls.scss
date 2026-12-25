@@ -202,3 +202,6 @@ dialog.confirm { border: 1px solid var(--line); border-radius: var(--bs-border-r
 
 /* Numbers and addresses of this kind are read from the left in every language. The mirrored file aligns them to its own side. */
 input[type=tel], input[type=email], input[type=url] { /*rtl:ignore*/ direction: ltr; text-align: left; }
+
+// Text of a program, to read or copy
+pre.code { margin: .5rem 0 1rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: var(--bs-border-radius); background: var(--canvas); color: var(--ink); font-size: .8125rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }

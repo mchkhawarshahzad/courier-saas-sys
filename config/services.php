@@ -43,4 +43,11 @@ return [
         'credentials' => env('FCM_CREDENTIALS'),
     ],
 
+    // Addresses that companies and merchants enter must be public. Only for trying things out on one computer.
+    'outbound' => ['allow_private' => env('OUTBOUND_ALLOW_PRIVATE', false)],
+
+    // The keys browsers use to recognise our push messages: php artisan webpush:keys
+    'webpush' => ['public' => env('WEBPUSH_PUBLIC_KEY'), 'private' => env('WEBPUSH_PRIVATE_KEY')],
+
+    'whatsapp' => ['version' => env('WHATSAPP_API_VERSION', 'v26.0')],
 ];

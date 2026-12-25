@@ -11,8 +11,19 @@ export function startForms() {
     stepFields();
     dependentFields();
     refreshWhileWorking();
+    copyButtons();
 
     document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form.requestSubmit()));
+}
+
+// <button data-copy="#input" data-copied="Copied">
+function copyButtons() {
+    document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
+        const input = document.querySelector(button.dataset.copy);
+        input.select();
+        try { await navigator.clipboard.writeText(input.value); } catch { document.execCommand('copy'); }
+        button.textContent = button.dataset.copied;
+    }));
 }
 
 // <form data-confirm="Question" data-confirm-text="Consequence" data-confirm-button="Verb">

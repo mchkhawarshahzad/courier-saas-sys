@@ -3,6 +3,7 @@
 namespace App\Modules\Merchants\Http;
 
 use App\Core\Support\Regions;
+use App\Modules\Api\Models\ApiKey;
 use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
@@ -59,7 +60,7 @@ class MerchantController
         $this->authorizeSight($request, $merchant);
 
         return view('tenant.merchants.show', [
-            'merchant' => $merchant->load(['branch', 'decidedBy', 'documents.file', 'documents.reviewer', 'users.roles']), 'roles' => app(MerchantTeam::class)->roles(),
+            'merchant' => $merchant->load(['branch', 'decidedBy', 'documents.file', 'documents.reviewer', 'users' => fn ($q) => $q->where('is_service', false)->with('roles')]), 'keys' => ApiKey::query()->where('merchant_id', $merchant->id)->orderByRaw('revoked_at is not null')->orderByDesc('id')->limit(20)->get(), 'roles' => app(MerchantTeam::class)->roles(),
             'shipments' => $request->user()->hasPermission('shipments.view')
                 ? ShipmentFilters::query(['merchant' => $merchant->ulid], $request->user())->with('destination')->latest('id')->limit(10)->get() : null,
         ]);

@@ -9,6 +9,7 @@ use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Messaging\Happenings;
 use App\Modules\Pricing\Distance;
 use App\Modules\Pricing\Models\Promotion;
 use App\Modules\Pricing\NoRate;
@@ -38,6 +39,7 @@ class ShipmentBooker
         private readonly TenantContext $context,
         private readonly Custody $custody,
         private readonly ShipmentMoney $money,
+        private readonly Happenings $happenings,
     ) {}
 
     /** @param  array<string, mixed>  $input  validated by BookingRules */
@@ -251,6 +253,7 @@ class ShipmentBooker
         $this->custody->start($models->pluck('id')->all(), $actor->user?->id, $actor->name);
         $this->entitlements->useShipments($tenant, $count);
         $this->money->booked($result, $source === 'return');
+        $this->happenings->addMany('shipment.booked', array_values(array_map(fn (Shipment $s) => [$s->merchant_id, $s->id, ['status' => $s->status, 'group' => $status->category->value, 'at' => $now->timestamp, 'many' => $source === 'return' ? 2 : $count]], $result)));
 
         return $result;
     }

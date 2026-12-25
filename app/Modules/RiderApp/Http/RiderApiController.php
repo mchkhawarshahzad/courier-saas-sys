@@ -79,7 +79,7 @@ class RiderApiController
         }
 
         if (! $codes->send($stop->shipment)) {
-            throw new DomainRuleViolation(__('The receiver has no email address. Ask your branch to read out a code.'));
+            throw new DomainRuleViolation(__('The receiver cannot be reached by message. Ask your branch to read out a code.'));
         }
 
         return response()->json(['message' => __('A new code is on its way to the receiver.')]);

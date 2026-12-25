@@ -4,6 +4,7 @@ namespace App\Modules\Merchants;
 
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
+use App\Modules\Messaging\Http\InboxController;
 use Illuminate\Support\Facades\Auth;
 
 /** What surrounds every page of the merchant portal. */
@@ -17,8 +18,9 @@ class PortalShell
         $active = $user->merchant->status === MerchantStatus::Active;
         $item = fn (string $label, string $route, string $icon, ?string $can, ?string $match = null, bool $needsActive = false) => compact('label', 'route', 'icon', 'can', 'needsActive') + ['match' => $match ?? $route];
 
+        $unread = InboxController::unread($user);
         $nav = [
-            '' => [$item('Overview', 'tenant.portal.dashboard', 'speedometer2', null)],
+            '' => [$item('Overview', 'tenant.portal.dashboard', 'speedometer2', null), $item('Messages', 'tenant.portal.messages.index', 'bell', null, 'tenant.portal.messages.*') + ['count' => $unread]],
             'Shipments' => [
                 $item('Shipments', 'tenant.portal.shipments.index', 'box-seam', 'portal.shipments', 'tenant.portal.shipments.*'),
                 $item('Book a shipment', 'tenant.portal.book', 'plus-square', 'portal.book', null, true),
@@ -41,6 +43,7 @@ class PortalShell
             ],
             'Business' => [
                 $item('Company profile', 'tenant.portal.business', 'building', 'portal.profile'),
+                $item('API and webhooks', 'tenant.portal.api.index', 'braces', 'portal.api', 'tenant.portal.api.*'),
                 $item('Team', 'tenant.portal.team.index', 'people', 'portal.team', 'tenant.portal.team.*'),
             ],
         ];

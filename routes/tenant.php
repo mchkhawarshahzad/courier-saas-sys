@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Api\Http\DocsController;
+use App\Modules\Api\Http\PortalApiController;
 use App\Modules\Branches\Http\BranchController;
 use App\Modules\Company\Http\CompanyRecordsController;
 use App\Modules\Company\Http\DashboardController;
@@ -25,6 +27,9 @@ use App\Modules\Identity\Http\StaffController;
 use App\Modules\Merchants\Http\MerchantController;
 use App\Modules\Merchants\Http\Portal\TeamController;
 use App\Modules\Merchants\Http\RequestController;
+use App\Modules\Messaging\Channels;
+use App\Modules\Messaging\Http\HookController;
+use App\Modules\Messaging\Http\NotificationController;
 use App\Modules\Pricing\Http\PricingController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
@@ -54,6 +59,12 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
     Route::get('/brand/logo', [CompanyRecordsController::class, 'logo'])->name('logo');
     Route::get('/media/{file}', [PageController::class, 'media'])->name('media');
     Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
+    Route::get('/messages/{message}/stop', [HookController::class, 'stopPage'])->middleware([UseLanguage::class, 'throttle:tracking'])->name('messages.stop');
+    Route::controller(DocsController::class)->prefix('developers')->name('developers.')->group(function () {
+        Route::get('/', 'show')->middleware(UseLanguage::class)->name('show');
+        Route::get('/openapi.json', 'openapi')->name('openapi');
+        Route::get('/clients/{language}', 'client')->whereIn('language', array_keys(DocsController::CLIENTS))->name('client');
+    });
     Route::get('/robots.txt', [PageController::class, 'robots'])->name('robots');
     Route::get('/support/enter/{token}', SupportEntryController::class)->middleware('throttle:signin')->name('support.enter');
 
@@ -92,6 +103,21 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
             Route::put('/staff/{user}', [StaffController::class, 'update'])->middleware('can:users.update')->name('staff.update');
             Route::put('/staff/{user}/active', [StaffController::class, 'active'])->middleware('can:users.deactivate')->name('staff.active');
             Route::post('/staff/{user}/invite', [StaffController::class, 'invite'])->middleware('can:users.create')->name('staff.invite');
+
+            Route::controller(NotificationController::class)->prefix('notifications')->name('notifications.')->middleware('can:notifications.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/log', 'log')->name('log');
+                Route::middleware('can:notifications.manage')->group(function () {
+                    Route::put('/', 'rules')->name('rules');
+                    Route::post('/log/{message}', 'again')->name('again');
+                    Route::get('/channels', 'channels')->name('channels');
+                    Route::put('/channels/{channel}', 'saveChannel')->whereIn('channel', array_keys(Channels::SETTINGS))->name('channels.update');
+                    Route::post('/channels/{channel}/test', 'test')->whereIn('channel', array_keys(Channels::SETTINGS))->middleware('throttle:10,1')->name('channels.test');
+                    Route::get('/texts/{event}/{audience}/{channel}', 'text')->name('text');
+                    Route::put('/texts/{event}/{audience}/{channel}', 'saveText')->name('text.update');
+                    Route::delete('/texts/{event}/{audience}/{channel}', 'resetText')->name('text.reset');
+                });
+            });
 
             Route::get('/roles', [RoleController::class, 'index'])->middleware('can:roles.view')->name('roles.index');
             Route::get('/roles/new', [RoleController::class, 'create'])->middleware('can:roles.manage')->name('roles.create');
@@ -251,6 +277,7 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::put('/{merchant}/status', 'decide')->middleware('can:merchants.approve')->name('decide');
                 Route::get('/{merchant}/documents/{document}', 'document')->middleware('can:merchants.approve')->name('documents.show');
                 Route::put('/{merchant}/documents/{document}', 'review')->middleware('can:merchants.approve')->name('documents.review');
+                Route::delete('/{merchant}/keys/{key}', [PortalApiController::class, 'revokeFor'])->middleware('can:merchants.manage')->name('keys.revoke');
                 Route::post('/{merchant}/people', [TeamController::class, 'storeFor'])->middleware('can:merchants.manage')->name('people.store');
             });
             // Each kind of request also needs the permission of the step it leads to.

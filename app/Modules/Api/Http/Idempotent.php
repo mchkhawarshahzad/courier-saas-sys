@@ -4,6 +4,7 @@ namespace App\Modules\Api\Http;
 
 use App\Modules\Api\Models\ApiKey;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class Idempotent
             }
 
             if ($row->status !== null) {
-                return response($row->response, $row->status, ['Content-Type' => 'application/json', 'Idempotent-Replayed' => 'true']);
+                return JsonResponse::fromJsonString($row->response, $row->status, ['Idempotent-Replayed' => 'true']);
             }
 
             // Only one of those waiting takes over: the start is part of the condition.

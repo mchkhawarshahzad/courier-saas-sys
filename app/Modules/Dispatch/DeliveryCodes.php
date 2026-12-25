@@ -4,27 +4,27 @@ namespace App\Modules\Dispatch;
 
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Dispatch\Models\DeliveryCode;
-use App\Modules\Dispatch\Notifications\DeliveryCodeMail;
+use App\Modules\Messaging\MessageWriter;
 use App\Modules\Shipments\Models\Shipment;
-use App\Tenancy\TenantContext;
-use Illuminate\Support\Facades\Notification;
 
 /** The six-digit code a receiver tells the rider. Only a keyed hash is stored. */
 class DeliveryCodes
 {
     public const TRIES = 5;
 
-    public function __construct(private readonly TenantContext $context) {}
+    public function __construct(private readonly MessageWriter $writer) {}
 
-    /** Sends a new code to the receiver. Returns false when there is no address to send it to. */
+    /** Sends a new code to the receiver. Returns false when no message can reach them. */
     public function send(Shipment $shipment): bool
     {
-        if (! $shipment->receiver_email) {
+        $code = $this->newCode();
+
+        // A code that nobody receives must not replace one that somebody has.
+        if (! $this->writer->code($shipment, $code)) {
             return false;
         }
 
-        $code = $this->issue($shipment, $shipment->receiver_email);
-        Notification::route('mail', $shipment->receiver_email)->notify(new DeliveryCodeMail($code, $shipment->tracking_no, $shipment->receiver_name, $this->context->tenantOrFail()->name));
+        $this->keep($shipment, $code, $shipment->receiver_email ?? $shipment->receiver_phone);
 
         return true;
     }
@@ -32,10 +32,19 @@ class DeliveryCodes
     /** A new code for staff to read out by phone. Replaces the one before. */
     public function issue(Shipment $shipment, ?string $sentTo = null): string
     {
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        DeliveryCode::query()->updateOrCreate(['shipment_id' => $shipment->id], ['code_hash' => $this->hash($shipment, $code), 'sent_to' => $sentTo, 'tries' => 0, 'expires_at' => now()->addDay()]);
+        $this->keep($shipment, $code = $this->newCode(), $sentTo);
 
         return $code;
+    }
+
+    private function newCode(): string
+    {
+        return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
+    private function keep(Shipment $shipment, string $code, ?string $sentTo): void
+    {
+        DeliveryCode::query()->updateOrCreate(['shipment_id' => $shipment->id], ['code_hash' => $this->hash($shipment, $code), 'sent_to' => $sentTo, 'tries' => 0, 'expires_at' => now()->addDay()]);
     }
 
     /** Counts the try first, in one statement, so parallel guesses cannot pass the limit. Call it outside the delivery's own transaction. */

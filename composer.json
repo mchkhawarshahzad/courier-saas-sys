@@ -11,10 +11,12 @@
         "ext-redis": "*",
         "bacon/bacon-qr-code": "^3.1",
         "dompdf/dompdf": "^3.1",
+        "giggsey/libphonenumber-for-php-lite": "^9.0",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.35",
+        "minishlink/web-push": "^11.0",
         "openspout/openspout": "^4",
         "picqer/php-barcode-generator": "^3.4",
         "symfony/html-sanitizer": "^7.4"

@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/rider-api.php'));
             Route::middleware([ResolveTenant::class, ApiAccess::class])->prefix('api/v1')->name('api.')
                 ->group(base_path('routes/api_v1.php'));
+            Route::middleware(ResolveTenant::class)->name('hooks.')->group(base_path('routes/hooks.php'));
             // Every other host must belong to a company, or ResolveTenant answers 404.
             Route::middleware([ResolveTenant::class, 'web'])->name('tenant.')
                 ->group(base_path('routes/tenant.php'));
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([
         __DIR__.'/../app/Modules/Api/Console',
         __DIR__.'/../app/Modules/Billing/Console',
+        __DIR__.'/../app/Modules/Messaging/Console',
         __DIR__.'/../app/Modules/Finance/Console',
         __DIR__.'/../app/Modules/Identity/Console',
         __DIR__.'/../app/Modules/Platform/Console',

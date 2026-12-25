@@ -11,6 +11,7 @@ use App\Modules\Finance\Models\MerchantCharge;
 use App\Modules\Finance\Models\PaymentAllocation;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Messaging\Happenings;
 use App\Modules\Pricing\Quoter;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -25,6 +26,7 @@ class Invoicing
         private readonly Numbers $numbers,
         private readonly Payments $payments,
         private readonly AuditLogger $audit,
+        private readonly Happenings $happenings,
     ) {}
 
     /**
@@ -73,6 +75,8 @@ class Invoicing
             if (! ($options['keep_credit'] ?? false)) {
                 $this->payments->useCredit($merchant, $currency);
             }
+
+            $this->happenings->add('invoice.issued', $merchant->id, $invoice->id);
 
             return $invoice->refresh();
         }, attempts: 3);

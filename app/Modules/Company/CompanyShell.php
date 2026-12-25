@@ -82,6 +82,9 @@ class CompanyShell
                 ['label' => 'Messages', 'route' => 'tenant.website.messages.index', 'icon' => 'envelope', 'can' => 'website.messages', 'lapsed' => false,
                     'count' => $can('website.messages') ? ContactMessage::query()->whereNull('handled_at')->count() : 0],
             ],
+            'Notifications' => [
+                ['label' => 'Notifications', 'route' => 'tenant.notifications.index', 'match' => 'tenant.notifications.*', 'icon' => 'bell', 'can' => 'notifications.view', 'lapsed' => false],
+            ],
             'Team' => [
                 ['label' => 'Staff', 'route' => 'tenant.staff.index', 'match' => 'tenant.staff.*', 'icon' => 'people', 'can' => 'users.view', 'lapsed' => false],
                 ['label' => 'Roles', 'route' => 'tenant.roles.index', 'match' => 'tenant.roles.*', 'icon' => 'person-badge', 'can' => 'roles.view', 'lapsed' => false],

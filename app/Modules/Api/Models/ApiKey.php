@@ -26,7 +26,7 @@ class ApiKey extends Model
 
     public const SCOPES = [
         'shipments.read' => 'See shipments, labels and proof of delivery', 'shipments.write' => 'Book and cancel shipments', 'requests.write' => 'Ask for pickups',
-        'rates.read' => 'Prices, services and branches', 'finance.read' => 'Collected cash, settlements and invoices',
+        'rates.read' => 'Prices, services and branches', 'finance.read' => 'Collected cash, settlements and invoices', 'webhooks.manage' => 'Set up webhooks',
     ];
 
     protected $guarded = [];

@@ -82,6 +82,10 @@ class PermissionCatalogue
                 'website.messages' => ['label' => 'Answer messages', 'description' => 'Read and close messages from the contact form'],
                 'domains.manage' => ['label' => 'Manage domains', 'description' => 'Connect the company\'s own domain'],
             ],
+            'Notifications' => [
+                'notifications.view' => ['label' => 'View notifications', 'description' => 'What is sent to whom, and what became of it'],
+                'notifications.manage' => ['label' => 'Set up notifications', 'description' => 'Events, texts, and accounts for email, SMS and WhatsApp'],
+            ],
             'Reports' => [
                 'reports.view' => ['label' => 'View reports', 'description' => 'Open reports for their branches'],
                 'reports.export' => ['label' => 'Export reports', 'description' => 'Download reports as CSV, Excel or PDF'],
@@ -207,7 +211,7 @@ class PermissionCatalogue
         return [
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
-                ...$shipping, ...$money, ...array_keys(self::modules()['Website']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
+                ...$shipping, ...$money, ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
                 'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
             ]),
             'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'pricing.view', 'cash.view', 'settings.view', ...$team]),
@@ -223,7 +227,7 @@ class PermissionCatalogue
             'franchise_owner' => $role('Franchise owner', 'Runs a franchise office', $branch),
             'pickup_rider' => $role('Pickup rider', 'Collects parcels from senders', ['rider.pickups'], 'rider'),
             'delivery_rider' => $role('Delivery rider', 'Delivers parcels and collects cash', ['rider.deliveries'], 'rider'),
-            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages', 'dispatch.view', 'returns.view', 'returns.create', 'pricing.view', 'invoices.view', 'settlements.view']),
+            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages', 'notifications.view', 'dispatch.view', 'returns.view', 'returns.create', 'pricing.view', 'invoices.view', 'settlements.view']),
             'auditor' => $role('Auditor', 'Reads everything, changes nothing', array_values(array_filter(self::keys(), self::isReadOnly(...)))),
             'merchant_admin' => $role('Merchant administrator', 'Manages a merchant account', self::portalKeys(), 'merchant'),
             'merchant_employee' => $role('Merchant employee', 'Books and tracks for a merchant', ['portal.shipments', 'portal.book', 'portal.requests', 'portal.addresses'], 'merchant'),

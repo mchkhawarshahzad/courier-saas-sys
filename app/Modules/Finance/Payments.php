@@ -14,6 +14,7 @@ use App\Modules\Finance\Models\PaymentAllocation;
 use App\Modules\Finance\Models\Settlement;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Messaging\Happenings;
 use Illuminate\Support\Facades\DB;
 
 /** Money from merchants. It raises their credit first; the credit then pays invoices, the oldest first. */
@@ -24,6 +25,7 @@ class Payments
         private readonly Numbers $numbers,
         private readonly BranchAccess $access,
         private readonly AuditLogger $audit,
+        private readonly Happenings $happenings,
     ) {}
 
     /** @param  array{reference?: ?string, received_on?: ?string, note?: ?string}  $data */
@@ -63,6 +65,7 @@ class Payments
             $this->ledger->post((new Posting('payment', $payment->id, 'received', "Payment {$payment->number} of {$merchant->business_name}", $payment->received_on->toDateString()))
                 ->debit($bank ? 'bank' : 'branch_cash', $amount, [$bank ? 'bank' : 'branch', $into->id])->credit('merchant_credit', $amount, ['merchant', $merchant->id]));
             $this->useCredit($merchant, $amount->currency);
+            $this->happenings->add('payment.received', $merchant->id, $payment->id);
 
             return $payment->refresh();
         });

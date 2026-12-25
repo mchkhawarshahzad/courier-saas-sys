@@ -149,7 +149,7 @@ class RunController
             throw new DomainRuleViolation(__('This stop already has a result.'));
         }
 
-        return back()->with(...($codes->send($stop->shipment) ? ['status', __('A new code is on its way to the receiver.')] : ['error', __('The receiver has no email address. Ask your branch to read out a code.')]));
+        return back()->with(...($codes->send($stop->shipment) ? ['status', __('A new code is on its way to the receiver.')] : ['error', __('The receiver cannot be reached by message. Ask your branch to read out a code.')]));
     }
 
     public function drop(Request $request, RunStop $stop): RedirectResponse

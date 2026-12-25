@@ -113,6 +113,11 @@ class ApiTest extends TestCase
         $this->api($t, 'POST', '/shipments', $this->booking(['cod_amount' => 1]), ['Idempotency-Key' => 'one'])->assertUnprocessable()->assertJsonPath('code', 'idempotency_key_reused');
         $this->api($t, 'POST', '/shipments', $this->booking(), ['Idempotency-Key' => 'ONE'])->assertCreated();
 
+        // A refusal, when repeated, still says why.
+        $no = $this->api($t, 'POST', '/shipments', $this->booking(['receiver' => null]), ['Idempotency-Key' => 'two'])->assertUnprocessable()->assertJsonPath('code', 'invalid');
+        $repeated = $this->api($t, 'POST', '/shipments', $this->booking(['receiver' => null]), ['Idempotency-Key' => 'two'])->assertUnprocessable()->assertHeader('Idempotent-Replayed', 'true');
+        $this->assertSame([$no->json('code'), $no->json('message'), $no->json('errors')], [$repeated->json('code'), $repeated->json('message'), $repeated->json('errors')]);
+
         // A program of another merchant may use the same words.
         $this->key($t, $this->merchant($t, ['business_name' => 'Other', 'billing_type' => 'account']));
         $this->api($t, 'POST', '/shipments', $this->booking(), ['Idempotency-Key' => 'one'])->assertCreated()->assertHeaderMissing('Idempotent-Replayed');

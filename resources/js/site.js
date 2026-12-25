@@ -1,9 +1,11 @@
 import 'bootstrap/js/dist/dropdown';
 import { startTheme } from './modules/theme';
 import { startForms } from './modules/forms';
+import { startPush } from './modules/push';
 
 startTheme();
 startForms();
+startPush();
 
 const toggle = document.querySelector('[data-nav-toggle]');
 toggle?.addEventListener('click', () => {

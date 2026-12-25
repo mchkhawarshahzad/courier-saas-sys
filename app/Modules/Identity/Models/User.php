@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An account inside one courier company.
@@ -43,6 +44,9 @@ class User extends Authenticatable implements HasLocalePreference
 
     /** The grant behind a support session; set by EnsureStaffAccess on each request. */
     public ?SupportAccessGrant $supportGrant = null;
+
+    /** @var array<string, bool>|null */
+    private ?array $choices = null;
 
     /** @return list<string> */
     public function uniqueIds(): array
@@ -87,6 +91,12 @@ class User extends Authenticatable implements HasLocalePreference
     public function scopePeople(Builder $query): void
     {
         $query->where('users.is_service', false);
+    }
+
+    /** @return array<string, bool> "event|channel" => what this person chose, where they chose */
+    public function choices(): array
+    {
+        return $this->choices ??= DB::table('message_preferences')->where('tenant_id', $this->tenant_id)->where('user_id', $this->id)->get()->mapWithKeys(fn ($r) => ["{$r->event}|{$r->channel}" => (bool) $r->is_on])->all();
     }
 
     public function isSupport(): bool

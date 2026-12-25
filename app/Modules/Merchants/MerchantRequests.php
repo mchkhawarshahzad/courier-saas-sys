@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Address;
 use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Merchants\Notifications\RequestAnswered;
+use App\Modules\Messaging\Happenings;
 use App\Modules\Returns\Returns;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
@@ -22,7 +23,7 @@ class MerchantRequests
     /** The status an accepted request leads to. */
     private const STEP = ['pickup' => 'pickup_requested', 'cancellation' => 'cancelled', 'return' => 'return_initiated'];
 
-    public function __construct(private readonly StatusMachine $machine, private readonly AuditLogger $audit, private readonly Returns $returns) {}
+    public function __construct(private readonly StatusMachine $machine, private readonly AuditLogger $audit, private readonly Returns $returns, private readonly Happenings $happenings) {}
 
     /** Whether asking makes sense for this shipment at this moment. */
     public function possible(string $kind, Shipment $shipment): bool
@@ -167,6 +168,7 @@ class MerchantRequests
     {
         $request->update(['status' => $status, 'reply' => $reply, 'decided_by' => $actor->id, 'decided_at' => now()]);
         $this->audit->record("request.{$status}", ($status === 'declined' ? 'Declined' : 'Accepted')." a {$request->kind} request", $request, [], ['reply' => $reply]);
+        $this->happenings->add('request.answered', $request->merchant_id, $request->id);
         $asker = $request->user()->first();
 
         if ($asker?->is_active) {

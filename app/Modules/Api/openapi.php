@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Api\Models\ApiKey;
+use App\Modules\Messaging\Models\Happening;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 
@@ -61,7 +62,7 @@ return static function (string $server, string $company): array {
         'info' => ['title' => "{$company} API", 'version' => '1.0.0', 'description' => 'Book and track shipments from your own program. Every request needs a key: `Authorization: Bearer ck_…`. Times are in UTC, amounts are text with four decimals. Within version 1 fields and addresses are only added, so ignore what you do not know.'],
         'servers' => [['url' => $server.'/api/v1']],
         'security' => [['key' => []]],
-        'tags' => array_map(fn ($name) => ['name' => $name], ['Account', 'Shipments', 'Pickups', 'Prices', 'Money']),
+        'tags' => array_map(fn ($name) => ['name' => $name], ['Account', 'Shipments', 'Pickups', 'Prices', 'Money', 'Webhooks']),
         'paths' => [
             '/me' => ['get' => $operation('Account', 'Try your key', null, [200 => $one('Me')])],
             '/shipments' => [
@@ -93,10 +94,19 @@ return static function (string $server, string $company): array {
             '/invoices' => ['get' => $operation('Money', 'List invoices and notes', 'finance.read', [200 => $paged('Invoice')], ['parameters' => $pages])],
             '/invoices/{id}' => ['get' => $operation('Money', 'Show an invoice', 'finance.read', [200 => $one('InvoiceWithItems')], ['parameters' => [$path('id', 'Id of the invoice')]])],
             '/invoices/{id}/pdf' => ['get' => $operation('Money', 'Download an invoice', 'finance.read', [200 => $file('application/pdf')], ['parameters' => [$path('id', 'Id of the invoice')]])],
+            '/webhooks' => [
+                'get' => $operation('Webhooks', 'List webhooks', 'webhooks.manage', [200 => $many('Webhook')]),
+                'post' => $operation('Webhooks', 'Add a webhook', 'webhooks.manage', [201 => $one('NewWebhook')], ['idempotent' => true, 'body' => $input(['url' => $text('Starts with https://', 'https://shop.example/courier'), 'events' => $list(['type' => 'string', 'enum' => array_keys(Happening::KINDS)])], ['url', 'events']), 'about' => 'The secret to check signatures with is only in this answer.']),
+            ],
+            '/webhooks/{id}' => ['delete' => $operation('Webhooks', 'Remove a webhook', 'webhooks.manage', [200 => $one('Webhook')], ['parameters' => [$path('id', 'Id of the webhook')]])],
         ],
+        'webhooks' => array_combine(array_keys(Happening::KINDS), array_map(fn ($about, $kind) => ['post' => ['summary' => $about, 'operationId' => $kind, 'requestBody' => ['content' => $json($ref('Event'))], 'responses' => ['200' => ['description' => 'Any 2xx answer within 10 seconds means received']]]], Happening::KINDS, array_keys(Happening::KINDS))),
         'components' => [
             'securitySchemes' => ['key' => ['type' => 'http', 'scheme' => 'bearer', 'description' => 'Made in the merchant portal under API. Scopes: '.implode(', ', array_keys(ApiKey::SCOPES))]],
             'schemas' => [
+                'Webhook' => $object($webhook = ['id' => $text(), 'url' => $text(), 'events' => $list(['type' => 'string']), 'is_active' => ['type' => 'boolean'], 'failing_since' => $noTime]),
+                'NewWebhook' => $object([...$webhook, 'secret' => $text('', 'whsec_…')]),
+                'Event' => $object(['id' => $text('The same when an event is sent again'), 'type' => ['type' => 'string', 'enum' => [...array_keys(Happening::KINDS), 'ping']], 'created_at' => $time, 'data' => ['type' => 'object', 'description' => 'For shipments: number, order_ref, status, status_label, status_group, at, city, cash_on_delivery. Otherwise the same fields as the request, settlement or invoice has in this API; a payment has number, received_on, method, amount.']]),
                 'Error' => $object(['code' => $text('For programs; does not change', 'invalid'), 'message' => $text('For people'), 'errors' => ['type' => 'object', 'description' => 'Field => messages', 'additionalProperties' => $list(['type' => 'string'])], 'request_id' => $text('Name it when you ask for help')]),
                 'Money' => $object(['amount' => $text('', '1500.0000'), 'currency' => $text('', 'PKR')]),
                 'Contact' => $object($contact),

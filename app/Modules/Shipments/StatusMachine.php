@@ -9,6 +9,7 @@ use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
+use App\Modules\Messaging\Happenings;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentEvent;
@@ -28,7 +29,7 @@ class StatusMachine
     /** @var array<int, Collection<string, Collection<int, ShipmentStatusRule>>> by company */
     private array $rules = [];
 
-    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns, private readonly ShipmentMoney $money) {}
+    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns, private readonly ShipmentMoney $money, private readonly Happenings $happenings) {}
 
     /** @return Collection<string, ShipmentStatus> by code, in the company's order */
     public function statuses(): Collection
@@ -324,6 +325,7 @@ class StatusMachine
         }
 
         $this->money->moved($shipment, $before, $event, $user, $details);
+        $this->happenings->moved($shipment, $before, $kind, $branch?->city);
 
         $original->setRawAttributes($shipment->getAttributes(), true)->unsetRelations();
 

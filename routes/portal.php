@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Api\Http\PortalApiController;
 use App\Modules\Dispatch\Http\ProofController;
 use App\Modules\Dispatch\Http\RiderAreaController;
 use App\Modules\Dispatch\Http\RunController;
@@ -18,6 +19,7 @@ use App\Modules\Merchants\Http\Portal\PortalImportController;
 use App\Modules\Merchants\Http\Portal\PortalRequestController;
 use App\Modules\Merchants\Http\Portal\TeamController;
 use App\Modules\Merchants\Models\ShipmentRequest;
+use App\Modules\Messaging\Http\InboxController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
 use App\Modules\Shipments\Http\ShipmentController;
@@ -52,14 +54,40 @@ $addresses = function () {
     Route::put('/{address}', 'update')->name('update');
     Route::delete('/{address}', 'destroy')->name('destroy');
 };
+$messages = function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/read', 'readAll')->name('read');
+    Route::get('/settings', 'choices')->name('choices');
+    Route::put('/settings', 'save')->name('choices.update');
+    Route::post('/push', 'subscribe')->middleware('throttle:20,1')->name('push');
+    Route::delete('/push', 'unsubscribe')->name('push.remove');
+    Route::get('/{message}', 'open')->name('open');
+};
 $guards = ['auth:web', 'auth.session', EnsureOwnArea::class];
 
-Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $guards) {
+Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $messages, $guards) {
     $signIn();
 
-    Route::middleware($guards)->group(function () use ($own, $addresses) {
+    Route::middleware($guards)->group(function () use ($own, $addresses, $messages) {
         $own();
         Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
+        Route::controller(InboxController::class)->prefix('messages')->name('messages.')->group($messages);
+
+        Route::controller(PortalApiController::class)->prefix('api')->name('api.')->middleware('can:portal.api')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/log', 'log')->name('log');
+            Route::post('/keys', 'storeKey')->name('keys.store');
+            Route::delete('/keys/{key}', 'revokeKey')->name('keys.revoke');
+            Route::prefix('webhooks')->name('webhooks.')->group(function () {
+                Route::post('/', 'storeWebhook')->name('store');
+                Route::get('/{webhook}', 'deliveries')->name('show');
+                Route::put('/{webhook}', 'updateWebhook')->name('update');
+                Route::delete('/{webhook}', 'removeWebhook')->name('destroy');
+                Route::post('/{webhook}/secret', 'newSecret')->name('secret');
+                Route::post('/{webhook}/ping', 'ping')->middleware('throttle:10,1')->name('ping');
+                Route::post('/{webhook}/deliveries/{delivery}', 'again')->name('again');
+            });
+        });
 
         Route::middleware('can:portal.shipments')->group(function () {
             Route::get('/search', [PortalController::class, 'search'])->name('search');
@@ -173,12 +201,13 @@ Route::prefix('rider')->name('rider.')->middleware(UseLanguage::class.':person')
     });
 });
 
-Route::prefix('account')->name('account.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $guards) {
+Route::prefix('account')->name('account.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $messages, $guards) {
     $signIn();
 
-    Route::middleware($guards)->group(function () use ($own, $addresses) {
+    Route::middleware($guards)->group(function () use ($own, $addresses, $messages) {
         $own();
         Route::get('/', [AccountController::class, 'index'])->name('dashboard');
+        Route::controller(InboxController::class)->prefix('messages')->name('messages.')->group($messages);
         Route::get('/shipments/print/{document}', [ShipmentController::class, 'print'])->whereIn('document', ['labels'])->name('shipments.print');
         Route::get('/shipments/{shipment}', [AccountController::class, 'show'])->name('shipments.show');
         Route::controller(AddressController::class)->group(function () use ($addresses) {

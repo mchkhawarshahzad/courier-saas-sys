@@ -16,6 +16,7 @@ use App\Modules\Finance\Models\RiderEarning;
 use App\Modules\Finance\Models\Settlement;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Messaging\Happenings;
 use App\Modules\Riders\Models\Rider;
 use Illuminate\Support\Facades\DB;
 
@@ -30,6 +31,7 @@ class Payouts
         private readonly Numbers $numbers,
         private readonly BranchAccess $access,
         private readonly AuditLogger $audit,
+        private readonly Happenings $happenings,
     ) {}
 
     /** Orders a transfer for all or part of an approved settlement. */
@@ -224,6 +226,10 @@ class Payouts
             $paid = $s->money('paid')->plus($p->money('amount'));
             $done = $paid->equals($s->money('net'));
             $s->update(['paid' => $paid->amount(), 'status' => $done ? 'completed' : 'part_paid', 'completed_at' => $done ? now() : null]);
+
+            if ($done) {
+                $this->happenings->add('settlement.completed', $s->merchant_id, $s->id);
+            }
         }
     }
 
