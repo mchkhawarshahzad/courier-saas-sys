@@ -44,7 +44,7 @@ class DashboardController
             $per = $view['per'] ?? ($days > 90 ? 'month' : ($days > 30 ? 'week' : 'day'));
             $per = $days === 365 && $per === 'day' ? 'week' : $per; // 365 columns cannot be read
             $filters = new ReportFilters($user, Period::lastDays($days));
-            $shipping = [...$figures->dashboard($filters, $per), 'days' => $days, 'per' => $per, 'period' => $filters->toArray(), 'started' => Shipment::query()->visibleTo($user)->exists(), 'hasBranch' => Branch::query()->visibleTo($user)->exists()];
+            $shipping = [...$figures->dashboard($filters, $per), 'money' => $figures->money($filters), 'days' => $days, 'per' => $per, 'period' => $filters->toArray(), 'started' => Shipment::query()->visibleTo($user)->exists(), 'hasBranch' => Branch::query()->visibleTo($user)->exists()];
         }
 
         return view('tenant.dashboard', [

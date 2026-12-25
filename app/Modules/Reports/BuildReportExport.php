@@ -39,7 +39,7 @@ class BuildReportExport implements ShouldQueue
 
         try {
             // Access is read now, not when the button was pressed.
-            if (! $export->user->is_active || ! ReportCatalogue::mayExport($export->user)) {
+            if ($report === null || ! $export->user->is_active || ! ReportCatalogue::mayExport($export->user)) {
                 throw new DomainRuleViolation(__('You no longer have access to exports.'));
             }
 

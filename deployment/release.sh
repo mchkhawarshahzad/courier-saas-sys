@@ -13,6 +13,7 @@ php artisan migrate --force
 php artisan permissions:sync
 php artisan operations:install
 php artisan website:install
+php artisan finance:install
 php artisan optimize
 php artisan queue:restart
 php artisan reverb:restart

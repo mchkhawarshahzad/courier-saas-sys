@@ -6,6 +6,8 @@ use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Support\Regions;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Finance\Models\CashCollection;
+use App\Modules\Finance\Models\MerchantCharge;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Returns\Returns;
@@ -83,8 +85,22 @@ class ShipmentController
             'choices' => $choices->reject(fn ($s) => $s->category->isHandOver()), 'handOver' => $choices->contains(fn ($s) => $s->category->isHandOver()),
             'returnKinds' => $user->hasPermission('returns.create') ? app(Returns::class)->possible($shipment) : [],
             'workplaces' => $this->access->workplaces($user),
-            'operation' => (string) Str::uuid(),
+            'operation' => (string) Str::uuid(), 'money' => $this->money($shipment, $user),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> cash taken and charges, each with where it stands now */
+    private function money(Shipment $shipment, User $user): array
+    {
+        $rows = CashCollection::query()->with('settled.settlement')->where('shipment_id', $shipment->id)->orderBy('id')->get()->toBase()->map(fn (CashCollection $c) => [
+            'text' => ['sender' => 'Paid by the sender', 'return' => 'Paid at the return'][$c->kind] ?? 'Collected at delivery', 'at' => $c->collected_at, 'amount' => $c->money('amount'), 'state' => CashCollection::STATES[$c->state],
+            'link' => $c->settled && $user->hasPermission('settlements.view') ? [$c->settled->settlement->number, route('tenant.settlements.show', $c->settled->settlement)] : null,
+        ]);
+
+        return [...$rows->all(), ...MerchantCharge::query()->with('invoice')->where('shipment_id', $shipment->id)->orderBy('id')->get()->toBase()->map(fn (MerchantCharge $c) => [
+            'text' => $c->kind === 'return' ? 'Return charged to the merchant' : 'Charged to the merchant', 'at' => $c->created_at, 'amount' => $c->money('amount'), 'state' => $c->is_reversed ? ['Taken back', 'mute'] : ($c->invoice ? ['Invoiced', 'good'] : ['Not invoiced', 'info']),
+            'link' => $c->invoice && $user->hasPermission('invoices.view') ? [$c->invoice->number, route('tenant.invoices.show', $c->invoice)] : null,
+        ])->all()];
     }
 
     public function edit(Shipment $shipment): View

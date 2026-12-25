@@ -11,6 +11,8 @@ Schedule::command('subscriptions:advance')->hourly()->withoutOverlapping()->onOn
 Schedule::call(fn () => app(TenantContext::class)->runAsPlatform(fn () => app(SupportAccess::class)->expireStale()))
     ->everyFiveMinutes()->name('support-access:expire')->onOneServer();
 Schedule::command('domains:check')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
+// Hourly, because midnight comes at another time in every company's time zone.
+Schedule::command('finance:invoice')->hourlyAt(10)->withoutOverlapping()->onOneServer();
 Schedule::command('exports:prune')->hourly()->onOneServer();
 Schedule::command('queue:prune-failed --hours=720')->daily()->onOneServer();
 Schedule::call(function () {

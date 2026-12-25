@@ -7,6 +7,7 @@ use App\Core\Support\HasPublicId;
 use App\Core\Support\LocalTime;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Merchants\Models\OfMerchant;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -25,7 +26,7 @@ use LogicException;
  */
 class Invoice extends Model
 {
-    use BelongsToTenant, HasPublicId;
+    use BelongsToTenant, HasPublicId, OfMerchant;
 
     protected $guarded = [];
 

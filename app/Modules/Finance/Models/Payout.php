@@ -6,6 +6,7 @@ use App\Core\Money\Money;
 use App\Core\Support\HasPublicId;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Merchants\Models\OfMerchant;
 use App\Modules\Riders\Models\Rider;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,7 @@ use Illuminate\Support\Carbon;
  */
 class Payout extends Model
 {
-    use BelongsToTenant, HasPublicId;
+    use BelongsToTenant, HasPublicId, OfMerchant;
 
     protected $guarded = [];
 

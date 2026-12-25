@@ -1,7 +1,7 @@
 {{-- What is recorded when a parcel is given to somebody for good: at a door, at the counter, or back to the sender. --}}
 @props(['shipment', 'settings', 'operation', 'back' => false, 'door' => false])
 @php
-    $proofs = \App\Modules\Dispatch\Models\ProofOfDelivery::RELATIONS; $due = $back ? \App\Core\Money\Money::zero($shipment->currency) : $shipment->dueOnDelivery();
+    $proofs = \App\Modules\Dispatch\Models\ProofOfDelivery::RELATIONS; $due = app(\App\Modules\Finance\ShipmentMoney::class)->due($shipment, $back)['total'];
     $here = $shipment->pieces->filter(fn ($p) => $p->holder_type !== 'lost'); $name = $back ? $shipment->sender_name : $shipment->receiver_name;
 @endphp
 <input type="hidden" name="operation_id" value="{{ $operation }}"><input type="hidden" name="latitude" data-latitude><input type="hidden" name="longitude" data-longitude>

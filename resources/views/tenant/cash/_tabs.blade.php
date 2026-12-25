@@ -1,0 +1,1 @@
+<nav class="tabs" aria-label="{{ __('Cash desk') }}"><a href="{{ route('tenant.cash.index') }}" @if ($tab === 'desk') aria-current="page" @endif>{{ __('Till') }}</a><a href="{{ route('tenant.cash.transfers.index') }}" @if ($tab === 'transfers') aria-current="page" @endif>{{ __('All handovers and transfers') }}</a></nav>

@@ -3,6 +3,10 @@
 use App\Modules\Dispatch\Http\ProofController;
 use App\Modules\Dispatch\Http\RiderAreaController;
 use App\Modules\Dispatch\Http\RunController;
+use App\Modules\Finance\Http\CashController;
+use App\Modules\Finance\Http\InvoiceController;
+use App\Modules\Finance\Http\PortalFinanceController;
+use App\Modules\Finance\Http\SettlementController;
 use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\ProfileController;
 use App\Modules\Identity\Http\SignInController;
@@ -100,6 +104,24 @@ Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':pers
             Route::post('/returns/{return}', [ReturnController::class, 'answer'])->middleware('can:portal.requests')->name('returns.answer');
         });
 
+        Route::middleware('can:portal.finance')->group(function () {
+            Route::controller(PortalFinanceController::class)->group(function () {
+                Route::get('/money', 'money')->name('money');
+                Route::get('/settlements', 'settlements')->name('settlements.index');
+                Route::get('/settlements/{settlement}', 'settlement')->name('settlements.show');
+                Route::get('/prices', 'prices')->name('prices');
+                Route::get('/bank', 'banks')->name('banks');
+                Route::post('/bank', 'saveBank')->middleware(['can:portal.profile', 'throttle:10,10'])->name('banks.store');
+            });
+            Route::get('/settlements/{settlement}/pdf', [SettlementController::class, 'pdf'])->name('settlements.pdf');
+            Route::controller(InvoiceController::class)->prefix('invoices')->name('invoices.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/receipts/{payment}', 'receipt')->name('receipt');
+                Route::get('/{invoice}', 'show')->name('show');
+                Route::get('/{invoice}/pdf', 'pdf')->name('pdf');
+            });
+        });
+
         Route::controller(AddressController::class)->middleware('can:portal.addresses')->group(function () use ($addresses) {
             Route::prefix('places')->name('places.')->group($addresses);
             Route::prefix('recipients')->name('recipients.')->group($addresses);
@@ -140,6 +162,10 @@ Route::prefix('rider')->name('rider.')->middleware(UseLanguage::class.':person')
             Route::get('/history', 'history')->name('history');
             Route::post('/duty', 'duty')->name('duty');
             Route::post('/position', 'position')->middleware('throttle:30,1')->name('position');
+        });
+        Route::controller(CashController::class)->prefix('cash')->group(function () {
+            Route::get('/', 'mine')->name('cash');
+            Route::post('/', 'handIn')->name('cash.hand-in');
         });
         Route::get('/shipments/{shipment}/proofs/{proof}/{kind}', [ProofController::class, 'file'])->whereIn('kind', ['signature', 'photo'])->name('shipments.proofs.file');
         // The run decides whether it is this rider's own.

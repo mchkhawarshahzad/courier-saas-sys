@@ -19,13 +19,13 @@ final class ReportFilters
 {
     public const MAX_DAYS = 366;
 
-    private readonly ?int $branchId;
+    public readonly ?int $branchId;
 
-    private readonly ?int $serviceId;
+    public readonly ?int $serviceId;
 
-    private readonly ?int $merchantId;
+    public readonly ?int $merchantId;
 
-    private readonly ?int $riderId;
+    public readonly ?int $riderId;
 
     /** @param  array<string, string>  $values */
     public function __construct(public readonly User $user, public readonly Period $period, public readonly array $values = [])
@@ -49,6 +49,18 @@ final class ReportFilters
     public function toArray(): array
     {
         return ['from' => $this->period->from->toDateString(), 'to' => $this->period->to->toDateString(), ...array_filter($this->values)];
+    }
+
+    /** @return Builder<Branch> */
+    public function branches(): Builder
+    {
+        return Branch::query()->visibleTo($this->user)->when($this->branchId !== null, fn ($q) => $q->whereKey($this->branchId));
+    }
+
+    /** @return Builder<Merchant> */
+    public function merchants(): Builder
+    {
+        return Merchant::query()->visibleTo($this->user)->when($this->merchantId !== null, fn ($q) => $q->whereKey($this->merchantId));
     }
 
     /** @return Builder<Shipment> everything this person may see within branch, service and merchant, for any time */

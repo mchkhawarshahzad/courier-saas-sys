@@ -5,6 +5,9 @@ namespace App\Modules\Merchants\Models;
 use App\Core\Support\HasPublicId;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Finance\Models\Invoice;
+use App\Modules\Finance\Models\MerchantBankAccount;
+use App\Modules\Finance\Models\MerchantCharge;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
@@ -25,6 +28,10 @@ class Merchant extends Model
 
     /** Parcels a month, as applicants estimate it. */
     public const VOLUMES = ['1-50' => 'Up to 50', '51-300' => '51 to 300', '301-1000' => '301 to 1,000', '1000+' => 'More than 1,000'];
+
+    public const BILLING_CYCLES = ['weekly' => 'Every week', 'monthly' => 'Every month', 'manual' => 'Only by hand'];
+
+    public const SETTLEMENT_CYCLES = ['daily' => 'Every day', 'weekly' => 'Every week', 'monthly' => 'Every month', 'manual' => 'When asked for'];
 
     public const BILLING = ['cash' => 'Pays per shipment', 'account' => 'Billed to account', 'prepaid' => 'Prepaid balance'];
 
@@ -79,5 +86,23 @@ class Merchant extends Model
 
         $ids = app(BranchAccess::class)->ids($user);
         $query->when($ids !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull('merchants.branch_id')->orWhereIn('merchants.branch_id', $ids)));
+    }
+
+    /** @return HasMany<MerchantCharge, $this> */
+    public function charges(): HasMany
+    {
+        return $this->hasMany(MerchantCharge::class)->orderBy('id');
+    }
+
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->orderBy('id');
+    }
+
+    /** @return HasMany<MerchantBankAccount, $this> */
+    public function bankAccounts(): HasMany
+    {
+        return $this->hasMany(MerchantBankAccount::class)->orderByDesc('id');
     }
 }

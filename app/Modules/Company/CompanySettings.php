@@ -11,6 +11,7 @@ use App\Tenancy\Models\Tenant;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /** The company's own profile, regional settings and brand. Used by Settings and by first-run setup. */
@@ -63,6 +64,11 @@ class CompanySettings
                 $data = $this->entitlements->allows($tenant, 'white_label')
                     ? array_intersect_key($data, ['brand_color' => 1, 'accent_color' => 1])
                     : [];
+            }
+
+            // The ledger is kept in this currency, so it is fixed once something is posted.
+            if ($section === 'regional' && $data['currency'] !== $tenant->currency && DB::table('ledger_heads')->where('tenant_id', $tenant->id)->lockForUpdate()->value('last_number') > 0) {
+                throw ValidationException::withMessages(['currency' => __('Your accounts are kept in :currency. It can no longer change, but prices and invoices can use other currencies.', ['currency' => $tenant->currency])]);
             }
 
             $tenant->fill($data)->save();

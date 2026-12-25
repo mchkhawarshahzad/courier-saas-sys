@@ -11,6 +11,11 @@ use App\Modules\Company\Http\SupportEntryController;
 use App\Modules\Dispatch\Http\DispatchController;
 use App\Modules\Dispatch\Http\ProofController;
 use App\Modules\Dispatch\Http\RunController;
+use App\Modules\Finance\Http\BooksController;
+use App\Modules\Finance\Http\CashController;
+use App\Modules\Finance\Http\InvoiceController;
+use App\Modules\Finance\Http\MerchantAccountController;
+use App\Modules\Finance\Http\SettlementController;
 use App\Modules\Hub\Http\HubController;
 use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\ProfileController;
@@ -308,6 +313,82 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                     Route::get('/numbers', 'numbers')->name('numbers');
                     Route::get('/statuses', 'statuses')->name('statuses');
                     Route::get('/statuses/{status}', 'status')->name('status');
+                });
+            });
+            Route::controller(CashController::class)->prefix('cash')->name('cash.')->middleware('can:cash.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/transfers', 'transfers')->name('transfers.index');
+                Route::get('/transfers/{transfer}', 'transfer')->name('transfers.show');
+                // Who may count depends on where the money goes, which the controller checks.
+                Route::post('/transfers/{transfer}/count', 'count')->name('count');
+                Route::post('/take', 'take')->middleware('can:cash.handle')->name('take');
+                Route::post('/send', 'send')->middleware('can:cash.handle')->name('send');
+                Route::post('/differences/{difference}', 'decide')->middleware('can:cash.settle')->name('decide');
+                Route::post('/senders/{collection}', 'paySender')->middleware('can:payments.record')->name('sender');
+                Route::post('/riders/{rider}/pay', 'payRider')->middleware('can:payments.record')->name('rider');
+            });
+            Route::controller(SettlementController::class)->middleware('can:settlements.view')->group(function () {
+                Route::prefix('settlements')->name('settlements.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('/banks', 'banks')->name('banks');
+                    Route::post('/banks/{account}', 'check')->middleware('can:settlements.approve')->name('banks.check');
+                    Route::get('/new/{merchant}', 'create')->middleware('can:settlements.prepare')->name('create');
+                    Route::post('/new/{merchant}', 'store')->middleware('can:settlements.prepare')->name('store');
+                    Route::post('/batch', 'batch')->middleware('can:settlements.prepare')->name('batch');
+                    Route::get('/{settlement}', 'show')->name('show');
+                    Route::get('/{settlement}/pdf', 'pdf')->name('pdf');
+                    Route::post('/{settlement}/approve', 'approve')->middleware('can:settlements.approve')->name('approve');
+                    Route::post('/{settlement}/discard', 'discard')->middleware('can:settlements.prepare')->name('discard');
+                    Route::post('/{settlement}/pay', 'pay')->middleware('can:settlements.pay')->name('pay');
+                });
+                Route::prefix('payouts')->name('payouts.')->group(function () {
+                    Route::get('/', 'payouts')->name('index');
+                    Route::middleware('can:settlements.pay')->group(function () {
+                        Route::post('/export', 'export')->name('export');
+                        Route::post('/{payout}/confirm', 'confirm')->name('confirm');
+                        Route::post('/{payout}/fail', 'fail')->name('fail');
+                    });
+                });
+            });
+            Route::controller(InvoiceController::class)->prefix('invoices')->name('invoices.')->middleware('can:invoices.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/receipts/{payment}', 'receipt')->name('receipt');
+                Route::get('/{invoice}', 'show')->name('show');
+                Route::get('/{invoice}/pdf', 'pdf')->name('pdf');
+                Route::post('/{invoice}/notes', 'note')->middleware('can:invoices.manage')->name('note');
+            });
+            Route::controller(MerchantAccountController::class)->prefix('merchants/{merchant}/account')->name('merchants.account')->middleware('can:invoices.view')->group(function () {
+                Route::get('/', 'show');
+                Route::put('/terms', 'terms')->middleware('can:invoices.manage')->name('.terms');
+                Route::post('/invoice', 'invoice')->middleware('can:invoices.manage')->name('.invoice');
+                Route::post('/payments', 'pay')->middleware('can:payments.record')->name('.pay');
+                Route::post('/payments/{payment}/reverse', 'reverse')->middleware('can:finance.post')->name('.reverse');
+                Route::post('/refund', 'refund')->middleware('can:settlements.pay')->name('.refund');
+            });
+            Route::controller(BooksController::class)->prefix('accounts')->name('books.')->middleware('can:finance.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/journal', 'journal')->name('journal');
+                Route::get('/journal/{entry}', 'entry')->name('entry');
+                Route::get('/expenses', 'expenses')->name('expenses');
+                Route::get('/expenses/{expense}/receipt', 'receipt')->name('expenses.receipt');
+                Route::get('/banks', 'banks')->name('banks');
+                Route::get('/check', 'check')->name('check');
+                Route::middleware('can:finance.post')->group(function () {
+                    Route::get('/new', 'create')->name('create');
+                    Route::post('/journal', 'store')->name('store');
+                    Route::post('/transfer', 'move')->name('move');
+                    Route::post('/journal/{entry}/reverse', 'reverse')->name('reverse');
+                    Route::post('/expenses', 'spend')->name('expenses.store');
+                    Route::post('/expenses/{expense}/pay', 'payBill')->name('expenses.pay');
+                    Route::post('/expenses/{expense}/reverse', 'undoExpense')->name('expenses.reverse');
+                });
+                Route::middleware('can:finance.close')->group(function () {
+                    Route::post('/', 'saveAccount')->name('account.store');
+                    Route::put('/account/{account}', 'saveAccount')->name('account.update');
+                    Route::post('/banks', 'saveBank')->name('banks.store');
+                    Route::put('/banks/{bank}', 'saveBank')->name('banks.update');
+                    Route::put('/settings', 'settings')->name('settings');
+                    Route::post('/close', 'close')->name('close');
                 });
             });
             Route::controller(PricingController::class)->prefix('prices')->name('prices.')->middleware('can:pricing.view')->group(function () {

@@ -3,6 +3,7 @@
     <x-page-head :title="$merchant->business_name" :back="route('tenant.merchants.index')" :back-label="__('Merchants')">
         <x-slot:meta><p><span class="mono">{{ $merchant->code }}</span> <x-tag :tone="$merchant->status->tone()">{{ __($merchant->status->label()) }}</x-tag></p></x-slot:meta>
         @if ($merchant->status === S::Active)@can('shipments.view')<a class="btn btn-plain" href="{{ route('tenant.shipments.index', ['merchant' => $merchant->ulid]) }}">{{ __('Shipments') }}</a>@endcan @endif
+        @can('invoices.view')<a class="btn btn-plain" href="{{ route('tenant.merchants.account', $merchant) }}">{{ __('Money account') }}</a>@endcan
         @can('merchants.manage')<a class="btn btn-plain" href="{{ route('tenant.merchants.edit', $merchant) }}">{{ __('Edit') }}</a>@endcan
         @can('merchants.approve')@foreach ($merchant->status->next() as $to)
             @if ($to === S::Active)<form method="post" action="{{ route('tenant.merchants.decide', $merchant) }}">@csrf @method('put')<input type="hidden" name="status" value="active"><button class="btn btn-primary">{{ __($words['active']) }}</button></form>

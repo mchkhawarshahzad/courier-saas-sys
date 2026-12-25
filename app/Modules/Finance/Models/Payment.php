@@ -6,6 +6,7 @@ use App\Core\Money\Money;
 use App\Core\Support\HasPublicId;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Merchants\Models\OfMerchant;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,7 @@ use Illuminate\Support\Carbon;
 /** @property Carbon $received_on */
 class Payment extends Model
 {
-    use BelongsToTenant, HasPublicId;
+    use BelongsToTenant, HasPublicId, OfMerchant;
 
     protected $guarded = [];
 

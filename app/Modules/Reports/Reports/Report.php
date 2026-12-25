@@ -33,6 +33,24 @@ abstract class Report
         return false;
     }
 
+    /** Needed besides access to reports. */
+    public function permission(): ?string
+    {
+        return null;
+    }
+
+    /** True when it cannot be split by branch, so only people who see every branch get it. */
+    public function companyWide(): bool
+    {
+        return false;
+    }
+
+    /** @return list<string> what it can be narrowed to: branch, service, merchant, rider */
+    public function narrows(): array
+    {
+        return ['branch', 'service', 'merchant', ...($this->perRider() ? ['rider'] : [])];
+    }
+
     /** False when the report looks at the present and the period has no meaning. */
     public function usesPeriod(): bool
     {

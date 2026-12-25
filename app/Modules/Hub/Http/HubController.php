@@ -5,6 +5,7 @@ namespace App\Modules\Hub\Http;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Finance\Models\CashCollection;
 use App\Modules\Hub\Bags;
 use App\Modules\Hub\Manifests;
 use App\Modules\Hub\Models\Bag;
@@ -53,7 +54,15 @@ class HubController
     public function receive(Request $request, ScanDesk $desk): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:60'], 'branch' => ['required', 'string', 'size:26']]);
+        $before = now()->startOfSecond();
         $piece = $desk->receive($request->user(), $this->workplace($request, $data['branch']), $data['code'], (string) Str::uuid());
+
+        // Accepting the parcel put the sender's payment into the till, so it must be taken now.
+        $paid = CashCollection::query()->where('shipment_id', $piece->shipment_id)->where('kind', 'sender')->where('collected_at', '>=', $before)->first();
+
+        if ($paid) {
+            return $this->scanned($request, $piece->barcode, __('Take :amount from the sender.', ['amount' => $paid->money('amount')->format()]), 'warn');
+        }
 
         return $this->scanned($request, $piece->barcode, $this->machine->statuses()[$piece->shipment->status]->label.' · '.__('to :city', ['city' => $piece->shipment->receiver_city]));
     }

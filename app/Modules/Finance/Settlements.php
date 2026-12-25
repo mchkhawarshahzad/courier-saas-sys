@@ -35,7 +35,7 @@ class Settlements
      */
     public static function ready(): Builder
     {
-        return CashCollection::query()->whereNotNull('merchant_id')->where('kind', 'delivery')->where('cod_amount', '>', 0)
+        return CashCollection::query()->whereNotNull('cash_collections.merchant_id')->where('kind', 'delivery')->where('cod_amount', '>', 0)
             ->whereIn('state', FinanceSettings::current()->settle_after === 'reconciled' ? ['reconciled'] : CashCollection::COUNTED)->whereDoesntHave('settled');
     }
 
@@ -127,7 +127,7 @@ class Settlements
         }
 
         $batch = DB::transaction(fn () => $this->numbers->next('batch'));
-        $rows = self::ready()->when($cycle, fn ($q) => $q->whereIn('merchant_id', Merchant::query()->where('settlement_cycle', $cycle)->select('id')))->select('merchant_id', 'currency')->distinct()->orderBy('merchant_id')->orderBy('currency')->toBase()->get();
+        $rows = self::ready()->when($actor, fn ($q) => $q->visibleTo($actor))->when($cycle, fn ($q) => $q->whereIn('merchant_id', Merchant::query()->where('settlement_cycle', $cycle)->select('id')))->select('merchant_id', 'currency')->distinct()->orderBy('merchant_id')->orderBy('currency')->toBase()->get();
 
         foreach ($rows as $i => $row) {
             $this->prepare($actor, Merchant::query()->findOrFail($row->merchant_id), $row->currency, ['batch' => $batch], $this->part($operationId, $i));

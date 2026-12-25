@@ -6,17 +6,28 @@
  */
 
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Money\Money;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\SubscriptionManager;
 use App\Modules\Branches\BranchManager;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Dispatch\Dispatcher;
+use App\Modules\Finance\BillingRun;
+use App\Modules\Finance\CashDesk;
+use App\Modules\Finance\Invoicing;
+use App\Modules\Finance\Models\CashCollection;
+use App\Modules\Finance\Models\CashTransfer;
+use App\Modules\Finance\Models\Settlement;
+use App\Modules\Finance\Payments;
+use App\Modules\Finance\Payouts;
+use App\Modules\Finance\Settlements;
 use App\Modules\Hub\Manifests;
 use App\Modules\Hub\Models\Manifest;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
 use App\Modules\Merchants\MerchantManager;
+use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Riders\RiderManager;
 use App\Modules\Shipments\Models\Shipment;
@@ -61,7 +72,7 @@ $action = match ($scenario) {
         $context->enter($tenant);
         $input = json_decode((string) getenv('RACE_INPUT'), true);
 
-        return fn () => $app->make(ShipmentBooker::class)->book($input, User::query()->firstOrFail(), 'panel', Uuid::uuid5(Uuid::NAMESPACE_URL, getenv('RACE_SAME') ? 'same' : "w{$worker}")->toString());
+        return fn () => $app->make(ShipmentBooker::class)->book($input, User::query()->firstOrFail(), 'panel', Uuid::uuid5(Uuid::NAMESPACE_URL, getenv('RACE_SAME') ? 'same' : getenv('RACE_TAG')."w{$worker}")->toString());
     },
     'branch' => function () use ($app, $context, $tenant, $worker) {
         $context->enter($tenant);
@@ -94,6 +105,25 @@ $action = match ($scenario) {
         $code = ShipmentPiece::query()->value('barcode');
 
         return fn () => $app->make(Manifests::class)->receive(User::query()->firstOrFail(), $manifest, $code, []);
+    },
+    // One money action, as several people press the button. RACE_SAME: one person, twice.
+    'money' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+        $actor = User::query()->orderBy('id')->firstOrFail();
+        $id = Uuid::uuid5(Uuid::NAMESPACE_URL, getenv('RACE_SAME') ? 'same' : "w{$worker}")->toString();
+        $merchant = Merchant::query()->first();
+        $branch = Branch::query()->orderBy('id')->firstOrFail();
+
+        return match (getenv('RACE_DO')) {
+            'hand-in' => fn () => $app->make(CashDesk::class)->handOver($actor, Rider::query()->with('user')->firstOrFail(), $branch, 'PKR', null, $id),
+            'count' => fn () => $app->make(CashDesk::class)->count($actor, CashTransfer::query()->firstOrFail(), CashTransfer::query()->value('amount')),
+            'settle' => fn () => $app->make(Settlements::class)->prepare($actor, $merchant, 'PKR', ['collections' => CashCollection::query()->pluck('ulid')->all(), 'charges' => true], $id),
+            'pay-out' => fn () => $app->make(Payouts::class)->settlementInCash($actor, $s = Settlement::query()->firstOrFail(), $s->money('net'), $branch, 'Nadia', $id),
+            'invoice' => fn () => $app->make(Invoicing::class)->issue($merchant, 'PKR', $actor, ['operation_id' => $id]) ?? throw new DomainRuleViolation('Nothing left.'),
+            'schedule' => fn () => $app->make(BillingRun::class)->run(),
+            'payment' => fn () => $app->make(Payments::class)->record($actor, $merchant, Money::of('1000', 'PKR'), $branch, [], $id),
+            'refund' => fn () => $app->make(Payouts::class)->refund($actor, $merchant, Money::of('1000', 'PKR'), $branch, null, $id),
+        };
     },
     'domain' => function () use ($app, $context, $tenant, $worker) {
         $context->enter($tenant);

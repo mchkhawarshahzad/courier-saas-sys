@@ -206,6 +206,7 @@ return new class extends Migration
             $table->string('settle_after', 12)->default('counted');
             $table->unsignedSmallInteger('payment_days')->default(14);
             $table->string('invoice_note', 500)->nullable();
+            $table->string('tax_number', 60)->nullable();
             $table->date('closed_through')->nullable();
             $table->timestamps();
         });

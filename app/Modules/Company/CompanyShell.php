@@ -3,6 +3,8 @@
 namespace App\Modules\Company;
 
 use App\Modules\Billing\Enums\SubscriptionStatus;
+use App\Modules\Finance\Models\CashTransfer;
+use App\Modules\Finance\Models\Settlement;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\ShipmentRequest;
@@ -64,6 +66,12 @@ class CompanyShell
                 ['label' => 'Services', 'route' => 'tenant.operations.services', 'match' => 'tenant.operations.*', 'icon' => 'sliders', 'can' => 'operations.view', 'lapsed' => false],
             ],
             'Finance' => [
+                ['label' => 'Cash desk', 'route' => 'tenant.cash.index', 'match' => 'tenant.cash.*', 'icon' => 'cash-coin', 'can' => 'cash.view', 'lapsed' => false,
+                    'count' => $can('cash.handle') ? CashTransfer::query()->visibleTo($user)->where('status', 'sent')->where('kind', 'handover')->count() : 0],
+                ['label' => 'Settlements', 'route' => 'tenant.settlements.index', 'match' => ['tenant.settlements.*', 'tenant.payouts.*'], 'icon' => 'arrow-repeat', 'can' => 'settlements.view', 'lapsed' => false,
+                    'count' => $can('settlements.approve') ? Settlement::query()->visibleTo($user)->where('status', 'prepared')->where('prepared_by', '!=', $user->id)->count() : 0],
+                ['label' => 'Invoices', 'route' => 'tenant.invoices.index', 'match' => 'tenant.invoices.*', 'icon' => 'receipt', 'can' => 'invoices.view', 'lapsed' => false],
+                ['label' => 'Accounts', 'route' => 'tenant.books.index', 'match' => 'tenant.books.*', 'icon' => 'journal-bookmark', 'can' => 'finance.view', 'lapsed' => false],
                 ['label' => 'Prices', 'route' => 'tenant.prices.index', 'match' => 'tenant.prices.*', 'icon' => 'tags', 'can' => 'pricing.view', 'lapsed' => false],
             ],
             'Website' => [
@@ -95,6 +103,7 @@ class CompanyShell
                 $open && $can('shipments.create') ? ['label' => 'Book a shipment', 'url' => route('tenant.shipments.create'), 'icon' => 'box-seam', 'key' => 'n b'] : null,
                 $open && $can('shipments.create') ? ['label' => 'Book at the counter', 'url' => route('tenant.shipments.counter'), 'icon' => 'shop-window', 'key' => 'n c'] : null,
                 $open && $can('dispatch.view') ? ['label' => 'Dispatch board', 'url' => route('tenant.dispatch'), 'icon' => 'signpost-split', 'key' => 'g d'] : null,
+                $open && $can('cash.view') ? ['label' => 'Cash desk', 'url' => route('tenant.cash.index'), 'icon' => 'cash-coin', 'key' => 'g k'] : null,
                 $open && $can('merchants.manage') ? ['label' => 'Add a merchant', 'url' => route('tenant.merchants.create'), 'icon' => 'shop', 'key' => 'n m'] : null,
                 $open && $can('users.create') ? ['label' => 'Invite staff', 'url' => route('tenant.staff.create'), 'icon' => 'person-plus', 'key' => 'n s'] : null,
                 $open && $can('roles.manage') ? ['label' => 'New role', 'url' => route('tenant.roles.create'), 'icon' => 'shield-plus', 'key' => 'n r'] : null,

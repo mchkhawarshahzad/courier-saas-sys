@@ -5,6 +5,7 @@ namespace App\Modules\Finance\Models;
 use App\Core\Support\HasPublicId;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Merchants\Models\OfMerchant;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Illuminate\Support\Carbon;
 /** @property Carbon|null $checked_at */
 class MerchantBankAccount extends Model
 {
-    use BelongsToTenant, HasPublicId;
+    use BelongsToTenant, HasPublicId, OfMerchant;
 
     protected $guarded = [];
 

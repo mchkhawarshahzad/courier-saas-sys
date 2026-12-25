@@ -77,6 +77,33 @@ class Figures
     }
 
     /**
+     * Money figures, straight from the financial reports, so both always agree.
+     *
+     * @return list<array{label: string, value: string, report: string}>
+     */
+    public function money(ReportFilters $filters): array
+    {
+        $reports = ReportCatalogue::for($filters->user);
+        $wanted = ['cod-collection' => ['COD' => 'COD collected'], 'cod-outstanding' => ['Owed' => 'COD owed to merchants'], 'outstanding' => ['Owed' => 'Merchants owe'], 'profit' => ['Income' => 'Income', 'Expenses' => 'Expenses', 'Profit' => 'Profit', 'Loss' => 'Loss']];
+        $wanted = array_intersect_key($wanted, $reports);
+        $key = 'money:'.sha1((string) json_encode([$this->access->ids($filters->user), $filters->toArray(), array_keys($wanted)]));
+
+        return $wanted === [] ? [] : $this->cache->remember($key, 60, function () use ($wanted, $reports, $filters) {
+            $figures = [];
+
+            foreach ($wanted as $report => $labels) {
+                $summary = $reports[$report]->summary($filters);
+
+                foreach (array_intersect_key($labels, $summary) as $from => $label) {
+                    $figures[] = ['label' => $label, 'value' => (string) $summary[$from], 'report' => $report];
+                }
+            }
+
+            return $figures;
+        });
+    }
+
+    /**
      * Everything on the dashboard, kept for a minute per set of branches.
      *
      * @return array{at: string, standing: array<string, mixed>, alerts: array<string, int>, series: array<string, mixed>, collected: int, riders: list<array<string, mixed>>, branches: list<array<string, mixed>>}

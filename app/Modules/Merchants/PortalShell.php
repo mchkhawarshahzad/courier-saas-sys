@@ -32,6 +32,13 @@ class PortalShell
                 $item('Stores and pickup points', 'tenant.portal.places.index', 'shop', 'portal.addresses', 'tenant.portal.places.*'),
                 $item('Address book', 'tenant.portal.recipients.index', 'person-rolodex', 'portal.addresses', 'tenant.portal.recipients.*'),
             ],
+            'Money' => [
+                $item('Balance', 'tenant.portal.money', 'wallet2', 'portal.finance'),
+                $item('Settlements', 'tenant.portal.settlements.index', 'arrow-repeat', 'portal.finance', 'tenant.portal.settlements.*'),
+                $item('Invoices', 'tenant.portal.invoices.index', 'receipt', 'portal.finance', 'tenant.portal.invoices.*'),
+                $item('Prices', 'tenant.portal.prices', 'tags', 'portal.finance'),
+                $item('Bank details', 'tenant.portal.banks', 'bank', 'portal.finance'),
+            ],
             'Business' => [
                 $item('Company profile', 'tenant.portal.business', 'building', 'portal.profile'),
                 $item('Team', 'tenant.portal.team.index', 'people', 'portal.team', 'tenant.portal.team.*'),

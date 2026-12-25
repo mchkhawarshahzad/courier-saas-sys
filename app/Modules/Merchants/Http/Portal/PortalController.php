@@ -2,6 +2,8 @@
 
 namespace App\Modules\Merchants\Http\Portal;
 
+use App\Modules\Finance\Http\MerchantAccountController;
+use App\Modules\Finance\Ledger;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
@@ -46,6 +48,7 @@ class PortalController
             'delivered' => $sees ? $filters->during($filters->shipments(), 'shipments.delivered_at')->count() : 0,
             'late' => $sees ? Shipment::query()->visibleTo($user)->delayed()->count() : 0,
             'failed' => $sees ? Shipment::query()->visibleTo($user)->where('category', StatusCategory::Failed)->count() : 0,
+            'balances' => $user->hasPermission('portal.finance') ? MerchantAccountController::balances(app(Ledger::class), $merchant, $merchant->currency ?? $merchant->tenant->currency) : null,
             'latest' => $sees ? Shipment::query()->visibleTo($user)->latest('id')->limit(8)->get() : collect(),
             'requests' => $user->hasPermission('portal.requests') ? ShipmentRequest::query()->visibleTo($user)->whereIn('status', ['open', 'accepted'])->latest('id')->limit(5)->get() : collect(),
         ]);

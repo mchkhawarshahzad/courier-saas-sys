@@ -161,7 +161,7 @@ class RiderController
         $user = $request->user();
 
         return view('tenant.riders.form', [
-            'rider' => $rider, 'branches' => $this->access->workplaces($user),
+            'currency' => $this->context->tenantOrFail()->currency, 'rider' => $rider, 'branches' => $this->access->workplaces($user),
             'vehicles' => Vehicle::query()->visibleTo($user)->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $rider->vehicle_id))->orderBy('registration')->get(),
             'zones' => Zone::query()->visibleTo($user)->with('branch')->where('is_active', true)->orderBy('branch_id')->orderBy('name')->get()->groupBy(fn (Zone $z) => $z->branch->title()),
         ]);
@@ -178,12 +178,13 @@ class RiderController
             'employee_code' => ['nullable', 'string', 'max:30', Rule::unique('riders')->ignore($rider?->id)->where('tenant_id', $tenant)],
             'branch' => ['required', 'string', 'size:26'], 'vehicle' => ['nullable', 'string', 'size:26'],
             'licence_no' => ['nullable', 'string', 'max:40'], 'licence_expires_on' => ['nullable', 'date_format:Y-m-d'],
+            ...($request->user()->hasPermission('finance.view') ? ['pay_per_delivery' => ['required', 'decimal:0,4', 'min:0', 'max:99999999'], 'pay_per_pickup' => ['required', 'decimal:0,4', 'min:0', 'max:99999999']] : []),
             'work' => ['required', 'array', 'min:1'], 'work.*' => [Rule::in(array_keys(RiderManager::WORK))], 'zones' => ['nullable', 'array'], 'zones.*' => ['string', 'size:26'],
         ], ['work.required' => __('Choose whether the rider collects, delivers or both.')]);
 
         return [
             'person' => ['name' => $data['name'], 'email' => mb_strtolower($data['email']), 'phone' => $data['phone']],
-            'details' => ['employee_code' => $data['employee_code'] ?? null, 'branch' => $data['branch'], 'vehicle' => $data['vehicle'] ?? null, 'licence_no' => $data['licence_no'] ?? null, 'licence_expires_on' => $data['licence_expires_on'] ?? null],
+            'details' => [...array_intersect_key($data, ['pay_per_delivery' => 1, 'pay_per_pickup' => 1]), 'employee_code' => $data['employee_code'] ?? null, 'branch' => $data['branch'], 'vehicle' => $data['vehicle'] ?? null, 'licence_no' => $data['licence_no'] ?? null, 'licence_expires_on' => $data['licence_expires_on'] ?? null],
             'work' => array_values($data['work']), 'zones' => array_values($data['zones'] ?? []),
         ];
     }
