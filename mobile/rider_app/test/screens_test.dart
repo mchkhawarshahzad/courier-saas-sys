@@ -210,7 +210,8 @@ void main() {
   Future<void> check(WidgetTester tester) async {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    // It measures the letters on the screen, and the test fonts have no Arabic ones. The colours are the same in every language.
+    if (state.locale == 'en' || Platform.environment.containsKey('FONTS')) await expectLater(tester, meetsGuideline(textContrastGuideline));
   }
 
   for (final (locale, brightness, text, width) in [

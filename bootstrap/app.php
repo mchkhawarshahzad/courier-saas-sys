@@ -1,10 +1,10 @@
 <?php
 
-use App\Modules\RiderApp\Http\RiderApi;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Http\SecurityHeaders;
 use App\Modules\Identity\Http\AuthArea;
 use App\Modules\Identity\Models\User;
+use App\Modules\RiderApp\Http\RiderApi;
 use App\Tenancy\Http\EnterPlatform;
 use App\Tenancy\Http\ResolveTenant;
 use Illuminate\Cookie\Middleware\EncryptCookies;

@@ -17,6 +17,9 @@ use App\Modules\Hub\ScanDesk;
 use App\Modules\Hub\Trips;
 use App\Modules\Identity\Models\User;
 use App\Modules\Returns\Returns;
+use App\Modules\RiderApp\ActionInbox;
+use App\Modules\RiderApp\Devices;
+use App\Modules\RiderApp\Track;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Riders\Models\Vehicle;
 use App\Modules\Riders\RiderManager;
@@ -129,6 +132,7 @@ class DemoNetwork
         if ($this->last) {
             $this->at(760, fn () => $this->branches->take(2)->each(fn (Branch $b) => $this->load($b)));
             $this->at(775, fn () => $this->prepare());
+            $this->at(778, fn () => $this->phones());
         }
 
         $this->at(960, fn () => $this->eachRun(fn (Run $run) => $this->comeBack($run)));
@@ -386,6 +390,36 @@ class DemoNetwork
 
                 $codes->each(fn (string $code) => $this->manifests->add($this->owner, $manifest, $code));
                 $this->trips->depart($this->owner, $trip->refresh(), $trip->stops()->orderBy('sequence')->firstOrFail(), $this->manifests);
+            }
+        }
+    }
+
+    /** Riders with the app: a phone, the way of the day so far, and one action that came too late. */
+    private function phones(): void
+    {
+        foreach ($this->branches->values() as $i => $branch) {
+            foreach (array_slice($this->riders[$branch->id] ?? [], 0, 1) as $rider) {
+                [$device] = app(Devices::class)->signIn($rider->user, ['installation' => $this->id(), 'name' => ['Samsung Galaxy A16', 'Xiaomi Redmi 14C', 'iPhone 15'][$i % 3], 'platform' => $i % 3 === 2 ? 'ios' : 'android', 'version' => '1.0.0'], 'en');
+                $stops = RunStop::query()->with('shipment')->whereHas('run', fn ($q) => $q->where('rider_id', $rider->id)->where('status', 'started'))->where('status', 'done')->where('kind', 'delivery')->whereNotNull('closed_at')->orderBy('closed_at')->get();
+                $from = [(float) $branch->latitude, (float) $branch->longitude, now()->startOfMinute()->subMinutes(self::LAST - 520)];
+                /** @var list<array{at: string, latitude: float, longitude: float, accuracy: string}> $points */
+                $points = [];
+
+                foreach ($stops as $stop) {
+                    $to = [(float) $stop->shipment->receiver_latitude, (float) $stop->shipment->receiver_longitude, $stop->closed_at];
+
+                    for ($n = 1; $n <= 6; $n++) {
+                        $points[] = ['at' => $from[2]->copy()->addSeconds((int) ($from[2]->diffInSeconds($to[2]) * $n / 6))->toIso8601String(), 'latitude' => $from[0] + ($to[0] - $from[0]) * $n / 6, 'longitude' => $from[1] + ($to[1] - $from[1]) * $n / 6, 'accuracy' => '12'];
+                    }
+
+                    $from = $to;
+                }
+
+                app(Track::class)->add($rider, now(), $points);
+
+                if ($i === 0 && $stop = $stops->first()) {
+                    app(ActionInbox::class)->receive($rider, $device, now(), false, [['uuid' => $this->id(), 'kind' => 'stop.deliver', 'at' => $stop->closed_at->copy()->addMinutes(2)->toIso8601String(), 'data' => ['stop' => $stop->ulid, 'recipient' => 'Neighbour at no. 14', 'relation' => 'neighbour', 'note' => 'Saved a second time after the phone was restarted']]]);
+                }
             }
         }
     }
