@@ -176,7 +176,7 @@ class LedgerTest extends TestCase
         });
         $books = fn (Closure $do) => $this->in($tenant, fn () => $do(app(Books::class)));
         $bank = $this->in($tenant, fn () => app(Accounts::class)->get('bank'));
-        $day = today()->subDays(10)->toDateString();
+        $day = now('Asia/Karachi')->subDays(10)->toDateString();
         $lines = [['account' => $bank, 'holder' => $pkr, 'debit' => '300000', 'credit' => '0'], ['account' => $capital, 'holder' => null, 'debit' => '0', 'credit' => '300000']];
         $id = (string) Str::uuid();
         $entry = $books(fn ($b) => $b->enter($owner, $lines, 'PKR', 'Opening', $day, $id));
@@ -192,14 +192,14 @@ class LedgerTest extends TestCase
 
         $this->refused('kept by the program', $tenant, fn () => app(Books::class)->enter($owner, [['account' => app(Accounts::class)->get('receivables'), 'holder' => null, 'debit' => '5', 'credit' => '0'], $lines[1]], 'PKR', 'x', $day, (string) Str::uuid()));
         $this->refused('must be equal', $tenant, fn () => app(Books::class)->enter($owner, [$lines[0], [...$lines[1], 'credit' => '1']], 'PKR', 'x', $day, (string) Str::uuid()));
-        $this->refused('in the future', $tenant, fn () => app(Books::class)->enter($owner, $lines, 'PKR', 'x', today()->addDays(3)->toDateString(), (string) Str::uuid()));
-        $this->in($tenant, fn () => app(Ledger::class)->close(today()->subDays(5)->toDateString()));
+        $this->refused('in the future', $tenant, fn () => app(Books::class)->enter($owner, $lines, 'PKR', 'x', now('Asia/Karachi')->addDays(3)->toDateString(), (string) Str::uuid()));
+        $this->in($tenant, fn () => app(Ledger::class)->close(now('Asia/Karachi')->subDays(5)->toDateString()));
         $this->refused('closed up to', $tenant, fn () => app(Books::class)->enter($owner, $lines, 'PKR', 'x', $day, (string) Str::uuid()));
         // A reversal has today's date, so it works for a closed day too, once.
         $reversal = $books(fn ($b) => $b->reverse($owner, $entry, 'Wrong amount'));
         $this->assertSame($reversal->id, $books(fn ($b) => $b->reverse($owner, $entry, 'Again'))->id);
         $this->assertSame('4000.0000', $balance('bank', 'PKR'));
-        $this->refused('till of this branch', $tenant, fn () => app(Books::class)->enter($owner, [['account' => app(Accounts::class)->get('branch_cash'), 'holder' => $branch, 'debit' => '0', 'credit' => '1'], ['account' => $capital, 'holder' => null, 'debit' => '1', 'credit' => '0']], 'PKR', 'x', today()->toDateString(), (string) Str::uuid()));
+        $this->refused('till of this branch', $tenant, fn () => app(Books::class)->enter($owner, [['account' => app(Accounts::class)->get('branch_cash'), 'holder' => $branch, 'debit' => '0', 'credit' => '1'], ['account' => $capital, 'holder' => null, 'debit' => '1', 'credit' => '0']], 'PKR', 'x', now('Asia/Karachi')->toDateString(), (string) Str::uuid()));
         $this->assertSame([[], [], [], []], $this->in($tenant, fn () => array_column(app(LedgerAudit::class)->run(), 'problems')));
     }
 

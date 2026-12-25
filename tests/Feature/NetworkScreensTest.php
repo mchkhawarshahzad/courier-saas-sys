@@ -115,8 +115,8 @@ class NetworkScreensTest extends TestCase
         $parcel = $this->ready($this->tenant, $this->lahore, ['merchant' => $merchant->ulid, 'payment_method' => 'account', 'cod_amount' => '900']);
         $this->signIn($this->tenant, $this->owner);
         $this->open('/app/dispatch')->assertOk()->assertSee($parcel->tracking_no)->assertSee('off duty');
-        $this->send('/app/dispatch', ['date' => today()->toDateString()])->assertSessionHas('error');
-        $this->send('/app/dispatch', ['date' => today()->toDateString(), 'rider' => [$parcel->ulid => $this->rider->ulid]])->assertSessionHas('status');
+        $this->send('/app/dispatch', ['date' => now('Asia/Karachi')->toDateString()])->assertSessionHas('error');
+        $this->send('/app/dispatch', ['date' => now('Asia/Karachi')->toDateString(), 'rider' => [$parcel->ulid => $this->rider->ulid]])->assertSessionHas('status');
         $stop = $this->stopOf($this->tenant, $parcel);
         // While a rider has it, nobody is offered to move it by hand.
         $this->open("/app/shipments/{$parcel->ulid}")->assertOk()->assertSee('Bilal Rider')->assertDontSee('Next step')->assertDontSee('The receiver takes it here?');
@@ -175,7 +175,7 @@ class NetworkScreensTest extends TestCase
         $this->signIn($this->tenant, $this->owner);
         $this->send('/app/dispatch/settings', ['max_attempts' => 1, 'max_stops' => 2, 'needs_code' => 1], 'put')->assertSessionHas('status');
         [$one, $two, $three] = [$this->ready($this->tenant, $this->lahore), $this->ready($this->tenant, $this->lahore), $this->ready($this->tenant, $this->lahore)];
-        $this->send('/app/dispatch', ['date' => today()->toDateString(), 'pick' => [$one->ulid, $two->ulid, $three->ulid], 'all' => $this->rider->ulid])->assertSessionHas('error'); // two at most
+        $this->send('/app/dispatch', ['date' => now('Asia/Karachi')->toDateString(), 'pick' => [$one->ulid, $two->ulid, $three->ulid], 'all' => $this->rider->ulid])->assertSessionHas('error'); // two at most
         $run = $this->sendOut($this->tenant, $this->rider, $one, $two);
         $this->signIn($this->tenant, $this->rider->user);
         $stop = $this->stopOf($this->tenant, $one);
@@ -253,7 +253,7 @@ class NetworkScreensTest extends TestCase
         $this->withHeader('Accept', 'application/json')->send('/app/hub/receive', ['branch' => $this->lahore->ulid, 'code' => $this->code($out)])->assertStatus(422);
         $this->flushHeaders();
         // A parcel or rider of Lahore cannot be named in a form either.
-        $this->send('/app/dispatch', ['date' => today()->toDateString(), 'rider' => [$out->ulid => $this->rider->ulid]])->assertSessionHas('error');
+        $this->send('/app/dispatch', ['date' => now('Asia/Karachi')->toDateString(), 'rider' => [$out->ulid => $this->rider->ulid]])->assertSessionHas('error');
         $this->send('/app/hub/bags', ['from' => $this->lahore->ulid, 'to' => $this->karachi->ulid, 'kind' => 'forward'])->assertSessionHas('error');
 
         $other = $this->tenant('beta');
@@ -387,7 +387,7 @@ class NetworkScreensTest extends TestCase
         $parcel = $this->ready($this->tenant, $this->lahore);
         config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb' => ['driver' => 'reverb', 'key' => 'k', 'secret' => 's', 'app_id' => '1', 'options' => ['host' => '127.0.0.1', 'port' => 9, 'scheme' => 'http', 'useTLS' => false], 'client_options' => config('broadcasting.connections.reverb.client_options')]]);
         $this->signIn($this->tenant, $this->owner);
-        $this->send('/app/dispatch', ['date' => today()->toDateString(), 'rider' => [$parcel->ulid => $this->rider->ulid]])->assertSessionHas('status');
+        $this->send('/app/dispatch', ['date' => now('Asia/Karachi')->toDateString(), 'rider' => [$parcel->ulid => $this->rider->ulid]])->assertSessionHas('status');
         $this->assertSame('assigned', $this->stopOf($this->tenant, $parcel)->status);
         $this->assertSame(1, config('broadcasting.connections.reverb.client_options.connect_timeout'));
     }

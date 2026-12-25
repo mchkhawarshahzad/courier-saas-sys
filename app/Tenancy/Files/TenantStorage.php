@@ -90,6 +90,14 @@ class TenantStorage
         DB::afterCommit(fn () => $this->disk()->delete($file->path));
     }
 
+    /** Removes a file whose record was never saved. */
+    public function discard(string $path): void
+    {
+        if (str_starts_with($path, "tenants/{$this->context->tenantOrFail()->ulid}/") && ! str_contains($path, '..')) {
+            $this->disk()->delete($path);
+        }
+    }
+
     private function assertOwned(StoredFile $file): void
     {
         $prefix = "tenants/{$this->context->tenantOrFail()->ulid}/";

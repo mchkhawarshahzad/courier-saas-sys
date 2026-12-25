@@ -47,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn () => Password::min(10)->letters()->numbers());
 
         RateLimiter::for('signin', fn (Request $request) => Limit::perMinute(30)->by('signin:'.$request->getHost().':'.$request->ip()));
+        RateLimiter::for('rider-api', fn (Request $request) => Limit::perMinute(240)->by('rider-api:'.sha1((string) $request->bearerToken())));
         RateLimiter::for('signup', fn (Request $request) => Limit::perHour(10)->by('signup:'.$request->ip()));
         // Forms anyone can send: by address, and a ceiling for the whole site.
         RateLimiter::for('public-form', fn (Request $request) => [

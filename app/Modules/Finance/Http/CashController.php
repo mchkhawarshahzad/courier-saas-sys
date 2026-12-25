@@ -7,13 +7,13 @@ use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Finance\Accounts;
 use App\Modules\Finance\CashDesk;
-use App\Modules\Finance\Ledger;
 use App\Modules\Finance\Models\CashCollection;
 use App\Modules\Finance\Models\CashDifference;
 use App\Modules\Finance\Models\CashTransfer;
 use App\Modules\Finance\Models\LedgerBalance;
 use App\Modules\Finance\Payouts;
 use App\Modules\Finance\Places;
+use App\Modules\Finance\RiderCash;
 use App\Modules\Riders\Models\Rider;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
@@ -125,15 +125,11 @@ class CashController
     }
 
     /** The rider's own page. */
-    public function mine(Request $request, Ledger $ledger): View
+    public function mine(Request $request, RiderCash $cash): View
     {
         $rider = Rider::query()->with('branch')->where('user_id', $request->user()->id)->firstOrFail();
 
-        return view('rider.cash', [
-            'rider' => $rider, 'operation' => (string) Str::uuid(), 'held' => CashCollection::query()->with('shipment')->where('rider_id', $rider->id)->where('state', 'rider')->orderBy('id')->get()->groupBy('currency'),
-            'transfers' => CashTransfer::query()->with('to', 'difference')->where('rider_id', $rider->id)->latest('id')->limit(15)->get(),
-            'pay' => $ledger->balance('rider_pay', $this->context->tenantOrFail()->currency, $rider->id), 'missing' => $this->balances('rider_differences', [$rider->id])->filter(fn (LedgerBalance $b) => $b->amount > 0),
-        ]);
+        return view('rider.cash', ['rider' => $rider, ...$cash->of($rider)]);
     }
 
     public function handIn(Request $request): RedirectResponse

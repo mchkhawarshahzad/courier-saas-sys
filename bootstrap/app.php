@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\RiderApp\Http\RiderApi;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Http\SecurityHeaders;
 use App\Modules\Identity\Http\AuthArea;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/central.php'));
             Route::domain(config('platform.admin_subdomain').'.'.$central)->middleware([EnterPlatform::class, 'web'])->name('platform.')
                 ->group(base_path('routes/platform.php'));
+            Route::middleware([ResolveTenant::class, RiderApi::class])->prefix('api/rider/v1')->name('rider-api.')
+                ->group(base_path('routes/rider-api.php'));
             // Every other host must belong to a company, or ResolveTenant answers 404.
             Route::middleware([ResolveTenant::class, 'web'])->name('tenant.')
                 ->group(base_path('routes/tenant.php'));
@@ -37,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Modules/Identity/Console',
         __DIR__.'/../app/Modules/Platform/Console',
         __DIR__.'/../app/Modules/Reports/Console',
+        __DIR__.'/../app/Modules/RiderApp/Console',
         __DIR__.'/../app/Modules/Shipments/Console',
         __DIR__.'/../app/Modules/Website/Console',
     ])

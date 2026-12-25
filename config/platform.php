@@ -67,6 +67,11 @@ return [
     */
     'live' => ['path' => env('LIVE_PATH', '/live'), 'port' => env('LIVE_PORT')],
 
+    /*
+    | The rider app. Phones with an older version than this are asked to update.
+    */
+    'rider_app' => ['min_version' => env('RIDER_APP_MIN_VERSION', '1.0.0')],
+
     'invite_expires_hours' => 72,
     'reset_expires_minutes' => 60,
 

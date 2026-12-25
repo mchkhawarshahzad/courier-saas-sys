@@ -28,6 +28,8 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
 use App\Modules\Merchants\MerchantManager;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\RiderApp\ActionInbox;
+use App\Modules\RiderApp\Models\RiderDevice;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Riders\RiderManager;
 use App\Modules\Shipments\Models\Shipment;
@@ -96,7 +98,7 @@ $action = match ($scenario) {
         $rider = Rider::query()->with('user')->orderBy('id')->skip((int) $worker)->firstOrFail();
         $shipment = Shipment::query()->firstOrFail();
 
-        return fn () => $app->make(Dispatcher::class)->assign(User::query()->firstOrFail(), $rider, today()->toDateString(), [$shipment->ulid]);
+        return fn () => $app->make(Dispatcher::class)->assign(User::query()->firstOrFail(), $rider, now('Asia/Karachi')->toDateString(), [$shipment->ulid]);
     },
     // The same van is scanned in at several gates.
     'arrive' => function () use ($app, $context, $tenant) {
@@ -123,6 +125,18 @@ $action = match ($scenario) {
             'schedule' => fn () => $app->make(BillingRun::class)->run(),
             'payment' => fn () => $app->make(Payments::class)->record($actor, $merchant, Money::of('1000', 'PKR'), $branch, [], $id),
             'refund' => fn () => $app->make(Payouts::class)->refund($actor, $merchant, Money::of('1000', 'PKR'), $branch, null, $id),
+        };
+    },
+    // The same batch of the rider app, several times at once.
+    'phone' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+        $rider = Rider::query()->with('user')->firstOrFail();
+        $device = RiderDevice::query()->create(['user_id' => $rider->user_id, 'installation' => Uuid::uuid4()->toString(), 'name' => "P{$worker}", 'platform' => 'android', 'app_version' => '1.0.0', 'token_hash' => hash('sha256', $worker)]);
+
+        return function () use ($app, $rider, $device) {
+            foreach ($app->make(ActionInbox::class)->receive($rider, $device, now(), false, json_decode((string) getenv('RACE_INPUT'), true)) as $result) {
+                $result['status'] === 'done' || throw new DomainRuleViolation((string) $result['message']);
+            }
         };
     },
     'domain' => function () use ($app, $context, $tenant, $worker) {

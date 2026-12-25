@@ -108,11 +108,11 @@ class CashTest extends TestCase
         $first = $pay(fn ($p) => $p->order($manager, $settlement, $this->pkr('1000'), $bank, $to, $this->id()));
         $this->refused('Only', $t, fn () => app(Payouts::class)->order($manager, $settlement, $this->pkr('1500.01'), $bank, $to, $this->id()));
         $this->assertHolds(['bank' => '3000.00'], $t, 'only ordered');
-        $pay(fn ($p) => $p->confirm($manager, $first, 'TRF-1', today()->toDateString()));
+        $pay(fn ($p) => $p->confirm($manager, $first, 'TRF-1', now('Asia/Karachi')->toDateString()));
         $this->assertSame('part_paid', $settlement->refresh()->status);
         $second = $pay(fn ($p) => $p->order($manager, $settlement, $this->pkr('1500'), $bank, $to, $this->id()));
-        $this->refused('recorded already', $t, fn () => app(Payouts::class)->confirm($manager, $second, 'TRF-1', today()->toDateString()));
-        $pay(fn ($p) => $p->confirm($manager, $second, 'TRF-2', today()->toDateString()));
+        $this->refused('recorded already', $t, fn () => app(Payouts::class)->confirm($manager, $second, 'TRF-1', now('Asia/Karachi')->toDateString()));
+        $pay(fn ($p) => $p->confirm($manager, $second, 'TRF-2', now('Asia/Karachi')->toDateString()));
 
         // 11. Completed.
         $this->assertSame('completed', $settlement->refresh()->status);
@@ -124,7 +124,7 @@ class CashTest extends TestCase
         $this->assertSame(['part_paid', '1000.0000'], [$settlement->refresh()->status, $settlement->paid]);
         $this->assertHolds(['settlements_payable' => '1500.00', 'bank' => '2000.00'], $t, 'sent back');
         $third = $pay(fn ($p) => $p->order($manager, $settlement, $this->pkr('1500'), $bank, $to, $this->id()));
-        $pay(fn ($p) => $p->confirm($manager, $third, 'TRF-2', today()->toDateString()));
+        $pay(fn ($p) => $p->confirm($manager, $third, 'TRF-2', now('Asia/Karachi')->toDateString()));
         $this->assertHolds(['settlements_payable' => '0.00', 'bank' => '500.00'], $t, 'paid again');
     }
 

@@ -135,16 +135,16 @@ class InvoicingTest extends TestCase
         [$t, $b, $owner] = [$this->tenant, $this->branch, $this->owner($this->tenant)];
         $bank = $this->bank($t);
         [$fuel, $income, $supplier] = $this->in($t, fn () => [LedgerAccount::query()->where('code', '5100')->sole(), LedgerAccount::query()->where('purpose', 'other_income')->sole(), Supplier::create(['name' => 'City Fuel'])]);
-        $spend = fn ($from, array $more = [], $account = null) => $this->in($t, fn () => app(Books::class)->spend($owner, $account ?? $fuel, $b, $supplier, $from, ['description' => 'Diesel', 'spent_on' => today()->toDateString(), 'currency' => 'PKR', 'net' => '1000', 'tax' => '160', ...$more], $this->id()));
+        $spend = fn ($from, array $more = [], $account = null) => $this->in($t, fn () => app(Books::class)->spend($owner, $account ?? $fuel, $b, $supplier, $from, ['description' => 'Diesel', 'spent_on' => now('Asia/Karachi')->toDateString(), 'currency' => 'PKR', 'net' => '1000', 'tax' => '160', ...$more], $this->id()));
         $this->refused('till of this branch', $t, fn () => $spend($b));
         $this->refused('Choose an expense account', $t, fn () => $spend($bank, account: $income));
         $paid = $spend($bank);
         $this->assertHolds(['bank' => '-1160.00', 'tax_payable' => '-160.00'], $t);
         $bill = $spend(null);
         $this->assertHolds(['suppliers' => '1160.00'], $t);
-        $this->in($t, fn () => app(Books::class)->payBill($owner, $bill, $bank, 'TRF-9', today()->toDateString()));
+        $this->in($t, fn () => app(Books::class)->payBill($owner, $bill, $bank, 'TRF-9', now('Asia/Karachi')->toDateString()));
         $this->assertHolds(['suppliers' => '0.00', 'bank' => '-2320.00'], $t);
-        $this->refused('paid already', $t, fn () => app(Books::class)->payBill($owner, $bill, $bank, 'x', today()->toDateString()));
+        $this->refused('paid already', $t, fn () => app(Books::class)->payBill($owner, $bill, $bank, 'x', now('Asia/Karachi')->toDateString()));
         foreach ([$paid, $bill] as $e) {
             $this->in($t, fn () => app(Books::class)->undoExpense($owner, $e, 'Wrong company'));
         }

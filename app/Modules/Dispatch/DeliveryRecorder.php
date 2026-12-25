@@ -4,6 +4,7 @@ namespace App\Modules\Dispatch;
 
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
+use App\Core\Support\Moment;
 use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\DeliverySettings;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
@@ -18,6 +19,7 @@ use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentPiece;
 use App\Modules\Shipments\ReturnRecords;
 use App\Modules\Shipments\StatusMachine;
+use App\Tenancy\Files\StoredFile;
 use App\Tenancy\Files\TenantStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -37,7 +39,7 @@ class DeliveryRecorder
     ) {}
 
     /**
-     * @param  array{operation_id: string, recipient: ?string, relation?: ?string, signature?: ?UploadedFile, photo?: ?UploadedFile, code?: ?string, position?: ?array{0: string, 1: string}, note?: ?string, collected?: ?string, pieces?: ?list<string>, to?: string, expected?: ?string}  $data  "pieces" lists the barcodes handed over when not all were
+     * @param  array{operation_id: string, recipient: ?string, relation?: ?string, signature?: UploadedFile|StoredFile|null, photo?: UploadedFile|StoredFile|null, code?: ?string, position?: ?array{0: string, 1: string}, note?: ?string, collected?: ?string, pieces?: ?list<string>, to?: string, expected?: ?string}  $data  "pieces" lists the barcodes handed over when not all were
      */
     public function deliver(Shipment $shipment, User $user, array $data, ?RunStop $stop = null): ProofOfDelivery
     {
@@ -76,7 +78,7 @@ class DeliveryRecorder
             $attempt = DeliveryAttempt::create([
                 'shipment_id' => $locked->id, 'run_stop_id' => $stop?->id, 'rider_id' => $stop?->run->rider_id, 'user_id' => $user->id, 'kind' => $back ? 'return' : 'delivery',
                 'outcome' => $rest->isEmpty() ? 'done' : 'part', 'note' => $data['note'] ?? null, 'latitude' => $data['position'][0] ?? null, 'longitude' => $data['position'][1] ?? null,
-                'operation_id' => $data['operation_id'], 'occurred_at' => now(),
+                'operation_id' => $data['operation_id'], 'occurred_at' => Moment::now(),
             ]);
 
             if ($rest->isNotEmpty()) {
@@ -89,20 +91,26 @@ class DeliveryRecorder
             ], $back ? ['return_initiated', 'returning'] : []);
             $proof = ProofOfDelivery::create([
                 'attempt_id' => $attempt->id, 'shipment_id' => $locked->id, 'recipient' => $data['recipient'], 'relation' => $data['relation'] ?? null,
-                'signature_file_id' => isset($data['signature']) ? $this->storage->store($data['signature'], 'proofs')->id : null,
-                'photo_file_id' => isset($data['photo']) ? $this->storage->store($data['photo'], 'proofs')->id : null,
+                'signature_file_id' => isset($data['signature']) ? $this->keep($data['signature']) : null,
+                'photo_file_id' => isset($data['photo']) ? $this->keep($data['photo']) : null,
                 'code_verified_at' => ($data['code'] ?? null) !== null ? now() : null, 'latitude' => $data['position'][0] ?? null, 'longitude' => $data['position'][1] ?? null,
                 'amount_due' => $due->amount(), 'amount_collected' => $collected->amount(), 'currency' => $locked->currency, 'pieces' => $total - $rest->count(), 'pieces_total' => $total,
-                'note' => $data['note'] ?? null, 'delivered_by' => $stop ? $stop->run->rider->user->name : $user->name, 'delivered_at' => now(),
+                'note' => $data['note'] ?? null, 'delivered_by' => $stop ? $stop->run->rider->user->name : $user->name, 'delivered_at' => Moment::now(),
             ]);
             DB::table('delivery_codes')->where('shipment_id', $locked->id)->delete();
-            $stop?->update(['status' => 'done', 'closed_at' => now()]);
+            $stop?->update(['status' => 'done', 'closed_at' => Moment::now()]);
             $this->money->handedOver($locked, $owed, $collected, $back, $user, $stop?->run->rider, $holder);
             $shipment->setRawAttributes($locked->getAttributes(), true)->unsetRelations();
             OperationsChanged::announce('runs');
 
             return $proof;
         }, attempts: 3);
+    }
+
+    /** The rider app has sent its files before the delivery itself. */
+    private function keep(UploadedFile|StoredFile $file): int
+    {
+        return ($file instanceof StoredFile ? $file : $this->storage->store($file, 'proofs'))->id;
     }
 
     /** @param  array<string, mixed>  $data */
@@ -175,7 +183,7 @@ class DeliveryRecorder
         $child = $this->splitter->split($shipment, $rest, $user);
 
         if ($stop) {
-            RunStop::create(['run_id' => $stop->run_id, 'kind' => $stop->kind, 'shipment_id' => $child->id, 'sequence' => $stop->sequence, 'status' => 'failed', 'loaded_at' => $stop->loaded_at, 'closed_at' => now()]);
+            RunStop::create(['run_id' => $stop->run_id, 'kind' => $stop->kind, 'shipment_id' => $child->id, 'sequence' => $stop->sequence, 'status' => 'failed', 'loaded_at' => $stop->loaded_at, 'closed_at' => Moment::now()]);
         }
 
         if ($child->category !== StatusCategory::Returning) {

@@ -4,6 +4,7 @@ namespace App\Modules\Riders;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Support\Moment;
 use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Dispatch\Models\Zone;
@@ -13,6 +14,7 @@ use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Riders\Models\Rider;
+use App\Modules\Riders\Models\RiderBreak;
 use App\Modules\Riders\Models\RiderShift;
 use App\Modules\Riders\Models\Vehicle;
 use App\Modules\Riders\Notifications\RiderInvitation;
@@ -146,14 +148,15 @@ class RiderManager
     {
         return DB::transaction(function () use ($rider) {
             Rider::query()->lockForUpdate()->findOrFail($rider->id);
+            $at = Moment::now();
 
-            if ($open = $rider->duty()->first()) {
+            if ($open = $this->openShift($rider)) {
                 return $open;
             }
 
-            $shift = $rider->shifts()->whereNull('checked_in_at')->where('starts_at', '<', now()->addHours(3))->where('ends_at', '>', now())->first()
-                ?? RiderShift::create(['rider_id' => $rider->id, 'starts_at' => now(), 'ends_at' => now()->addHours(8)]);
-            $shift->update(['checked_in_at' => now()]);
+            $shift = $rider->shifts()->whereNull('checked_in_at')->where('starts_at', '<', $at->copy()->addHours(3))->where('ends_at', '>', $at)->first()
+                ?? RiderShift::create(['rider_id' => $rider->id, 'starts_at' => $at, 'ends_at' => $at->copy()->addHours(8)]);
+            $shift->update(['checked_in_at' => $at]);
             $rider->update(['on_break' => false]);
             $rider->unsetRelation('duty');
             OperationsChanged::announce('riders');
@@ -165,11 +168,17 @@ class RiderManager
     public function checkOut(Rider $rider): void
     {
         DB::transaction(function () use ($rider) {
+            Rider::query()->lockForUpdate()->findOrFail($rider->id);
+
             if ($rider->runs()->where('status', 'started')->exists()) {
                 throw new DomainRuleViolation(__('Finish your run before you end the shift.'));
             }
 
-            $rider->duty()->first()?->update(['checked_out_at' => now()]);
+            if ($shift = $this->openShift($rider)) {
+                $this->endBreak($shift);
+                $shift->update(['checked_out_at' => Moment::now()]);
+            }
+
             $rider->update(['on_break' => false]);
             $rider->unsetRelation('duty');
             OperationsChanged::announce('riders');
@@ -178,20 +187,39 @@ class RiderManager
 
     public function setBreak(Rider $rider, bool $on): void
     {
-        if ($rider->duty()->doesntExist()) {
-            throw new DomainRuleViolation(__('Start your shift first.'));
-        }
+        DB::transaction(function () use ($rider, $on) {
+            $locked = Rider::query()->lockForUpdate()->findOrFail($rider->id);
+            $shift = $this->openShift($rider) ?? throw new DomainRuleViolation(__('Start your shift first.'));
 
-        $rider->update(['on_break' => $on]);
-        OperationsChanged::announce('riders');
+            if ($locked->on_break !== $on) {
+                $on ? RiderBreak::create(['rider_shift_id' => $shift->id, 'started_at' => Moment::now()]) : $this->endBreak($shift);
+            }
+
+            $rider->update(['on_break' => $on]);
+            OperationsChanged::announce('riders');
+        });
     }
 
     /** @param  array{0: string, 1: string}|null  $position */
-    public static function seen(Rider $rider, ?array $position): void
+    public static function seen(Rider $rider, ?array $position, ?Carbon $at = null): void
     {
-        if ($position !== null) {
-            $rider->update(['last_latitude' => $position[0], 'last_longitude' => $position[1], 'last_seen_at' => now()]);
+        $at ??= Moment::now();
+
+        // What a phone sends late does not replace a newer position.
+        if ($position !== null && ($rider->last_seen_at === null || $rider->last_seen_at->lessThanOrEqualTo($at))) {
+            $rider->update(['last_latitude' => $position[0], 'last_longitude' => $position[1], 'last_seen_at' => $at]);
         }
+    }
+
+    /** The shift the rider was checked in to at the moment of the work. */
+    private function openShift(Rider $rider): ?RiderShift
+    {
+        return RiderShift::query()->where('rider_id', $rider->id)->whereNotNull('checked_in_at')->whereNull('checked_out_at')->where('ends_at', '>', Moment::now()->subHours(6))->latest('starts_at')->first();
+    }
+
+    private function endBreak(RiderShift $shift): void
+    {
+        RiderBreak::query()->where('rider_shift_id', $shift->id)->whereNull('ended_at')->update(['ended_at' => Moment::now()]);
     }
 
     /**

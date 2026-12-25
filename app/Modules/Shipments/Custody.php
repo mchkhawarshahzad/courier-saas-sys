@@ -2,6 +2,7 @@
 
 namespace App\Modules\Shipments;
 
+use App\Core\Support\Moment;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
 use App\Modules\Shipments\Enums\StatusCategory;
@@ -37,7 +38,7 @@ class Custody
 
         $names = $this->last($rows->modelKeys())->map->to_name;
         [$lat, $lng] = $details['position'] ?? [null, null];
-        $now = now();
+        $now = Moment::now();
         CustodyEvent::query()->insert($rows->map(fn (ShipmentPiece $p) => [
             'tenant_id' => $this->context->idOrFail(), 'shipment_id' => $shipment->id, 'piece_id' => $p->id,
             'from_type' => $p->holder_type, 'from_id' => $p->holder_id, 'from_name' => $names[$p->id] ?? null,

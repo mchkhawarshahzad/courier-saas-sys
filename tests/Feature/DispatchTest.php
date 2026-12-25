@@ -128,8 +128,8 @@ class DispatchTest extends TestCase
         [$one, $two] = [$this->ready($this->a, $lhe), $this->ready($this->a, $lhe)];
         $run = $this->sendOut($this->a, $rider, $one, $two);
         $this->refused('Choose the day', $this->a, fn () => $this->fails($this->a, $one, 'other_day'));
-        $this->fails($this->a, $one, 'other_day', ['wanted_date' => today()->addDays(2)->toDateString()]);
-        $this->assertSame(today()->addDays(2)->toDateString(), $one->refresh()->delivery_date->toDateString());
+        $this->fails($this->a, $one, 'other_day', ['wanted_date' => now('Asia/Karachi')->addDays(2)->toDateString()]);
+        $this->assertSame(now('Asia/Karachi')->addDays(2)->toDateString(), $one->refresh()->delivery_date->toDateString());
         $this->scanIn($this->a, $lhe, $one);
         $this->scanIn($this->a, $lhe, $two);
         $this->assertSame('received_destination', $two->refresh()->status);
@@ -227,18 +227,18 @@ class DispatchTest extends TestCase
             $zone = Zone::create(['branch_id' => $lhe->id, 'name' => 'Multan', 'cities' => ['Multan'], 'postal_codes' => []]);
             $far->zones()->attach($zone->id, ['tenant_id' => $far->tenant_id]);
             app(RiderManager::class)->checkIn($far);
-            app(RiderManager::class)->plan($small, now()->startOfDay()->addHours(8), now()->startOfDay()->addHours(18));
+            app(RiderManager::class)->plan($small, now('Asia/Karachi')->startOfDay()->addHours(8)->utc(), now('Asia/Karachi')->startOfDay()->addHours(18)->utc());
         });
         $karachi = [$this->ready($this->a, $lhe), $this->ready($this->a, $lhe), $this->ready($this->a, $lhe)]; // 2.2 kg each
         $multan = $this->ready($this->a, $lhe, ['receiver' => ['city' => 'Multan', 'name' => 'M', 'phone' => '+92 300 5550101', 'line1' => '1', 'country' => 'PK']]);
-        $plan = $this->in($this->a, fn () => app(Planner::class)->propose(collect([...$karachi, $multan])->map->refresh(), today()->toDateString(), 'delivery'));
+        $plan = $this->in($this->a, fn () => app(Planner::class)->propose(collect([...$karachi, $multan])->map->refresh(), now('Asia/Karachi')->toDateString(), 'delivery'));
         $this->assertTrue($plan[$multan->id]['rider']->is($far));
         $this->assertTrue($plan[$karachi[0]->id]['rider']->is($small));
         $this->assertTrue($plan[$karachi[1]->id]['rider']->is($small));
         $this->assertSame([null, 'Every vehicle is full'], array_values($plan[$karachi[2]->id]));
         $this->assertFalse(collect($plan)->contains(fn ($p) => $p['rider']?->is($off)));
         $this->refused('Too much for the vehicle', $this->a, fn () => $this->assignTo($this->a, $small, ...$karachi));
-        $this->in($this->a, fn () => app(Dispatcher::class)->assign($this->owner($this->a), $small, today()->toDateString(), array_map(fn ($s) => $s->ulid, $karachi), [], true));
+        $this->in($this->a, fn () => app(Dispatcher::class)->assign($this->owner($this->a), $small, now('Asia/Karachi')->toDateString(), array_map(fn ($s) => $s->ulid, $karachi), [], true));
         $this->assertSame(3, $this->in($this->a, fn () => $small->runs()->sole()->stops()->count()));
     }
 

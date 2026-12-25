@@ -34,7 +34,7 @@ trait Network
 
     protected function assignTo(Tenant $tenant, Rider $rider, Shipment ...$shipments): Run
     {
-        return $this->in($tenant, fn () => app(Dispatcher::class)->assign($this->owner($tenant), $rider->fresh(), today()->toDateString(), array_map(fn ($s) => $s->ulid, $shipments)));
+        return $this->in($tenant, fn () => app(Dispatcher::class)->assign($this->owner($tenant), $rider->fresh(), now($tenant->timezone)->toDateString(), array_map(fn ($s) => $s->ulid, $shipments)));
     }
 
     /** Every piece onto the run, then off it goes. */

@@ -14,6 +14,18 @@ export function startMaps() {
         liveMap(live).then((update) => { show = update; });
     }
     if (zone) zoneMap(zone);
+    const way = document.querySelector('[data-way-map]');
+    if (way) wayMap(way);
+}
+
+/** Where a rider went on one day, and where each result was saved. */
+async function wayMap(el) {
+    const L = await leaflet();
+    const [points, places] = [JSON.parse(el.dataset.points), JSON.parse(el.dataset.places)];
+    const map = base(L, el, el.dataset.tiles);
+    if (points.length) L.polyline(points, { className: 'way-line' }).addTo(map);
+    places.forEach((p) => L.circleMarker(p.at, { radius: 6, className: `pin-stop ${p.done ? '' : 'failed'}` }).bindTooltip(p.name.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))).addTo(map));
+    map.fitBounds(L.latLngBounds([...points, ...places.map((p) => p.at)]).pad(.15), { maxZoom: 16 });
 }
 
 async function liveMap(box) {

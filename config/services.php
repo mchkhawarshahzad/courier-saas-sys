@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    /*
+    | Push messages to the rider app: the path of the service account file of the
+    | Firebase project. Empty means that nothing is sent; the app then asks by itself.
+    */
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
 ];

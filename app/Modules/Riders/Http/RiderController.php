@@ -9,6 +9,7 @@ use App\Modules\Dispatch\Models\Zone;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Reports\ReportFilters;
 use App\Modules\Reports\Reports\RiderPerformance;
+use App\Modules\RiderApp\Models\RiderDevice;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Riders\Models\RiderShift;
 use App\Modules\Riders\Models\Vehicle;
@@ -23,7 +24,7 @@ use Illuminate\Validation\Rule;
 
 class RiderController
 {
-    public function __construct(private readonly RiderManager $riders, private readonly BranchAccess $access, private readonly TenantContext $context) {}
+    public function __construct(private readonly RiderManager $riders, private readonly BranchAccess $access, private readonly TenantContext $context, private readonly Entitlements $entitlements) {}
 
     public function index(Request $request, Entitlements $entitlements): View
     {
@@ -63,6 +64,7 @@ class RiderController
             'upcoming' => $rider->shifts()->where('ends_at', '>=', $today->utc())->limit(20)->get(),
             'past' => $rider->shifts()->reorder()->where('ends_at', '<', $today->utc())->orderByDesc('starts_at')->limit(14)->get(),
             'runs' => $rider->runs()->reorder()->with('branch')->withCount(['stops', 'stops as done' => fn ($q) => $q->where('status', 'done')])->orderByDesc('date')->orderByDesc('id')->limit(10)->get(),
+            'phones' => RiderDevice::query()->signedIn()->where('user_id', $rider->user_id)->orderByDesc('last_seen_at')->get(), 'app' => $this->entitlements->allows($this->context->tenantOrFail(), 'mobile_app'),
             'month' => (new RiderPerformance)->page(new ReportFilters($request->user(), $month, ['rider' => $rider->ulid]), 1, 1)[0] ?? null,
         ]);
     }

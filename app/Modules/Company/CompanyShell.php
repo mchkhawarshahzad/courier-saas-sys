@@ -11,6 +11,7 @@ use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Platform\Models\Announcement;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Modules\Returns\Models\ShipmentReturn;
+use App\Modules\RiderApp\Models\RiderAction;
 use App\Modules\Shipments\Models\ShipmentStatus;
 use App\Modules\Website\Models\ContactMessage;
 use App\Tenancy\TenantContext;
@@ -46,6 +47,8 @@ class CompanyShell
                 ['label' => 'Dispatch board', 'route' => 'tenant.dispatch', 'match' => ['tenant.dispatch', 'tenant.dispatch.settings', 'tenant.dispatch.zones.*'], 'icon' => 'signpost-split', 'can' => 'dispatch.view', 'lapsed' => false],
                 ['label' => 'Runs', 'route' => 'tenant.runs.index', 'match' => ['tenant.runs.*', 'tenant.stops.*'], 'icon' => 'list-check', 'can' => 'dispatch.view', 'lapsed' => false],
                 ['label' => 'Live map', 'route' => 'tenant.dispatch.map', 'icon' => 'geo-alt', 'can' => 'dispatch.view', 'lapsed' => false],
+                ['label' => 'App messages', 'route' => 'tenant.app-messages.index', 'match' => 'tenant.app-messages.*', 'icon' => 'phone', 'can' => 'dispatch.view', 'lapsed' => false,
+                    'count' => $can('dispatch.manage') ? RiderAction::query()->visibleTo($user)->where('status', 'refused')->count() : 0],
                 ['label' => 'Riders', 'route' => 'tenant.riders.index', 'match' => 'tenant.riders.*', 'icon' => 'bicycle', 'can' => 'riders.view', 'lapsed' => false],
                 ['label' => 'Vehicles', 'route' => 'tenant.vehicles.index', 'icon' => 'truck', 'can' => 'riders.view', 'lapsed' => false],
             ],

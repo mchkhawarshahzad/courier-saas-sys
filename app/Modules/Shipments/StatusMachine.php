@@ -4,6 +4,7 @@ namespace App\Modules\Shipments;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Support\Moment;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Finance\ShipmentMoney;
@@ -286,7 +287,7 @@ class StatusMachine
     /** @param  array{operation_id: string, remarks?: ?string, received_by?: ?string, holder?: ?Holder, position?: ?array{0: float|string, 1: float|string}, cause?: string, keep?: bool}  $details */
     private function record(Shipment $original, Shipment $shipment, ShipmentStatus $status, string $kind, User $user, ?Branch $branch, array $details, ?int $location = null): ShipmentEvent
     {
-        $now = now();
+        $now = Moment::now();
         $category = $status->category;
         $before = $shipment->category;
         $event = ShipmentEvent::create([

@@ -55,7 +55,7 @@ class TranslationTest extends TestCase
         'resources/views/components/layouts', 'resources/views/components/field.blade.php', 'resources/views/components/network-map.blade.php', 'resources/views/components/scan.blade.php', 'resources/views/components/hand-over.blade.php', 'resources/views/components/proof.blade.php', 'resources/views/components/stop-work.blade.php', 'resources/views/components/stop-place.blade.php',
         'resources/views/tenant/merchants/_statement.blade.php', 'resources/views/tenant/settlements/_items.blade.php', 'resources/views/tenant/settlements/pdf.blade.php', 'resources/views/tenant/invoices/_document.blade.php', 'resources/views/tenant/invoices/pdf.blade.php', 'resources/views/tenant/invoices/receipt.blade.php', 'resources/views/tenant/prices/_prices.blade.php',
         'app/Modules/Finance/Http/PortalFinanceController.php', 'app/Modules/Finance/Statement.php', 'app/Modules/Finance/ShipmentMoney.php', 'app/Modules/Finance/Credit.php',
-        'resources/views/tenant/shipments/proof-pdf.blade.php', 'app/Modules/Dispatch', 'app/Modules/Riders/RiderManager.php', 'app/Modules/Riders/Notifications', 'app/Modules/Returns/Http/ReturnController.php', 'app/Modules/Returns/Returns.php',
+        'resources/views/tenant/shipments/proof-pdf.blade.php', 'app/Modules/Dispatch', 'app/Modules/Riders/RiderManager.php', 'app/Modules/Riders/Notifications', 'app/Modules/RiderApp', 'app/Modules/Returns/Http/ReturnController.php', 'app/Modules/Returns/Returns.php',
         'app/Modules/Merchants/Http/Portal', 'app/Modules/Merchants/Notifications', 'app/Modules/Merchants/AddressBook.php', 'app/Modules/Merchants/MerchantDocuments.php', 'app/Modules/Merchants/MerchantRequests.php', 'app/Modules/Merchants/MerchantTeam.php',
         'app/Modules/Website/Notifications', 'app/Modules/Website/Http/ContactController.php', 'app/Modules/Website/Http/QuoteController.php', 'app/Modules/Website/Http/RegistrationController.php',
         'app/Modules/Identity/Http/PasswordController.php', 'app/Modules/Identity/Http/ProfileController.php', 'app/Modules/Identity/Http/SignInController.php', 'app/Modules/Identity/Notifications/PasswordResetLink.php',
@@ -150,7 +150,7 @@ class TranslationTest extends TestCase
         $rider = $this->rider($tenant, $origin);
         $this->in($tenant, fn () => $rider->user->update(['locale' => $locale]));
         [$first, $second, $back] = [$this->ready($tenant, $origin, ['merchant' => $merchant->ulid, 'payment_method' => 'account']), $this->ready($tenant, $origin), $this->ready($tenant, $origin, ['merchant' => $merchant->ulid, 'payment_method' => 'account'])];
-        $pickup = $this->book($tenant, $origin, ['pickup_date' => today()->toDateString()]);
+        $pickup = $this->book($tenant, $origin, ['pickup_date' => now('Asia/Karachi')->toDateString()]);
         $run = $this->sendOut($tenant, $rider, $first, $second);
         $this->assignTo($tenant, $rider, $pickup);
         $this->handOver($tenant, $first);

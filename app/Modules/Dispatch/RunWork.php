@@ -3,6 +3,7 @@
 namespace App\Modules\Dispatch;
 
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Support\Moment;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\DeliverySettings;
@@ -55,7 +56,7 @@ class RunWork
             $this->custody->give($shipment, Holder::person($run->rider->user), 'run', $actor, collect([$piece]), ['note' => $run->number]);
 
             if (! $this->waitsFor($shipment, $run)) {
-                $stop->update(['status' => 'loaded', 'loaded_at' => now()]);
+                $stop->update(['status' => 'loaded', 'loaded_at' => Moment::now()]);
 
                 if ($run->status === 'started') {
                     $this->dispatcher->sendOut($stop->setRelation('shipment', $shipment), $run, $actor);
@@ -122,6 +123,10 @@ class RunWork
     public function collectUnbooked(User $actor, RunStop $stop, int $parcels, array $data): void
     {
         DB::transaction(function () use ($actor, $stop, $parcels, $data) {
+            if (DeliveryAttempt::query()->where('operation_id', $data['operation_id'])->exists()) {
+                return;
+            }
+
             [$stop, $run] = $this->stop($actor, $stop, 'pickup');
 
             if ($stop->shipment_id !== null) {
@@ -258,9 +263,9 @@ class RunWork
         DeliveryAttempt::create([
             'shipment_id' => $stop->shipment_id, 'run_stop_id' => $stop->id, 'rider_id' => $run->rider_id, 'user_id' => $actor->id, 'kind' => $stop->kind, 'outcome' => $status,
             'reason' => $data['reason'] ?? null, 'note' => $data['note'] ?? null, 'wanted_date' => $data['wanted_date'] ?? null, 'wanted_window' => $data['wanted_window'] ?? null,
-            'parcels' => $data['parcels'] ?? null, 'latitude' => $data['position'][0] ?? null, 'longitude' => $data['position'][1] ?? null, 'operation_id' => $data['operation_id'], 'occurred_at' => now(),
+            'parcels' => $data['parcels'] ?? null, 'latitude' => $data['position'][0] ?? null, 'longitude' => $data['position'][1] ?? null, 'operation_id' => $data['operation_id'], 'occurred_at' => Moment::now(),
         ]);
-        $stop->update(['status' => $status, 'closed_at' => now()]);
+        $stop->update(['status' => $status, 'closed_at' => Moment::now()]);
         RiderManager::seen($run->rider, $data['position'] ?? null);
     }
 

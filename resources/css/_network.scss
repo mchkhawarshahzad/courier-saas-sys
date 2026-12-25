@@ -19,7 +19,9 @@ details[open] > summary.panel-head .bi-chevron-down { transform: rotate(180deg);
 .map { height: min(620px, 68vh); background: var(--surface-sunken); z-index: 0; }
 .pin-branch { background: var(--ink); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
 .leaflet-container .pin-rider { display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: #1c7a4c; color: #fff; font-weight: 600; font-size: .8125rem; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); &.break { background: #8a5a00; border-radius: 6px; } &.off, &.old { background: #52636d; } }
-.pin-stop { fill: #fff; fill-opacity: 1; stroke: #1f62a8; stroke-width: 2; }
+.pin-stop { fill: #fff; fill-opacity: 1; stroke: #1f62a8; stroke-width: 2; &.failed { stroke: #8a5a00; } }
+.way-line { stroke: #1f62a8; stroke-width: 4; stroke-opacity: .75; fill: none; }
+.qr-small { flex: 0 0 6rem; .qr { width: 6rem; height: 6rem; border-radius: 6px; } }
 .zone-shape { fill: #1f62a8; fill-opacity: .18; stroke: #1f62a8; stroke-width: 2; }
 .leaflet-container { font: inherit; }
 

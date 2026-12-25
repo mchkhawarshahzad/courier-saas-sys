@@ -28,6 +28,7 @@ use App\Modules\Merchants\Http\RequestController;
 use App\Modules\Pricing\Http\PricingController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
+use App\Modules\RiderApp\Http\AppMessageController;
 use App\Modules\Riders\Http\RiderController;
 use App\Modules\Riders\Http\VehicleController;
 use App\Modules\Shipments\Http\BookingController;
@@ -174,6 +175,14 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                     Route::delete('/{rider}/shifts/{shift}', 'cancelShift')->name('shifts.destroy');
                     Route::post('/{rider}/duty', 'duty')->name('duty');
                 });
+            });
+            Route::controller(AppMessageController::class)->group(function () {
+                Route::get('/app-messages', 'index')->middleware('can:dispatch.view')->name('app-messages.index');
+                Route::get('/app-messages/{message}/{kind}', 'file')->middleware('can:dispatch.view')->whereIn('kind', ['signature', 'photo'])->name('app-messages.file');
+                Route::post('/app-messages/{message}/retry', 'retry')->middleware('can:dispatch.manage')->name('app-messages.retry');
+                Route::post('/app-messages/{message}/settle', 'settle')->middleware('can:dispatch.manage')->name('app-messages.settle');
+                Route::get('/riders/{rider}/way', 'way')->middleware('can:dispatch.view')->name('riders.way');
+                Route::delete('/riders/{rider}/phones/{device}', 'signOut')->middleware('can:riders.manage')->name('riders.phones.destroy');
             });
             Route::controller(VehicleController::class)->prefix('vehicles')->name('vehicles.')->group(function () {
                 Route::get('/', 'index')->middleware('can:riders.view')->name('index');

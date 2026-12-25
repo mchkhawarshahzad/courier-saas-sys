@@ -3,12 +3,14 @@
 namespace App\Modules\Dispatch;
 
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Support\Moment;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Dispatch\Models\DeliverySettings;
 use App\Modules\Dispatch\Models\Run;
 use App\Modules\Dispatch\Models\RunStop;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\ShipmentRequest;
+use App\Modules\RiderApp\RiderPush;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Riders\RiderManager;
 use App\Modules\Shipments\Engagements;
@@ -35,6 +37,7 @@ class Dispatcher
         private readonly TenantContext $context,
         private readonly RiderManager $riders,
         private readonly DeliveryCodes $codes,
+        private readonly RiderPush $push,
     ) {}
 
     /**
@@ -91,6 +94,7 @@ class Dispatcher
             $this->assertRoom($run, $rider, $overload);
             $this->arrange($run);
             OperationsChanged::announce('runs');
+            $this->push->changed([$rider->user_id]);
 
             return $run;
         }, attempts: 3);
@@ -100,7 +104,7 @@ class Dispatcher
     public function drop(User $actor, RunStop $stop, ?string $note = null): void
     {
         DB::transaction(function () use ($actor, $stop, $note) {
-            $locked = RunStop::query()->with('run', 'shipment')->lockForUpdate()->findOrFail($stop->id);
+            $locked = RunStop::query()->with('run.rider', 'shipment')->lockForUpdate()->findOrFail($stop->id);
             $this->authorize($actor, $locked->run);
 
             if ($locked->status !== 'assigned' || $this->holds($locked)) {
@@ -109,6 +113,7 @@ class Dispatcher
 
             $this->release($locked, $actor, $note);
             OperationsChanged::announce('runs');
+            $this->push->changed([$locked->run->rider->user_id]);
         }, attempts: 3);
     }
 
@@ -128,6 +133,7 @@ class Dispatcher
             }
 
             OperationsChanged::announce('runs');
+            $this->push->changed([$run->rider->user_id]);
         });
     }
 
@@ -160,9 +166,10 @@ class Dispatcher
         }
     }
 
-    public function start(User $actor, Run $run): void
+    /** @param  list<string>|null  $known  ulids of the stops the rider's phone had when it started without a connection */
+    public function start(User $actor, Run $run, ?array $known = null): void
     {
-        $codes = DB::transaction(function () use ($actor, $run) {
+        $codes = DB::transaction(function () use ($actor, $run, $known) {
             $locked = Run::query()->with('rider.user')->lockForUpdate()->findOrFail($run->id);
             $this->authorize($actor, $locked, own: true);
 
@@ -171,6 +178,12 @@ class Dispatcher
             }
 
             $stops = RunStop::query()->with('shipment')->where('run_id', $locked->id)->whereIn('status', ['assigned', 'loaded'])->lockForUpdate()->get();
+
+            if ($known !== null) {
+                // Added while the phone had no connection: the rider left without them.
+                [$stops, $late] = $stops->partition(fn (RunStop $s) => $s->status === 'loaded' || $s->kind === 'pickup' || in_array($s->ulid, $known, true));
+                $late->each(fn (RunStop $s) => $s->setRelation('run', $locked))->reject(fn (RunStop $s) => $this->holds($s))->each(fn (RunStop $s) => $this->release($s, $actor, __('The rider had already left')));
+            }
 
             if ($stops->isEmpty()) {
                 throw new DomainRuleViolation(__('There is nothing on this run yet.'));
@@ -183,7 +196,7 @@ class Dispatcher
             }
 
             $this->riders->checkIn($locked->rider);
-            $locked->update(['status' => 'started', 'started_at' => now()]);
+            $locked->update(['status' => 'started', 'started_at' => Moment::now()]);
             $run->setRawAttributes($locked->getAttributes(), true);
 
             foreach ($stops->where('kind', '!=', 'pickup') as $stop) {
@@ -231,7 +244,7 @@ class Dispatcher
                 throw new DomainRuleViolation(__('Still with the rider: :numbers. The branch must scan them in first.', ['numbers' => $held->pluck('barcode')->take(5)->join(', ').($held->count() > 5 ? ' …' : '')]));
             }
 
-            $locked->update(['status' => 'finished', 'finished_at' => now()]);
+            $locked->update(['status' => 'finished', 'finished_at' => Moment::now()]);
             $run->setRawAttributes($locked->getAttributes(), true);
             OperationsChanged::announce('runs');
         }, attempts: 3);
