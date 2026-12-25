@@ -178,7 +178,7 @@ class RiderController
             'employee_code' => ['nullable', 'string', 'max:30', Rule::unique('riders')->ignore($rider?->id)->where('tenant_id', $tenant)],
             'branch' => ['required', 'string', 'size:26'], 'vehicle' => ['nullable', 'string', 'size:26'],
             'licence_no' => ['nullable', 'string', 'max:40'], 'licence_expires_on' => ['nullable', 'date_format:Y-m-d'],
-            ...($request->user()->hasPermission('finance.view') ? ['pay_per_delivery' => ['required', 'decimal:0,4', 'min:0', 'max:99999999'], 'pay_per_pickup' => ['required', 'decimal:0,4', 'min:0', 'max:99999999']] : []),
+            ...($request->user()->hasPermission('finance.view') ? ['pay_per_delivery' => ['sometimes', 'required', 'decimal:0,4', 'min:0', 'max:99999999'], 'pay_per_pickup' => ['sometimes', 'required', 'decimal:0,4', 'min:0', 'max:99999999']] : []),
             'work' => ['required', 'array', 'min:1'], 'work.*' => [Rule::in(array_keys(RiderManager::WORK))], 'zones' => ['nullable', 'array'], 'zones.*' => ['string', 'size:26'],
         ], ['work.required' => __('Choose whether the rider collects, delivers or both.')]);
 

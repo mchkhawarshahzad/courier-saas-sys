@@ -309,7 +309,7 @@ class NetworkScreensTest extends TestCase
 
     public function test_a_van_goes_from_one_branch_to_the_other_on_the_hub_pages(): void
     {
-        [$one, $two] = array_map(fn () => $this->book($this->tenant, $this->lahore, ['destination_branch' => $this->karachi->ulid]), [1, 2]);
+        [$one, $two] = array_map(fn () => $this->book($this->tenant, $this->lahore, ['destination_branch' => $this->karachi->ulid, 'payment_method' => 'receiver_pays']), [1, 2]);
         $van = $this->in($this->tenant, fn () => Vehicle::create(['registration' => 'LHE-9', 'type' => 'van', 'branch_id' => $this->lahore->id]));
         $this->signIn($this->tenant, $this->owner);
 

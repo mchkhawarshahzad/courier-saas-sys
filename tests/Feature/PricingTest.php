@@ -227,7 +227,7 @@ class PricingTest extends TestCase
         $this->call_('post', "{$url}/currencies", ['currency' => 'USD', 'rate' => '280', 'effective_on' => '2020-01-01'])->assertSessionHas('status');
         $this->call_('post', "{$url}/promotions", ['name' => 'Spring', 'code' => 'spring', 'kind' => 'percent', 'value' => '10', 'starts_on' => '2020-01-01'])->assertSessionHas('status');
 
-        [$draft, $zone, $service] = $this->in($this->tenant, fn () => [RateCard::query()->with('versions')->firstOrFail()->draft(), PriceZone::query()->firstOrFail(), $this->standard()]);
+        [$card, $draft, $zone, $service] = $this->in($this->tenant, fn () => [$c = RateCard::query()->with('versions')->firstOrFail(), $c->draft(), PriceZone::query()->firstOrFail(), $this->standard()]);
         $rule = ['service' => $service->ulid, 'scope' => null, 'from_kind' => 'any', 'to_kind' => 'any', 'slabs' => [['weight_to' => null, 'amount' => '200']]];
         $body = ['weight_step' => '0.5', 'note' => null, 'rules' => [$rule, [...$rule, 'to_kind' => 'zone', 'to_zone' => $zone->ulid, 'slabs' => [['weight_to' => null, 'amount' => '500']]]], 'surcharges' => []];
         $save = fn (array $change) => $this->putJson("{$url}/versions/{$draft->ulid}", [...$body, ...$change]);
@@ -243,13 +243,13 @@ class PricingTest extends TestCase
         $this->book($this->tenant, $lahore);
         $this->call_('get', "{$url}/versions/{$draft->ulid}/try")->assertOk()->assertSee('232.00');
 
-        foreach (['', '/areas', "/areas/{$zone->ulid}", '/areas/new', '/taxes', '/promotions', '/currencies', "/lists/{$draft->card->ulid}", "/versions/{$draft->ulid}"] as $page) {
+        foreach (['', '/areas', "/areas/{$zone->ulid}", '/areas/new', '/taxes', '/promotions', '/currencies', "/lists/{$card->ulid}", "/versions/{$draft->ulid}"] as $page) {
             $this->call_('get', $url.$page)->assertOk();
         }
 
         // Preparing and publishing are separate rights; a counter clerk has neither.
         $this->signIn($this->tenant, $this->staff($this->tenant, 'accountant'));
-        $this->call_('post', "{$url}/lists/{$draft->card->ulid}/draft")->assertRedirect();
+        $this->call_('post', "{$url}/lists/{$card->ulid}/draft")->assertRedirect();
         $new = $this->in($this->tenant, fn () => RateCardVersion::query()->where('status', 'draft')->firstOrFail());
         $this->call_('post', "{$url}/versions/{$new->ulid}/publish", ['from' => now()->addDay()->toDateString()])->assertForbidden();
         $this->signIn($this->tenant, $this->staff($this->tenant, 'booking_officer'));

@@ -57,6 +57,7 @@ class TenantIsolationTest extends TestCase
             'role_permissions' => 'join table with composite foreign keys',
             'branch_user' => 'join table with composite foreign keys',
             'tracking_sequences' => 'counter; TrackingNumbers takes the tenant from the context',
+            'ledger_heads' => 'counter; Ledger takes the tenant from the context',
             'usage_counters' => 'counter; Entitlements takes the tenant as an argument',
             'shipment_request_items' => 'join table with composite foreign keys',
             'rider_zone' => 'join table with composite foreign keys',

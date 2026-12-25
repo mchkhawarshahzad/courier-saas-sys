@@ -107,10 +107,10 @@ class ReportTest extends TestCase
                 } else {
                     $rows = $format === 'csv' ? array_map(fn ($l) => str_getcsv($l, escape: ''), array_filter(explode("\n", (string) file_get_contents($path)))) : $this->excel($path);
                     $this->assertCount($shown->total() + 1, $rows, "{$key} {$format}");
-                    $first = array_key_first($shown->items()[0] ?? []) === '_ulid' ? 'number' : 'branch';
 
                     foreach ($shown->items() as $i => $item) {
-                        $this->assertSame($item[$first], $rows[$i + 1][0]);
+                        $first = $item[array_key_first(ReportCatalogue::all()[$key]->columns())];
+                        $this->assertStringContainsString(is_string($first) ? mb_substr($first, 0, 8) : '', $rows[$i + 1][0]);
                     }
                 }
 

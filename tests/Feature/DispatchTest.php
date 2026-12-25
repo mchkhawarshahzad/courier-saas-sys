@@ -50,7 +50,7 @@ class DispatchTest extends TestCase
         $run = $this->sendOut($this->a, $rider, $shipment);
         $this->assertSame('out_for_delivery', $shipment->refresh()->status);
         $this->refused('no result yet', $this->a, fn () => app(Dispatcher::class)->finish($rider->user, $run));
-        $this->refused('The receiver pays', $this->a, fn () => $this->handOver($this->a, $shipment));
+        $this->refused('The amount to pay is PKR 1,500.00', $this->a, fn () => $this->handOver($this->a, $shipment));
         $this->refused('name of the person', $this->a, fn () => $this->handOver($this->a, $shipment, ['recipient' => ' ', 'collected' => '1500']));
 
         $data = ['operation_id' => (string) Str::uuid(), 'collected' => '1500', 'position' => ['31.5204000', '74.3587000']];

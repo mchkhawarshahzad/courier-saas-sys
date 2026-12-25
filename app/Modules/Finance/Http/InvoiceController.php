@@ -50,7 +50,7 @@ class InvoiceController
         $this->authorizeSight($request, $invoice);
 
         return view($request->user()->type === UserType::Merchant ? 'portal.invoice' : 'tenant.invoices.show', [
-            'i' => $invoice->load('merchant', 'relatesTo', 'notes', 'issuer', 'allocations.payment', 'allocations.creditNote', 'items.shipment'), 'operation' => (string) Str::uuid(),
+            'i' => $invoice->load('merchant', 'relatesTo', 'notes', 'issuer', 'allocations.payment', 'allocations.creditNote', 'items.shipment', 'items.charge'), 'operation' => (string) Str::uuid(),
         ]);
     }
 
@@ -67,7 +67,7 @@ class InvoiceController
     {
         $this->authorizeSight($request, $invoice);
 
-        return $document->pdf('tenant.invoices.pdf', $invoice->number, ['i' => $invoice->load('merchant', 'relatesTo', 'items.shipment')]);
+        return $document->pdf('tenant.invoices.pdf', $invoice->number, ['i' => $invoice->load('merchant', 'relatesTo', 'items.shipment', 'items.charge')]);
     }
 
     public function receipt(Request $request, Payment $payment, Document $document): Response

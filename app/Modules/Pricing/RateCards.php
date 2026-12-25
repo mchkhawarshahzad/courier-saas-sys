@@ -4,6 +4,7 @@ namespace App\Modules\Pricing;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Modules\Identity\Actor;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Pricing\Models\ExchangeRate;
@@ -35,7 +36,7 @@ class RateCards
             }
 
             $card = RateCard::create(['name' => $name, 'currency' => $currency, 'merchant_id' => $merchant?->id]);
-            $draft = $card->versions()->create(['version' => 1, 'weight_step' => $copy->weight_step ?? '0.500', 'created_by' => auth()->id()]);
+            $draft = $card->versions()->create(['version' => 1, 'weight_step' => $copy->weight_step ?? '0.500', 'created_by' => Actor::current()?->id]);
 
             if ($copy) {
                 $this->copy($copy, $draft);
@@ -71,7 +72,7 @@ class RateCards
 
             /** @var RateCardVersion $last */
             $last = $card->versions()->firstOrFail();
-            $draft = $card->versions()->create(['version' => $last->version + 1, 'weight_step' => $last->weight_step, 'created_by' => auth()->id()]);
+            $draft = $card->versions()->create(['version' => $last->version + 1, 'weight_step' => $last->weight_step, 'created_by' => Actor::current()?->id]);
             $this->copy($last, $draft);
 
             return $draft;

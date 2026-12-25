@@ -41,7 +41,7 @@ class DemoShipments
 
     public function __construct(
         private readonly TenantContext $context, private readonly BranchManager $branches, private readonly MerchantManager $merchants,
-        private readonly RateCards $cards, private readonly ShipmentBooker $booker, private readonly CounterDesk $desk, private readonly DemoNetwork $network,
+        private readonly RateCards $cards, private readonly ShipmentBooker $booker, private readonly CounterDesk $desk, private readonly DemoNetwork $network, private readonly DemoFinance $finance,
     ) {}
 
     public function build(Tenant $tenant, Carbon $real): void
@@ -94,6 +94,7 @@ class DemoShipments
 
             $catalogue = app(BookingCatalogue::class);
             $this->network->hire($branches, self::RIDERS[$tenant->slug], $owner, $this->random, $tenant->slug);
+            $this->finance->open($owner, $merchants, $factor);
             $today = $real->copy()->setTimezone($tenant->timezone)->startOfDay();
             $days = [];
 
@@ -145,7 +146,7 @@ class DemoShipments
 
             for ($ago = 29; $ago >= 0; $ago--) {
                 // One commit a day instead of one for every scan.
-                DB::transaction(fn () => $this->network->day($today->copy()->subDays($ago), [...array_map(fn (int $minute) => [$minute, fn () => $book($minute)], $days[$ago] ?? []), ...($ago ? [] : $certain)], $ago === 0 ? $real->copy() : null));
+                DB::transaction(fn () => $this->network->day($today->copy()->subDays($ago), [...array_map(fn (int $minute) => [$minute, fn () => $book($minute)], $days[$ago] ?? []), ...($ago ? [] : $certain)], $ago === 0 ? $real->copy() : null, fn () => $this->finance->day($ago, $this->network)));
             }
         });
     }

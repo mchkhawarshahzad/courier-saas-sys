@@ -21,4 +21,10 @@ trait Races
 
         return collect(range(0, $workers - 1))->map(fn ($i) => trim($results[$i]->output().$results[$i]->errorOutput()))->countBy()->all();
     }
+
+    /** Committed rows must not reach the tests that run after this one in the same process. */
+    protected function tearDownRaces(): void
+    {
+        $this->truncateDatabaseTables();
+    }
 }

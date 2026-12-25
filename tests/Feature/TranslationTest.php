@@ -2,17 +2,30 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
 use App\Modules\Dispatch\Models\Run;
 use App\Modules\Dispatch\Models\RunStop;
+use App\Modules\Finance\Http\InvoiceController;
+use App\Modules\Finance\Invoicing;
+use App\Modules\Finance\Models\CashDifference;
+use App\Modules\Finance\Models\Invoice;
+use App\Modules\Finance\Models\MerchantBankAccount;
+use App\Modules\Finance\Models\Payment;
+use App\Modules\Finance\Models\Settlement;
+use App\Modules\Finance\Payouts;
+use App\Modules\Finance\Settlements;
+use App\Modules\Finance\Statement;
 use App\Modules\Identity\Models\Role;
+use App\Modules\Identity\Models\User;
 use App\Modules\Identity\PermissionCatalogue;
 use App\Modules\Merchants\MerchantRequests;
 use App\Modules\Merchants\Models\Address;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantDocument;
 use App\Modules\Merchants\Models\ShipmentRequest;
+use App\Modules\Pricing\Models\RateSurcharge;
 use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\Returns\Returns;
 use App\Modules\Riders\Models\Rider;
@@ -27,19 +40,21 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Support\Network;
+use Tests\Support\Finance;
 use Tests\TestCase;
 
 /** Everything a visitor, a customer or a merchant can read exists in every language the website offers. */
 class TranslationTest extends TestCase
 {
-    use Network, RefreshDatabase;
+    use Finance, RefreshDatabase;
 
     /** Screens and messages of these people. The staff panel is in English. */
     private const PLACES = [
         'resources/views/site', 'resources/views/portal', 'resources/views/account', 'resources/views/rider', 'resources/views/auth', 'resources/views/tenant/imports', 'resources/views/tenant/reports', 'resources/views/errors',
         'resources/views/tenant/shipments/print-labels.blade.php', 'resources/views/tenant/shipments/print-airway-bills.blade.php',
         'resources/views/components/layouts', 'resources/views/components/field.blade.php', 'resources/views/components/network-map.blade.php', 'resources/views/components/scan.blade.php', 'resources/views/components/hand-over.blade.php', 'resources/views/components/proof.blade.php', 'resources/views/components/stop-work.blade.php', 'resources/views/components/stop-place.blade.php',
+        'resources/views/tenant/merchants/_statement.blade.php', 'resources/views/tenant/settlements/_items.blade.php', 'resources/views/tenant/settlements/pdf.blade.php', 'resources/views/tenant/invoices/_document.blade.php', 'resources/views/tenant/invoices/pdf.blade.php', 'resources/views/tenant/invoices/receipt.blade.php', 'resources/views/tenant/prices/_prices.blade.php',
+        'app/Modules/Finance/Http/PortalFinanceController.php', 'app/Modules/Finance/Statement.php', 'app/Modules/Finance/ShipmentMoney.php', 'app/Modules/Finance/Credit.php',
         'resources/views/tenant/shipments/proof-pdf.blade.php', 'app/Modules/Dispatch', 'app/Modules/Riders/RiderManager.php', 'app/Modules/Riders/Notifications', 'app/Modules/Returns/Http/ReturnController.php', 'app/Modules/Returns/Returns.php',
         'app/Modules/Merchants/Http/Portal', 'app/Modules/Merchants/Notifications', 'app/Modules/Merchants/AddressBook.php', 'app/Modules/Merchants/MerchantDocuments.php', 'app/Modules/Merchants/MerchantRequests.php', 'app/Modules/Merchants/MerchantTeam.php',
         'app/Modules/Website/Notifications', 'app/Modules/Website/Http/ContactController.php', 'app/Modules/Website/Http/QuoteController.php', 'app/Modules/Website/Http/RegistrationController.php',
@@ -110,7 +125,8 @@ class TranslationTest extends TestCase
             collect([ShipmentStatus::query()->pluck('label'), ServiceType::query()->pluck('name'), ParcelCategory::query()->pluck('name'), Role::query()->where('audience', 'merchant')->pluck('name'),
                 array_column(PermissionCatalogue::portalModules()['Merchant portal'], 'label'), array_values(Address::PLACES), Shipment::PAYMENT, ['Fuel surcharge', 'Insurance', 'Cash on delivery fee', 'Discount'], Merchant::VOLUMES, MerchantDocument::TYPES,
                 array_column(MerchantDocument::STATES, 0), array_column(ShipmentRequest::KINDS, 0), array_column(ShipmentRequest::STATES, 0),
-                array_column([...Run::STATES, ...RunStop::STATES, ...ShipmentReturn::STATES, ...ShipmentReturn::ANSWERS, ...Rider::AVAILABILITY], 0), RunStop::KINDS, ShipmentReturn::KINDS, ShipmentReturn::REASONS, ProofOfDelivery::RELATIONS, array_map(fn ($r) => array_column($r, 0), DeliveryAttempt::REASONS)])->flatten()->each(fn ($text) => __($text));
+                array_column([...Run::STATES, ...RunStop::STATES, ...ShipmentReturn::STATES, ...ShipmentReturn::ANSWERS, ...Rider::AVAILABILITY], 0), RunStop::KINDS, ShipmentReturn::KINDS, ShipmentReturn::REASONS, ProofOfDelivery::RELATIONS, array_map(fn ($r) => array_column($r, 0), DeliveryAttempt::REASONS),
+                Statement::TEXTS, Invoice::KINDS, InvoiceController::STATES, Payment::METHODS, RateSurcharge::BASES, array_column([...Settlement::STATES, ...MerchantBankAccount::STATES, ...array_values(CashDifference::STATES)], 0), ['Credited', 'Paid', 'Overdue', 'Open', 'Partly paid']])->flatten()->each(fn ($text) => __($text));
             app()->setLocale('en');
         });
 
@@ -142,11 +158,32 @@ class TranslationTest extends TestCase
             $return = app(Returns::class)->ask($this->owner($tenant), $back->refresh(), ['kind' => 'origin', 'reason' => 'merchant']);
             app(Returns::class)->handOver($this->owner($tenant), $return, ['operation_id' => (string) Str::uuid(), 'recipient' => 'Sender']);
         });
-        $this->visit($tenant, $rider->user, ['/rider', "/rider/runs/{$run->ulid}", ...array_map(fn ($s) => '/rider/stops/'.$this->stopOf($tenant, $s)->ulid, [$first, $second, $pickup]), '/rider/history', '/rider/profile']);
+        $this->money($tenant, $origin, $rider, $merchant, $user);
+        $this->visit($tenant, $rider->user, ['/rider/cash', '/rider', "/rider/runs/{$run->ulid}", ...array_map(fn ($s) => '/rider/stops/'.$this->stopOf($tenant, $s)->ulid, [$first, $second, $pickup]), '/rider/history', '/rider/profile']);
         $this->visit($tenant, $user, ['/merchant/returns', '/merchant/reports/returns', '/merchant/reports/success', "/merchant/shipments/{$first->ulid}"]);
         $this->visit($tenant, $customer, ['/account', '/account/places', '/account/places/new', '/account/recipients', '/account/profile']);
 
         $this->assertSame([], array_keys($missing));
+    }
+
+    /** Collected, handed in with a difference, settled, invoiced and paid. */
+    private function money(Tenant $tenant, Branch $origin, Rider $rider, Merchant $merchant, User $user): void
+    {
+        $this->merchantBank($tenant, $merchant);
+        $cash = $this->cashOf($tenant, $origin, $rider, ['merchant' => $merchant->ulid, 'payment_method' => 'account', 'cod_amount' => '900']);
+        [$settlement, $invoice, $payment] = $this->in($tenant, function () use ($tenant, $merchant, $cash, $origin) {
+            $s = app(Settlements::class)->prepare($this->owner($tenant), $merchant, 'PKR', ['collections' => [$cash->ulid], 'charges' => true, 'adjustments' => [['description' => 'x', 'amount' => '-5']]], $this->id());
+            app(Settlements::class)->approve($this->staff($tenant, 'finance_manager'), $s);
+            app(Payouts::class)->settlementInCash($this->owner($tenant), $s->refresh(), $this->pkr('10'), $origin, 'x', $this->id());
+            $invoice = Invoice::query()->latest('id')->first();
+            app(Invoicing::class)->note($this->owner($tenant), $invoice, 'credit_note', '10', 'x', $this->id());
+
+            return [$s, $invoice, Payment::query()->first()];
+        });
+        $this->delivered($tenant, $origin, $rider, ['cod_amount' => '300']);
+        $this->handIn($tenant, $rider, $origin);
+        $this->delivered($tenant, $origin, $rider, ['cod_amount' => '400']);
+        $this->visit($tenant, $user, ['/merchant/money', '/merchant/settlements', "/merchant/settlements/{$settlement->ulid}", "/merchant/settlements/{$settlement->ulid}/pdf", '/merchant/invoices', "/merchant/invoices/{$invoice->ulid}", "/merchant/invoices/{$invoice->ulid}/pdf", "/merchant/invoices/receipts/{$payment->ulid}", '/merchant/prices', '/merchant/bank']);
     }
 
     private function visit(Tenant $tenant, $user, array $paths): void

@@ -109,11 +109,13 @@ class DemoNetwork
     }
 
     /** @param  list<array{0: int, 1: Closure}>  $events  the bookings of that day */
-    public function day(Carbon $midnight, array $events, ?Carbon $now = null): void
+    public function day(Carbon $midnight, array $events, ?Carbon $now = null, ?Closure $more = null): void
     {
         $this->midnight = $now ? $now->copy()->subMinutes(self::LAST) : $midnight;
         $this->last = $now !== null;
         $this->events = $events;
+        Carbon::setTestNow($this->midnight->copy()->addHours(8));
+        $more && $more();
         $this->at(470, fn () => $this->eachRider(function (Rider $rider) {
             $this->manager->plan($rider, now(), now()->addHours(9));
             $this->manager->checkIn($rider);

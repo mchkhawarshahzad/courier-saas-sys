@@ -8,12 +8,12 @@ use App\Modules\Finance\Models\FinanceSettings;
 use App\Modules\Finance\Models\JournalEntry;
 use App\Modules\Finance\Models\LedgerAccount;
 use App\Modules\Finance\Models\LedgerBalance;
+use App\Modules\Identity\Actor;
 use App\Modules\Pricing\PriceBook;
 use App\Modules\Pricing\Quoter;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
@@ -123,7 +123,7 @@ class Ledger
         $rows = $this->settleRests($lines(), $reversalOf !== null);
         $entry = new JournalEntry([
             'ulid' => (string) Str::ulid(), 'tenant_id' => $this->context->idOrFail(), 'number' => $head->last_number + 1, 'entry_date' => $date, 'description' => mb_substr($description, 0, 255), 'source_type' => $source, 'source_id' => $sourceId, 'purpose' => $purpose,
-            'reversal_of_id' => $reversalOf, 'posted_by' => Auth::id(), 'actor_name' => mb_substr(Auth::user()->name ?? __('System'), 0, 120), 'previous_hash' => $head->last_hash, 'created_at' => now()->startOfSecond(),
+            'reversal_of_id' => $reversalOf, 'posted_by' => ($actor = Actor::current())?->id, 'actor_name' => mb_substr($actor->name ?? __('System'), 0, 120), 'previous_hash' => $head->last_hash, 'created_at' => now()->startOfSecond(),
         ]);
         $entry->setRelation('lines', $entry->newCollection(array_map(fn ($row, $i) => new Models\JournalLine([
             'tenant_id' => $entry->tenant_id, 'line_no' => $i + 1, 'ledger_account_id' => $row['account']->id, 'party_type' => $row['party'][0] ?? null, 'party_id' => $row['party'][1] ?? null,
