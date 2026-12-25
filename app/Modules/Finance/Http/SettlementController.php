@@ -82,7 +82,7 @@ class SettlementController
         $settlement->load('merchant', 'preparer', 'approver', 'items.collection.shipment', 'items.charge.shipment', 'items.invoice', 'payouts.bankAccount', 'payouts.branch', 'payouts.receiverAccount');
 
         return view('tenant.settlements.show', [
-            's' => $settlement, 'rest' => $this->payouts->rest($settlement), 'operation' => (string) Str::uuid(), 'sources' => $this->places->options($request->user(), currency: $settlement->currency),
+            's' => $settlement, 'rest' => $this->payouts->rest($settlement), 'operation' => (string) Str::uuid(), 'sources' => $this->places->options($request->user(), branches: false, currency: $settlement->currency) + $this->places->options($request->user(), banks: false),
             'accounts' => MerchantBankAccount::query()->where('merchant_id', $settlement->merchant_id)->where('currency', $settlement->currency)->where('status', 'checked')->get(),
         ]);
     }

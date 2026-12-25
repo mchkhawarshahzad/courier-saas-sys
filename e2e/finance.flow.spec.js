@@ -17,7 +17,7 @@ test('collected cash goes from the door to the bank account of the merchant', as
     const receiver = `Cash ${Date.now()}`;
     for (const [key, value] of [['name', receiver], ['phone', '+92 300 7770003'], ['line1', '4 Money Lane'], ['city', 'Lahore']]) await office.locator(`#receiver-${key}`).fill(value);
     await office.locator('#piece-0-weight').fill('1');
-    await office.locator('#cod').fill('2500');
+    await office.locator('#cod').fill('9500');
     await office.keyboard.press('Enter');
     await expect(office.getByText(/^Booked TRK/)).toBeVisible();
     const number = (await office.locator('h1').textContent()).trim();
@@ -36,7 +36,7 @@ test('collected cash goes from the door to the bank account of the merchant', as
     const start = phone.getByRole('button', { name: 'Start run' });
     if (await start.isVisible()) await start.click();
     await stop.locator('a').click();
-    await phone.getByLabel('Amount collected').fill('2500');
+    await phone.getByLabel('Amount collected').fill('9500');
     await phone.getByRole('button', { name: 'Save delivery' }).click();
     await expect(phone.getByText('Delivery saved.')).toBeVisible();
 
@@ -55,19 +55,19 @@ test('collected cash goes from the door to the bank account of the merchant', as
     await expect(office.locator('.page-head p')).toContainText('LHE · Lahore Head Office');
     await expect(office.locator('h2', { hasText: 'Count now' })).toBeVisible();
     const before = await till(office);
-    await office.locator('li', { hasText: 'PKR 2,500.00' }).getByRole('link', { name: 'Count', exact: true }).last().click();
+    await office.locator('li', { hasText: 'PKR 9,500.00' }).getByRole('link', { name: 'Count', exact: true }).last().click();
     const counted = office.getByLabel('Counted amount');
-    await counted.fill('2400');
+    await counted.fill('9400');
     await office.getByRole('button', { name: 'Confirm' }).click();
-    await expect(office.getByText(/but PKR 2,500.00 is expected/).first()).toBeVisible();
-    await counted.fill('2500');
+    await expect(office.getByText(/but PKR 9,500.00 is expected/).first()).toBeVisible();
+    await counted.fill('9500');
     await office.getByRole('button', { name: 'Confirm' }).click();
     await expect(office.getByText('Counted. The amount is right.')).toBeVisible();
-    await expect(office.locator('.panel', { hasText: 'Details' }).last()).toContainText('PKR 2,500.00');
+    await expect(office.locator('.panel', { hasText: 'Details' }).last()).toContainText('PKR 9,500.00');
     await office.goto(`${site}/app/cash`);
     await office.locator('#branch').selectOption({ label: 'LHE · Lahore Head Office' });
     // Another test may take cash at this counter in the same second.
-    await expect.poll(() => till(office)).toBeGreaterThanOrEqual(before + 2500);
+    await expect.poll(() => till(office)).toBeGreaterThanOrEqual(before + 9500);
 
     // One person prepares, another approves and pays.
     await office.goto(`${site}/app/settlements`);
@@ -84,10 +84,11 @@ test('collected cash goes from the door to the bank account of the merchant', as
     await finance.waitForLoadState();
     await finance.getByRole('button', { name: 'Pay out' }).click();
     const form = finance.getByRole('dialog');
-    await form.getByLabel('From').selectOption({ label: /Main account/ }).catch(() => form.getByLabel('From').selectOption({ index: 1 }));
+    const bank = form.getByLabel('From').locator('option', { hasText: 'Main account' });
+    await form.getByLabel('From').selectOption(await bank.getAttribute('value'));
     await form.getByLabel('Bank account of the merchant').selectOption({ index: 1 });
     await form.getByRole('button', { name: 'Pay out' }).click();
-    await expect(finance.locator('.toasts')).toContainText('Paid out.');
+    await expect(finance.locator('.toasts')).toContainText('Payout ordered.');
     const net = money(await finance.locator('.figure-cell', { hasText: 'To pay' }).innerText());
     const settlement = await finance.locator('main .mono').first().textContent();
     await finance.goto(`${site}/app/payouts`);
