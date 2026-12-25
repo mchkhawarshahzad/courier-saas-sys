@@ -90,6 +90,15 @@ class ConcurrencyTest extends TestCase
         $this->assertSame(3, DB::table('shipments')->distinct()->count('tracking_no'));
     }
 
+    public function test_parallel_domains_cannot_pass_the_limit(): void
+    {
+        $this->platformReady();
+        $tenant = $this->tenant('race');
+        DB::table('tenant_feature_overrides')->insert(['tenant_id' => $tenant->id, 'feature_key' => 'custom_domains', 'value' => 2, 'reason' => 'Test', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame(['ok' => 2, 'refused' => 3], collect($this->race(5, 'domain', $tenant))->sortKeys()->all());
+        $this->assertSame(2, DB::table('tenant_domains')->where('type', 'custom')->count());
+    }
+
     public function test_parallel_branches_and_merchants_cannot_pass_their_limits(): void
     {
         $this->platformReady();

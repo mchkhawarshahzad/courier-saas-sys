@@ -5,6 +5,8 @@ namespace Tests\Support;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\BranchManager;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Enums\UserType;
+use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\MerchantManager;
 use App\Modules\Merchants\Models\Merchant;
@@ -47,6 +49,22 @@ trait Operations
     {
         $this->in($tenant, fn () => app(BranchAccess::class)->assign($this->owner($tenant), $user, $scopes));
         app()->forgetScopedInstances();
+    }
+
+    /** A person of a merchant, with a password. */
+    protected function portalUser(Tenant $tenant, Merchant $merchant, string $role = 'merchant_admin', string $name = 'Nadia Rahman'): User
+    {
+        return $this->in($tenant, function () use ($merchant, $role, $name) {
+            $user = User::create(['type' => UserType::Merchant, 'merchant_id' => $merchant->id, 'name' => $name, 'email' => Str::slug($name).uniqid().'@merchant.example', 'password' => self::PASSWORD, 'email_verified_at' => now()]);
+            $user->setRoles([Role::query()->where('key', $role)->firstOrFail()]);
+
+            return $user;
+        });
+    }
+
+    protected function customer(Tenant $tenant, string $name = 'Omid Sattar'): User
+    {
+        return $this->in($tenant, fn () => User::create(['type' => UserType::Customer, 'name' => $name, 'email' => Str::slug($name).uniqid().'@customer.example', 'password' => self::PASSWORD, 'email_verified_at' => now()]));
     }
 
     /** What the booking form sends. */

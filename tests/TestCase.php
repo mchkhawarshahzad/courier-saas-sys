@@ -112,7 +112,8 @@ abstract class TestCase extends BaseTestCase
     {
         $this->flushSession();
         $this->app['auth']->forgetGuards();
-        $this->post($this->url($tenant, '/app/login'), ['email' => $user->email, 'password' => self::PASSWORD])->assertRedirect();
+        $area = ['staff' => '/app', 'merchant' => '/merchant', 'customer' => '/account'][$user->type->value];
+        $this->post($this->url($tenant, $area.'/login'), ['email' => $user->email, 'password' => self::PASSWORD])->assertRedirect();
         $this->app['auth']->forgetGuards();
 
         return $this;
@@ -133,6 +134,11 @@ abstract class TestCase extends BaseTestCase
     {
         $this->app['auth']->forgetGuards();
         $this->app->forgetScopedInstances();
+
+        // A route keeps its controller, and with it services of the request before.
+        foreach ($this->app['router']->getRoutes() as $route) {
+            $route->flushController();
+        }
 
         return $this->{$method}($url, $data);
     }

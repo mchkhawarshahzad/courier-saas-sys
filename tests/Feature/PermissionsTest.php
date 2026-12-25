@@ -59,7 +59,9 @@ class PermissionsTest extends TestCase
     /** A new route in the panel must either check a permission or be listed here. */
     public function test_every_panel_route_checks_a_permission(): void
     {
-        $open = ['dashboard', 'logout', 'search', 'announcements.dismiss', 'profile', 'profile.update', 'profile.password', 'subscription'];
+        $open = ['dashboard', 'logout', 'search', 'announcements.dismiss', 'profile', 'profile.update', 'profile.password', 'subscription', 'portal.dashboard'];
+        // Everyone may do these; a customer account shows nothing but the person's own records.
+        $own = '/^((portal|account)\.(logout|profile(\..+)?)|account\..+)$/';
 
         foreach (Route::getRoutes() as $route) {
             if (! str_starts_with((string) $route->getName(), 'tenant.') || ! in_array('auth:web', $route->gatherMiddleware(), true)) {
@@ -67,7 +69,8 @@ class PermissionsTest extends TestCase
             }
 
             $checks = collect($route->gatherMiddleware())->filter(fn ($m) => is_string($m) && str_starts_with($m, 'can:'));
-            in_array(substr($route->getName(), 7), $open, true)
+            $name = substr($route->getName(), 7);
+            in_array($name, $open, true) || preg_match($own, $name)
                 ? $this->assertCount(0, $checks)
                 : $this->assertTrue($checks->isNotEmpty() && $checks->every(fn ($m) => PermissionCatalogue::has(substr($m, 4))), $route->getName());
         }

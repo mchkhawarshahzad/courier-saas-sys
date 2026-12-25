@@ -58,11 +58,12 @@ class TenantIsolationTest extends TestCase
             'branch_user' => 'join table with composite foreign keys',
             'tracking_sequences' => 'counter; TrackingNumbers takes the tenant from the context',
             'usage_counters' => 'counter; Entitlements takes the tenant as an argument',
+            'shipment_request_items' => 'join table with composite foreign keys',
             'role_user' => 'join table with composite foreign keys',
         ];
         $guarded = collect(File::allFiles(app_path()))
             ->map(fn ($file) => 'App\\'.str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname()))
-            ->filter(fn ($class) => class_exists($class) && in_array(BelongsToTenant::class, class_uses_recursive($class), true))
+            ->filter(fn ($class) => class_exists($class) && ! (new \ReflectionClass($class))->isAbstract() && in_array(BelongsToTenant::class, class_uses_recursive($class), true))
             ->map(fn ($class) => (new $class)->getTable());
 
         foreach (Schema::getTables(DB::getDatabaseName()) as $table) {

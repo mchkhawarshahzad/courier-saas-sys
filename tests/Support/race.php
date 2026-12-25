@@ -17,6 +17,7 @@ use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\ShipmentBooker;
 use App\Modules\Shipments\StatusMachine;
 use App\Modules\Shipments\TrackingNumbers;
+use App\Modules\Website\DomainManager;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Console\Kernel;
@@ -64,6 +65,11 @@ $action = match ($scenario) {
         $context->enter($tenant);
 
         return fn () => $app->make(MerchantManager::class)->create(User::query()->firstOrFail(), ['business_name' => "Shop {$worker}", 'contact_name' => 'A', 'phone' => '+92 300 1112223', 'line1' => '1 Road', 'city' => 'Lahore', 'country' => 'PK', 'billing_type' => 'cash']);
+    },
+    'domain' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+
+        return fn () => $app->make(DomainManager::class)->claim("d{$worker}.race.example");
     },
     'status' => function () use ($app, $context, $tenant, $worker) {
         $context->enter($tenant);

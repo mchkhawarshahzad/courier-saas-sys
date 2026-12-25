@@ -4,13 +4,18 @@ import { admin, central, company, states } from './support.js';
 
 const owner = company('karakoram');
 const pages = {
-    guest: [central + '/', central + '/signup', admin + '/login', admin + '/forgot-password', owner + '/app/login', owner + '/app/set-password/gone', company('volta') + '/app/login', owner + '/track', owner + '/track?n=TRK0000000000'],
+    guest: [central + '/', central + '/signup', admin + '/login', admin + '/forgot-password', owner + '/app/login', owner + '/app/set-password/gone', company('volta') + '/app/login', owner + '/track', owner + '/track?n=TRK0000000000',
+        ...['/', '/about', '/services', '/book', '/rates', '/rates?from_city=Lahore&to_city=Karachi&weight=2', '/domestic-shipping', '/international-shipping', '/cash-on-delivery', '/ecommerce-shipping', '/branches', '/contact', '/faq', '/support', '/terms', '/privacy', '/prohibited-items', '/merchants', '/customer-login', '/merchant-login', '/merchant/login', '/account/login', '/ur', '/ur/track', '/ur/rates?weight=2', '/ur/book'].map((path) => owner + path),
+        company('delta-parcel') + '/ar', company('delta-parcel') + '/ar/services', company('baltica') + '/'],
     admin: ['/', '/companies', 'a company', 'a pending company', '/companies/new', '/plans', '/plans/create', 'a plan', '/announcements', '/announcements/create', '/admins', '/support-access', '/audit', '/settings', '/profile'],
     owner: ['/app', '/app/staff', '/app/staff/new', 'a colleague', '/app/roles', '/app/roles/new', 'a role', '/app/settings', '/app/settings/regional', '/app/settings/branding', '/app/subscription', '/app/audit', '/app/support-access', '/app/setup/profile', '/app/setup/branding', '/app/setup/team', '/app/profile',
         '/app?days=365', '/app/shipments', '/app/shipments?group=failed&place=origin', '/app/shipments/new', '/app/counter', 'a delivered shipment', 'an open shipment', 'a shipment to edit', '/app/shipments/update-many',
         '/app/imports', '/app/branches', '/app/branches/new', 'a branch', 'a branch to edit', '/app/merchants', '/app/merchants/new', 'a merchant', 'a merchant to edit',
         '/app/operations/services', '/app/operations/services/new', 'a service', '/app/operations/charges', '/app/operations/numbers', '/app/operations/statuses', '/app/operations/statuses/new', 'a status',
-        '/app/reports', '/app/reports/booking', '/app/reports/delivery', '/app/reports/undelivered', '/app/reports/ageing', '/app/reports/delayed', '/app/reports/lost-damaged', '/app/reports/branches', 'public tracking'],
+        '/app/reports', '/app/reports/booking', '/app/reports/delivery', '/app/reports/undelivered', '/app/reports/ageing', '/app/reports/delayed', '/app/reports/lost-damaged', '/app/reports/branches', '/app/reports/merchants', 'public tracking',
+        '/app/requests', '/app/requests?status=all', '/app/website/pages', 'a website page', '/app/website/banners', '/app/website/banners/new', '/app/website/testimonials', '/app/website/faqs', '/app/website/images', '/app/website/menus', '/app/website/settings', '/app/website/domains', '/app/website/messages'],
+    merchant: ['/merchant', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
+    customer: ['/account', 'a customer shipment', '/book', '/account/places', '/account/recipients', '/account/recipients/new', '/account/profile'],
 };
 /** Pages whose address contains an id: open the list and follow a link. */
 const viaList = {
@@ -28,13 +33,16 @@ const viaList = {
     'a merchant to edit': ['a merchant', 'main a[href$="/edit"]'],
     'a service': ['/app/operations/services', 'td a.main'],
     'a status': ['/app/operations/statuses', 'td a.main'],
+    'a website page': ['/app/website/pages', 'td a.main'],
+    'a merchant shipment': ['/merchant/shipments', 'td a.main'],
+    'a customer shipment': ['/account', 'main a[href*="/account/shipments/0"]'],
     'a role': ['/app/roles', 'main a[href*="/app/roles/0"]'],
 };
 
 for (const [who, list] of Object.entries(pages)) {
     test.describe(who, () => {
         if (who !== 'guest') test.use({ storageState: states[who] });
-        const base = { guest: '', admin, owner }[who];
+        const base = { guest: '', admin, owner, merchant: owner, customer: owner }[who];
 
         for (const path of list) {
             test(path.replace(/^http:\/\//, ''), async ({ page, viewport }, info) => {
@@ -43,6 +51,8 @@ for (const [who, list] of Object.entries(pages)) {
                 // A 4xx page is reported in the console too; those statuses are asserted below.
                 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('status of 4')) errors.push(m.text()); });
 
+                // The map server belongs to others; tests do not ask it for anything.
+                await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
                 const address = async (name) => {
                     if (!viaList[name]) return base + name;
                     const [from, link] = viaList[name];
