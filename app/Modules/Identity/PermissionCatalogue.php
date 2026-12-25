@@ -39,6 +39,21 @@ class PermissionCatalogue
                 'operations.view' => ['label' => 'View services and rates', 'description' => 'Services, rates, statuses and number formats'],
                 'operations.manage' => ['label' => 'Manage services and rates', 'description' => 'Change services, rates, statuses and number formats'],
             ],
+            'Dispatch' => [
+                'dispatch.view' => ['label' => 'View dispatch', 'description' => 'Runs, stops and the live map of their branches'],
+                'dispatch.manage' => ['label' => 'Dispatch', 'description' => 'Assign work, change runs and record results for a rider'],
+                'riders.view' => ['label' => 'View riders', 'description' => 'Riders, shifts, attendance and vehicles'],
+                'riders.manage' => ['label' => 'Manage riders', 'description' => 'Add riders and vehicles, plan shifts'],
+            ],
+            'Hub' => [
+                'hub.view' => ['label' => 'View hub work', 'description' => 'Bags, manifests and trips. Handling them needs "Handle parcels"'],
+                'hub.settle' => ['label' => 'Settle differences', 'description' => 'Decide about missing, extra and damaged parcels'],
+            ],
+            'Returns' => [
+                'returns.view' => ['label' => 'View returns', 'description' => 'Return requests, stock and history'],
+                'returns.create' => ['label' => 'Ask for returns', 'description' => 'Open a return, a reverse pickup or an exchange, and hand parcels back'],
+                'returns.authorise' => ['label' => 'Authorise returns', 'description' => 'Approve or decline returns and set their charge'],
+            ],
             'Website' => [
                 'website.view' => ['label' => 'View the website panel', 'description' => 'Pages, menus, banners and settings of the website'],
                 'website.manage' => ['label' => 'Edit the website', 'description' => 'Pages, menus, banners, languages and settings'],
@@ -84,6 +99,25 @@ class PermissionCatalogue
         ]];
     }
 
+    /**
+     * What a rider may be given. Always limited to work assigned to that rider.
+     *
+     * @return array<string, array<string, array{label: string, description: string}>>
+     */
+    public static function riderModules(): array
+    {
+        return ['Rider' => [
+            'rider.pickups' => ['label' => 'Collect parcels', 'description' => 'Pickups from senders'],
+            'rider.deliveries' => ['label' => 'Deliver parcels', 'description' => 'Deliveries to receivers and returns to senders'],
+        ]];
+    }
+
+    /** @return list<string> */
+    public static function riderKeys(): array
+    {
+        return array_keys(self::riderModules()['Rider']);
+    }
+
     /** @return list<string> */
     public static function portalKeys(): array
     {
@@ -92,7 +126,7 @@ class PermissionCatalogue
 
     public static function label(string $key): string
     {
-        foreach ([...self::modules(), ...self::portalModules()] as $permissions) {
+        foreach ([...self::modules(), ...self::portalModules(), ...self::riderModules()] as $permissions) {
             if (isset($permissions[$key])) {
                 return $permissions[$key]['label'];
             }
@@ -109,7 +143,7 @@ class PermissionCatalogue
 
     public static function has(string $key): bool
     {
-        return in_array($key, self::keys(), true) || in_array($key, self::portalKeys(), true);
+        return in_array($key, self::keys(), true) || in_array($key, self::portalKeys(), true) || in_array($key, self::riderKeys(), true);
     }
 
     public static function isReadOnly(string $key): bool
@@ -139,9 +173,10 @@ class PermissionCatalogue
         $everywhere = ['all_branches.view'];
         $look = ['shipments.view', 'branches.view'];
         $desk = [...$look, 'shipments.create', 'shipments.update', 'merchants.view'];
-        $floor = [...$look, 'shipments.handle', 'shipments.exceptions'];
-        $branch = [...$desk, 'shipments.import', 'shipments.price', 'shipments.handle', 'shipments.deliver', 'shipments.exceptions', 'shipments.cancel', 'merchants.manage', 'operations.view', 'reports.view', 'reports.export'];
-        $shipping = [...array_keys(self::modules()['Shipments']), ...array_keys(self::modules()['Network']), ...array_keys(self::modules()['Reports'])];
+        $floor = [...$look, 'shipments.handle', 'shipments.exceptions', 'hub.view', 'returns.view'];
+        $dispatch = ['dispatch.view', 'dispatch.manage', 'riders.view'];
+        $branch = [...$desk, 'shipments.import', 'shipments.price', 'shipments.handle', 'shipments.deliver', 'shipments.exceptions', 'shipments.cancel', 'merchants.manage', 'operations.view', 'reports.view', 'reports.export', ...$dispatch, 'riders.manage', 'hub.view', 'hub.settle', 'returns.view', 'returns.create', 'returns.authorise'];
+        $shipping = [...array_keys(self::modules()['Shipments']), ...array_keys(self::modules()['Network']), ...array_keys(self::modules()['Dispatch']), ...array_keys(self::modules()['Hub']), ...array_keys(self::modules()['Returns']), ...array_keys(self::modules()['Reports'])];
         $role = fn (string $name, string $description, array $permissions = [], string $audience = 'staff') => compact('name', 'audience', 'description', 'permissions');
 
         return [
@@ -156,14 +191,14 @@ class PermissionCatalogue
             'booking_officer' => $role('Booking officer', 'Books shipments at the counter', $desk),
             'warehouse_officer' => $role('Warehouse officer', 'Receives and stores parcels', $floor),
             'sorting_officer' => $role('Sorting officer', 'Sorts and bags parcels', $floor),
-            'dispatch_officer' => $role('Dispatch officer', 'Assigns riders and dispatches vehicles', [...$floor, 'shipments.deliver']),
+            'dispatch_officer' => $role('Dispatch officer', 'Assigns riders and dispatches vehicles', [...$floor, 'shipments.deliver', ...$dispatch, 'returns.create']),
             'finance_manager' => $role('Finance manager', 'Approves settlements and closes periods', ['settings.view', 'subscription.view', 'audit.view', ...$everywhere, ...$look, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
             'accountant' => $role('Accountant', 'Posts entries, invoices and settlements', ['subscription.view', ...$everywhere, ...$look, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
             'cashier' => $role('Cashier', 'Receives and counts cash'),
             'franchise_owner' => $role('Franchise owner', 'Runs a franchise office', $branch),
-            'pickup_rider' => $role('Pickup rider', 'Collects parcels from senders'),
-            'delivery_rider' => $role('Delivery rider', 'Delivers parcels and collects cash'),
-            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages']),
+            'pickup_rider' => $role('Pickup rider', 'Collects parcels from senders', ['rider.pickups'], 'rider'),
+            'delivery_rider' => $role('Delivery rider', 'Delivers parcels and collects cash', ['rider.deliveries'], 'rider'),
+            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages', 'dispatch.view', 'returns.view', 'returns.create']),
             'auditor' => $role('Auditor', 'Reads everything, changes nothing', array_values(array_filter(self::keys(), self::isReadOnly(...)))),
             'merchant_admin' => $role('Merchant administrator', 'Manages a merchant account', self::portalKeys(), 'merchant'),
             'merchant_employee' => $role('Merchant employee', 'Books and tracks for a merchant', ['portal.shipments', 'portal.book', 'portal.requests', 'portal.addresses'], 'merchant'),

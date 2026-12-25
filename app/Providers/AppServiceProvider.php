@@ -6,6 +6,7 @@ use App\Core\Settings\PlatformSettings;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Company\Brand;
 use App\Modules\Company\CompanyShell;
+use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\PortalShell;
 use App\Modules\Platform\PlatformShell;
 use App\Modules\Shipments\StatusMachine;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -48,7 +50,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('tracking', fn (Request $request) => Limit::perMinute(30)->by('tracking:'.$request->getHost().':'.$request->ip()));
 
         // Error pages are left out: they must render even when the database is down.
-        View::composer(['auth.*', 'central.*', 'platform.*', 'tenant.*', 'site.*', 'portal.*', 'account.*', 'components.layouts.*'], function ($view) {
+        View::composer(['auth.*', 'central.*', 'platform.*', 'tenant.*', 'site.*', 'portal.*', 'account.*', 'rider.*', 'components.layouts.*'], function ($view) {
             $view->with('platformName', $this->app->make(PlatformSettings::class)->get('platform_name'));
         });
         View::composer('components.layouts.panel', function ($view) {
@@ -62,6 +64,10 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['components.layouts.base'], function ($view) {
             $view->with('brand', $this->app->make(Brand::class)->current());
         });
+
+        // Pages of one company listen to its own channel only, and only people who may see its operations.
+        Broadcast::channel('tenants.{tenant}.operations', fn (User $user, string $tenant) => $this->app->make(TenantContext::class)->tenantOrFail()->ulid === $tenant
+            && ($user->hasPermission('dispatch.view') || $user->hasPermission('hub.view') || $user->hasPermission('returns.view')));
 
         // Dates are stored in UTC and shown in the company's own time zone.
         Blade::directive('time', fn (string $expression) => "<?php echo \\App\\Core\\Support\\LocalTime::html({$expression}); ?>");

@@ -14,9 +14,9 @@ class ServiceType extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['scope' => 'domestic', 'volumetric_divisor' => 5000, 'is_active' => true];
+    protected $attributes = ['scope' => 'domestic', 'volumetric_divisor' => 5000, 'is_active' => true, 'is_priority' => false];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_priority' => 'boolean'];
 
     public function serves(string $scope): bool
     {

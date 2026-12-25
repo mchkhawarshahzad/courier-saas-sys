@@ -61,6 +61,12 @@ return [
     */
     'map_tiles' => env('MAP_TILES', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
 
+    /*
+    | Live updates. The web server passes this path to Reverb. During development, without
+    | a web server in front, set LIVE_PORT to the port of Reverb and LIVE_PATH to nothing.
+    */
+    'live' => ['path' => env('LIVE_PATH', '/live'), 'port' => env('LIVE_PORT')],
+
     'invite_expires_hours' => 72,
     'reset_expires_minutes' => 60,
 

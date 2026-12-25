@@ -23,12 +23,13 @@ class RoleController
         return view('tenant.roles.index', [
             'staffRoles' => $roles->where('audience', 'staff'),
             'portalRoles' => $roles->where('audience', 'merchant'),
+            'riderRoles' => $roles->where('audience', 'rider'),
         ]);
     }
 
     public function create(Request $request): View
     {
-        $source = Role::query()->with('permissions')->where('ulid', (string) $request->query('copy'))->first();
+        $source = Role::query()->with('permissions')->where('audience', '!=', 'rider')->where('ulid', (string) $request->query('copy'))->first();
 
         return $this->form($request, new Role(['audience' => $source->audience ?? ($request->query('for') === 'merchant' ? 'merchant' : 'staff')]), $source?->permissionKeys() ?? [], true);
     }
@@ -69,8 +70,12 @@ class RoleController
             'role' => $role,
             'granted' => $granted,
             'editable' => $editable,
-            'modules' => $role->audience === 'merchant' ? PermissionCatalogue::portalModules() : PermissionCatalogue::modules(),
-            'grantable' => $role->audience === 'merchant' ? PermissionCatalogue::portalKeys() : $request->user()->permissionKeys(),
+            'modules' => match ($role->audience) {
+                'merchant' => PermissionCatalogue::portalModules(), 'rider' => PermissionCatalogue::riderModules(), default => PermissionCatalogue::modules(),
+            },
+            'grantable' => match ($role->audience) {
+                'merchant' => PermissionCatalogue::portalKeys(), 'rider' => PermissionCatalogue::riderKeys(), default => $request->user()->permissionKeys(),
+            },
         ]);
     }
 

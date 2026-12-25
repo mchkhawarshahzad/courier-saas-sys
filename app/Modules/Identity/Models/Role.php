@@ -48,10 +48,10 @@ class Role extends Model
         return $this->key === self::OWNER;
     }
 
-    /** Has every permission of its side and cannot be changed. */
+    /** Cannot be changed: the owner and merchant administrator have everything, a rider's work decides their roles. */
     public function isFixed(): bool
     {
-        return $this->isOwner() || $this->key === self::MERCHANT_ADMIN;
+        return $this->isOwner() || $this->key === self::MERCHANT_ADMIN || $this->audience === 'rider';
     }
 
     /** @return list<string> */

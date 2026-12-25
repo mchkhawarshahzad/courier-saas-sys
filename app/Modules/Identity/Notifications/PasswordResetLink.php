@@ -13,7 +13,7 @@ class PasswordResetLink extends QueuedMail
 
     public function toMail(User|PlatformAdmin $account): MailMessage
     {
-        $area = $account instanceof User ? (['merchant' => '/merchant', 'customer' => '/account'][$account->type->value] ?? '/app') : null;
+        $area = $account instanceof User ? (['merchant' => '/merchant', 'customer' => '/account', 'rider' => '/rider'][$account->type->value] ?? '/app') : null;
         $url = $account instanceof User
             ? $account->tenant->url("{$area}/set-password/{$this->token}")
             : route('platform.password.edit', $this->token);

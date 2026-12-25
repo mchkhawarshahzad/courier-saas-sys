@@ -7,15 +7,19 @@ use App\Core\Support\HasPublicId;
 use App\Core\Support\Regions;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Dispatch\Models\ProofOfDelivery;
+use App\Modules\Dispatch\Models\RunStop;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
@@ -23,6 +27,7 @@ use Illuminate\Support\Facades\Auth;
  * @property StatusCategory $category
  * @property Carbon $created_at
  * @property Carbon|null $pickup_date
+ * @property Carbon|null $delivery_date
  * @property Carbon|null $expected_delivery_at
  * @property Carbon $status_changed_at
  * @property Carbon|null $delivered_at
@@ -34,14 +39,17 @@ class Shipment extends Model
 
     public const PAYMENT = ['sender_cash' => 'Paid by sender', 'receiver_pays' => 'Paid by receiver', 'account' => 'Merchant account'];
 
-    public const SOURCES = ['panel' => 'Office', 'counter' => 'Branch counter', 'import' => 'File import', 'portal' => 'Merchant portal', 'website' => 'Website'];
+    public const SOURCES = ['panel' => 'Office', 'counter' => 'Branch counter', 'import' => 'File import', 'portal' => 'Merchant portal', 'website' => 'Website', 'return' => 'Return'];
+
+    /** How a shipment belongs to the one it came from. */
+    public const RELATIONS = ['part' => 'Part of', 'reverse' => 'Collected back for', 'exchange' => 'Exchange for'];
 
     public const PICKUP_WINDOWS = ['09:00-12:00', '12:00-15:00', '15:00-18:00', '18:00-21:00'];
 
     protected $guarded = [];
 
     protected $casts = [
-        'category' => StatusCategory::class, 'is_insured' => 'boolean', 'pickup_date' => 'date', 'expected_delivery_at' => 'datetime',
+        'category' => StatusCategory::class, 'is_insured' => 'boolean', 'is_priority' => 'boolean', 'pickup_date' => 'date', 'delivery_date' => 'date', 'expected_delivery_at' => 'datetime',
         'status_changed_at' => 'datetime', 'delivered_at' => 'datetime', 'closed_at' => 'datetime',
         'actual_weight' => 'decimal:3', 'volumetric_weight' => 'decimal:3', 'chargeable_weight' => 'decimal:3',
         'declared_value' => 'decimal:4', 'cod_amount' => 'decimal:4', 'total_amount' => 'decimal:4',
@@ -89,6 +97,48 @@ class Shipment extends Model
         return $this->belongsTo(User::class, 'booked_by');
     }
 
+    /** @return BelongsTo<self, $this> */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** @return HasMany<self, $this> */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('id');
+    }
+
+    /** @return HasMany<RunStop, $this> */
+    public function stops(): HasMany
+    {
+        return $this->hasMany(RunStop::class)->orderBy('id');
+    }
+
+    /** @return HasOne<RunStop, $this> the run it is on now */
+    public function openStop(): HasOne
+    {
+        return $this->hasOne(RunStop::class, 'open_shipment');
+    }
+
+    /** @return HasMany<ProofOfDelivery, $this> */
+    public function proofs(): HasMany
+    {
+        return $this->hasMany(ProofOfDelivery::class)->orderBy('id');
+    }
+
+    /** @return HasMany<ShipmentReturn, $this> */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(ShipmentReturn::class)->orderBy('id');
+    }
+
+    /** @return HasMany<CustodyEvent, $this> */
+    public function custody(): HasMany
+    {
+        return $this->hasMany(CustodyEvent::class)->orderBy('id');
+    }
+
     /** @return HasMany<ShipmentPiece, $this> */
     public function pieces(): HasMany
     {
@@ -125,6 +175,13 @@ class Shipment extends Model
             $user->type === UserType::Merchant
                 ? $query->where('shipments.merchant_id', $user->merchant_id ?? 0)
                 : $query->where('shipments.customer_id', $user->id);
+
+            return;
+        }
+
+        if ($user->type === UserType::Rider) {
+            // Only what was given to this rider.
+            $query->whereHas('stops', fn ($q) => $q->where('status', '!=', 'dropped')->whereHas('run', fn ($q) => $q->visibleTo($user)));
 
             return;
         }

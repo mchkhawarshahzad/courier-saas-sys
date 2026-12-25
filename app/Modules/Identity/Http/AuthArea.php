@@ -12,12 +12,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Lets one set of sign-in screens serve the platform panel and the three areas
- * of a company's host: staff, merchants and customers. The route decides.
+ * Lets one set of sign-in screens serve the platform panel and the four areas
+ * of a company's host: staff, riders, merchants and customers. The route decides.
  */
 class AuthArea
 {
-    public const ROUTES = ['staff' => 'tenant.', 'support' => 'tenant.', 'merchant' => 'tenant.portal.', 'customer' => 'tenant.account.'];
+    public const ROUTES = ['staff' => 'tenant.', 'support' => 'tenant.', 'merchant' => 'tenant.portal.', 'customer' => 'tenant.account.', 'rider' => 'tenant.rider.'];
 
     public function __construct(private readonly TenantContext $context, private readonly PlatformSettings $settings) {}
 
@@ -31,6 +31,7 @@ class AuthArea
         return match (true) {
             request()->routeIs('tenant.portal.*') => UserType::Merchant,
             request()->routeIs('tenant.account.*') => UserType::Customer,
+            request()->routeIs('tenant.rider.*') => UserType::Rider,
             default => UserType::Staff,
         };
     }
@@ -38,12 +39,22 @@ class AuthArea
     /** Merchants and customers: they see the company's website, in its languages. */
     public function isPublic(): bool
     {
-        return ! $this->isPlatform() && $this->type() !== UserType::Staff;
+        return ! $this->isPlatform() && ! in_array($this->type(), [UserType::Staff, UserType::Rider], true);
+    }
+
+    /** Areas whose people choose a language. The staff panel is in English. */
+    public function hasLanguages(): bool
+    {
+        return $this->isPublic() || (! $this->isPlatform() && $this->type() === UserType::Rider);
     }
 
     public function layout(): string
     {
-        return ! $this->isPlatform() && $this->type() === UserType::Customer ? 'layouts.account' : 'layouts.panel';
+        return match (! $this->isPlatform() ? $this->type() : null) {
+            UserType::Customer => 'layouts.account',
+            UserType::Rider => 'layouts.rider',
+            default => 'layouts.panel',
+        };
     }
 
     public function guard(): StatefulGuard

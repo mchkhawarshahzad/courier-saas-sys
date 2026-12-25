@@ -12,6 +12,9 @@ enum UserType: string
     /** Works for one merchant, in the merchant portal. */
     case Merchant = 'merchant';
 
+    /** Collects and delivers. Works in the rider area and sees only assigned work. */
+    case Rider = 'rider';
+
     /** Has an account on the public website. */
     case Customer = 'customer';
 }

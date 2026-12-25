@@ -25,13 +25,13 @@ class PermissionSync
             $existing = Permission::query()->pluck('key')->all();
             $order = 0;
 
-            foreach ([...PermissionCatalogue::modules(), ...PermissionCatalogue::portalModules()] as $module => $permissions) {
+            foreach ([...PermissionCatalogue::modules(), ...PermissionCatalogue::portalModules(), ...PermissionCatalogue::riderModules()] as $module => $permissions) {
                 foreach ($permissions as $key => $details) {
                     Permission::query()->updateOrCreate(['key' => $key], ['module' => $module, 'sort_order' => $order++, ...$details]);
                 }
             }
 
-            $all = [...PermissionCatalogue::keys(), ...PermissionCatalogue::portalKeys()];
+            $all = [...PermissionCatalogue::keys(), ...PermissionCatalogue::portalKeys(), ...PermissionCatalogue::riderKeys()];
             $added = array_values(array_diff($all, $existing));
             $removed = array_values(array_diff($existing, $all));
             Permission::query()->whereIn('key', $removed)->delete();

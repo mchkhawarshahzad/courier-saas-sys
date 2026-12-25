@@ -15,6 +15,7 @@ use App\Modules\Shipments\Models\ShipmentStatusRule;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Ramsey\Uuid\Uuid;
 
 /** The only code that changes a shipment's status. The shipment row is locked while the rules are checked. */
 class StatusMachine
@@ -25,7 +26,7 @@ class StatusMachine
     /** @var array<int, Collection<string, Collection<int, ShipmentStatusRule>>> by company */
     private array $rules = [];
 
-    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context) {}
+    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns) {}
 
     /** @return Collection<string, ShipmentStatus> by code, in the company's order */
     public function statuses(): Collection
@@ -60,7 +61,7 @@ class StatusMachine
     }
 
     /**
-     * @param  array{operation_id: string, expected?: ?string, branch?: ?Branch, remarks?: ?string, received_by?: ?string}  $details
+     * @param  array{operation_id: string, expected?: ?string, branch?: ?Branch, remarks?: ?string, received_by?: ?string, cause?: string}  $details
      */
     public function move(Shipment $shipment, string $to, User $user, array $details): ShipmentEvent
     {
@@ -71,6 +72,7 @@ class StatusMachine
                 return $done;
             }
 
+            Engagements::assertFree($locked);
             $status = $this->statuses()->get($to);
 
             if (($details['expected'] ?? null) !== null && $details['expected'] !== $locked->status) {
@@ -91,12 +93,95 @@ class StatusMachine
                 throw new DomainRuleViolation(__('":status" needs a remark that explains it.', ['status' => $status->label]));
             }
 
-            if ($status->category === StatusCategory::Delivered && blank($details['received_by'] ?? null)) {
-                throw new DomainRuleViolation(__('Enter the name of the person who received the parcel.'));
+            // A parcel changes hands for good only with a proof; see DeliveryRecorder.
+            if ($status->category->isHandOver() && ($details['cause'] ?? null) !== 'delivery') {
+                throw new DomainRuleViolation(__('Record ":status" with the name of whoever took the parcel, on the page of the shipment.', ['status' => $status->label]));
             }
 
             return $this->record($shipment, $locked, $status, 'status', $user, $branch, $details);
         }, attempts: 3);
+    }
+
+    /**
+     * A step that follows from an action whose own permission was checked, such as a
+     * scan or a rider's result. The company's workflow still decides. When a target
+     * cannot be reached at once, the steps named in $via are taken on the way.
+     *
+     * @param  list<string>  $targets  the first one that can be reached is used
+     * @param  list<string>  $via
+     * @param  array{operation_id: string, branch?: ?Branch, remarks?: ?string, received_by?: ?string, holder?: ?Holder, position?: ?array{0: float|string, 1: float|string}, cause?: string}  $details
+     */
+    public function reach(Shipment $shipment, array $targets, User $user, array $details, array $via = []): ?ShipmentEvent
+    {
+        return DB::transaction(function () use ($shipment, $targets, $user, $details, $via) {
+            $locked = $this->lock($shipment);
+
+            if (in_array($locked->status, $targets, true)) {
+                return null;
+            }
+
+            foreach ($targets as $target) {
+                $path = $this->path($locked, $target, $via);
+
+                foreach ($path ?? [] as $i => $code) {
+                    $last = $i === count($path) - 1;
+                    $event = $this->record($shipment, $locked, $this->statuses()[$code], 'status', $user, $details['branch'] ?? $locked->location, [
+                        ...$details, 'operation_id' => $last ? $details['operation_id'] : Uuid::uuid5($details['operation_id'], $code)->toString(),
+                        // The parcel moves with the last step only.
+                        'keep' => ! $last,
+                    ]);
+
+                    if ($last) {
+                        return $event;
+                    }
+                }
+            }
+
+            throw new DomainRuleViolation(__(':number cannot go from ":from" to ":to".', ['number' => $locked->tracking_no, 'from' => $this->label($locked->status), 'to' => $this->label($targets[0])]));
+        }, attempts: 3);
+    }
+
+    /**
+     * @param  list<string>  $targets
+     * @param  list<string>  $via
+     */
+    public function canReach(Shipment $shipment, array $targets, array $via = []): bool
+    {
+        return collect($targets)->contains(fn ($target) => $shipment->status === $target || $this->path($shipment, $target, $via) !== null);
+    }
+
+    /**
+     * The shortest allowed way, at most four steps.
+     *
+     * @param  list<string>  $via
+     * @return list<string>|null
+     */
+    private function path(Shipment $shipment, string $target, array $via): ?array
+    {
+        $probe = clone $shipment;
+        $queue = [[$shipment->status, []]];
+        $seen = [];
+
+        while ($queue !== []) {
+            [$code, $path] = array_shift($queue);
+            $probe->status = $code;
+            $probe->category = $this->statuses()[$code]->category ?? $probe->category;
+            $probe->closed_at = $path === [] ? $shipment->closed_at : null;
+            $next = $this->next($probe)->keys()->all();
+
+            if (in_array($target, $next, true)) {
+                return [...$path, $target];
+            }
+
+            foreach (count($path) < 3 ? array_intersect($next, $via) : [] as $step) {
+                if (! isset($seen[$step])) {
+                    $seen[$step] = true;
+                    $queue[] = [$step, [...$path, $step]];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -132,7 +217,11 @@ class StatusMachine
                 throw new DomainRuleViolation(__('You may not correct this shipment.'));
             }
 
-            $last = ShipmentEvent::query()->where('shipment_id', $locked->id)->where('to_status', $locked->status)->latest('id')->firstOrFail();
+            if ($locked->children()->exists()) {
+                throw new DomainRuleViolation(__('Part of this shipment is returning on its own number, so it cannot be reopened.'));
+            }
+
+            $last = ShipmentEvent::query()->where('shipment_id', $locked->id)->where('kind', '!=', 'split')->where('to_status', $locked->status)->latest('id')->firstOrFail();
             $before = $this->statuses()->get((string) $last->from_status) ?? throw new DomainRuleViolation(__('The status before this one no longer exists.'));
             // The parcel is where it was last recorded as received.
             $branch = $before->category->departs() ? null : Branch::query()->find(
@@ -140,6 +229,9 @@ class StatusMachine
             );
             $from = $locked->status;
             $event = $this->record($shipment, $locked, $before, 'correction', $user, $branch, ['operation_id' => $operationId, 'remarks' => $reason], $branch?->id);
+            $this->custody->restore($locked, $user, $reason);
+            $this->returns->reopened($locked);
+            DB::table('proofs_of_delivery')->where('shipment_id', $locked->id)->whereNull('voided_at')->update(['voided_at' => now()]);
             $this->audit->record('shipment.corrected', "Reopened the shipment {$locked->tracking_no}", $locked, ['status' => $from], ['status' => $before->code, 'reason' => $reason]);
 
             return $event;
@@ -190,7 +282,7 @@ class StatusMachine
         return $branch;
     }
 
-    /** @param  array{operation_id: string, remarks?: ?string, received_by?: ?string}  $details */
+    /** @param  array{operation_id: string, remarks?: ?string, received_by?: ?string, holder?: ?Holder, position?: ?array{0: float|string, 1: float|string}, cause?: string, keep?: bool}  $details */
     private function record(Shipment $original, Shipment $shipment, ShipmentStatus $status, string $kind, User $user, ?Branch $branch, array $details, ?int $location = null): ShipmentEvent
     {
         $now = now();
@@ -198,7 +290,7 @@ class StatusMachine
         $event = ShipmentEvent::create([
             'shipment_id' => $shipment->id, 'kind' => $kind, 'from_status' => $shipment->status, 'to_status' => $status->code, 'category' => $category,
             'branch_id' => $branch?->id, 'user_id' => $user->id, 'actor_name' => $user->name, 'remarks' => $details['remarks'] ?? null,
-            'received_by' => $details['received_by'] ?? null, 'is_public' => $status->is_public, 'operation_id' => $details['operation_id'], 'occurred_at' => $now,
+            'received_by' => $details['received_by'] ?? null, 'latitude' => $details['position'][0] ?? null, 'longitude' => $details['position'][1] ?? null, 'is_public' => $status->is_public, 'operation_id' => $details['operation_id'], 'occurred_at' => $now,
         ]);
 
         $shipment->update([
@@ -219,6 +311,15 @@ class StatusMachine
             'delivered_at' => $category === StatusCategory::Delivered ? $now : null,
             'closed_at' => $category->isClosed() ? $now : null,
         ]);
+
+        if ($kind === 'status' && ! ($details['keep'] ?? false)) {
+            $this->custody->follow($shipment, $status->code, $category, $branch, $user, $details['holder'] ?? null, $details['cause'] ?? 'status', $details);
+        }
+
+        if ($kind === 'status') {
+            $this->returns->follow($shipment, $category, $user, $details);
+        }
+
         $original->setRawAttributes($shipment->getAttributes(), true)->unsetRelations();
 
         return $event;

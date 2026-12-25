@@ -54,6 +54,12 @@ enum StatusCategory: string
         return in_array($this, [self::Delivered, self::Returned, self::Cancelled, self::Lost], true);
     }
 
+    /** The parcel is given to a person for good, so it needs a proof. */
+    public function isHandOver(): bool
+    {
+        return $this === self::Delivered || $this === self::Returned;
+    }
+
     /** The parcel is now physically at the branch that records the status. */
     public function arrives(): bool
     {

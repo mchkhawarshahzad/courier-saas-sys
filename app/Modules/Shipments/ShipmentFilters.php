@@ -43,6 +43,7 @@ class ShipmentFilters
             'place' => ['nullable', Rule::in(array_keys(self::PLACES))],
             'service' => ['nullable', 'string', 'max:26'],
             'merchant' => ['nullable', 'string', 'max:26'],
+            'rider' => ['nullable', 'string', 'max:26'],
             'payment' => ['nullable', Rule::in(array_keys(Shipment::PAYMENT))],
             'cod' => ['nullable', Rule::in(['1'])],
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -65,6 +66,7 @@ class ShipmentFilters
             ->when($get('alert'), fn ($q, $v) => self::alert($q, $v))
             ->when($get('service'), fn ($q, $v) => $q->whereHas('service', fn ($q) => $q->where('ulid', $v)))
             ->when($get('merchant'), fn ($q, $v) => $q->whereHas('merchant', fn ($q) => $q->where('ulid', $v)))
+            ->when($get('rider'), fn ($q, $v) => $q->whereHas('openStop.run.rider', fn ($q) => $q->where('ulid', $v)))
             ->when($get('payment'), fn ($q, $v) => $q->where('payment_method', $v))
             ->when($get('cod'), fn ($q) => $q->where('cod_amount', '>', 0))
             ->when($get('branch'), fn ($q, $v) => self::place($q, (int) Branch::query()->where('ulid', $v)->value('id'), $get('place')))

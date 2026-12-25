@@ -52,12 +52,12 @@ class OperationsDefaults
             ShippingSettings::current();
 
             // Present from the start, so the first bookings do not all try to create them.
-            foreach (['tracking', 'awb', 'merchant'] as $scope) {
+            foreach (['tracking', 'awb', 'merchant', 'run', 'bag', 'manifest', 'trip', 'return'] as $scope) {
                 DB::table('tracking_sequences')->insertOrIgnore(['tenant_id' => $tenant->id, 'scope' => $scope, 'next_value' => 1, 'created_at' => now(), 'updated_at' => now()]);
             }
 
             ServiceType::create(['code' => 'STD', 'name' => 'Standard', 'transit_hours' => 72]);
-            ServiceType::create(['code' => 'EXP', 'name' => 'Express', 'transit_hours' => 24]);
+            ServiceType::create(['code' => 'EXP', 'name' => 'Express', 'transit_hours' => 24, 'is_priority' => true]);
 
             foreach (['Documents', 'Parcel', 'Fragile'] as $name) {
                 ParcelCategory::create(['name' => $name]);
@@ -105,13 +105,13 @@ class OperationsDefaults
             'pickup_assigned' => ['picked_up', 'pickup_requested', 'cancelled'],
             'picked_up' => ['received_origin', 'lost', 'damaged'],
             'received_origin' => ['sorting', 'out_for_delivery*', 'on_hold', 'return_initiated'],
-            'sorting' => ['bagged', 'dispatched_origin', 'on_hold', 'damaged', 'lost'],
-            'bagged' => ['dispatched_origin', 'sorting'],
+            'sorting' => ['bagged', 'dispatched_origin', 'in_transit', 'on_hold', 'damaged', 'lost'],
+            'bagged' => ['dispatched_origin', 'in_transit', 'sorting'],
             'dispatched_origin' => ['in_transit', 'received_hub', 'received_destination', 'lost'],
             'in_transit' => ['received_hub', 'received_destination', 'lost', 'damaged'],
-            'received_hub' => ['sorting', 'in_transit', 'received_destination', 'on_hold', 'damaged'],
+            'received_hub' => ['sorting', 'in_transit', 'received_destination', 'on_hold', 'return_initiated', 'damaged'],
             'received_destination' => ['out_for_delivery', 'on_hold', 'return_initiated', 'damaged', 'lost'],
-            'out_for_delivery' => ['delivered', 'delivery_attempted', 'delivery_failed', 'lost', 'damaged'],
+            'out_for_delivery' => ['delivered', 'delivery_attempted', 'delivery_failed', 'received_destination', 'lost', 'damaged'],
             'delivery_attempted' => ['out_for_delivery', 'on_hold', 'delivery_failed', 'received_destination'],
             'delivery_failed' => ['out_for_delivery', 'on_hold', 'return_initiated'],
             'on_hold' => ['return_initiated', 'cancelled'],

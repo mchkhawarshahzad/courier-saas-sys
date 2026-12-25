@@ -8,7 +8,10 @@ use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Returns\Returns;
+use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\BookingRules;
+use App\Modules\Shipments\Engagements;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\SavedFilter;
 use App\Modules\Shipments\Models\ServiceType;
@@ -59,6 +62,7 @@ class ShipmentController
             'statuses' => $this->machine->statuses(),
             'branches' => Branch::query()->visibleTo($user)->orderBy('name')->get(),
             'services' => ServiceType::query()->orderBy('name')->get(),
+            'riders' => $user->hasPermission('riders.view') ? Rider::query()->visibleTo($user)->with('user')->get()->pluck('user.name', 'ulid')->sort() : collect(),
             'merchants' => $user->hasPermission('merchants.view') ? Merchant::query()->visibleTo($user)->orderBy('business_name')->limit(1000)->get() : collect(),
         ]);
     }
@@ -67,12 +71,17 @@ class ShipmentController
     {
         /** @var User $user */
         $user = $request->user();
-        $shipment->load(['merchant', 'service', 'parcelCategory', 'origin', 'destination', 'location', 'bookedBy', 'pieces', 'charges', 'events.branch', 'events.attachments.file', 'attachments.file', 'attachments.user']);
+        $shipment->load(['merchant', 'service', 'parcelCategory', 'origin', 'destination', 'location', 'bookedBy', 'pieces', 'charges', 'events.branch', 'events.attachments.file', 'attachments.file', 'attachments.user', 'parent', 'children', 'openStop.run.rider.user', 'proofs' => fn ($q) => $q->whereNull('voided_at'), 'returns', 'custody' => fn ($q) => $q->with('piece')]);
+        // On a run, a manifest or in a bag, its next step is recorded there.
+        $engaged = Engagements::of($shipment);
+        $choices = $engaged ? collect() : $this->machine->choices($shipment, $user);
 
         return view('tenant.shipments.show', [
             'shipment' => $shipment,
             'statuses' => $this->machine->statuses(),
-            'choices' => $this->machine->choices($shipment, $user),
+            'engaged' => $engaged,
+            'choices' => $choices->reject(fn ($s) => $s->category->isHandOver()), 'handOver' => $choices->contains(fn ($s) => $s->category->isHandOver()),
+            'returnKinds' => $user->hasPermission('returns.create') ? app(Returns::class)->possible($shipment) : [],
             'workplaces' => $this->access->workplaces($user),
             'operation' => (string) Str::uuid(),
         ]);
@@ -92,6 +101,8 @@ class ShipmentController
             'order_ref' => ['nullable', 'string', 'max:80'], 'instructions' => ['nullable', 'string', 'max:500'],
             'destination_branch' => ['nullable', 'string', 'size:26'], 'expected_delivery_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'pickup_date' => ['nullable', 'date_format:Y-m-d'], 'pickup_window' => ['nullable', Rule::in(Shipment::PICKUP_WINDOWS)],
+            'delivery_date' => ['nullable', 'date_format:Y-m-d'], 'delivery_window' => ['nullable', Rule::in(Shipment::PICKUP_WINDOWS)], 'is_priority' => ['nullable', 'boolean'],
+            'receiver_latitude' => ['nullable', 'required_with:receiver_longitude', 'numeric', 'between:-90,90'], 'receiver_longitude' => ['nullable', 'required_with:receiver_latitude', 'numeric', 'between:-180,180'],
         ];
 
         foreach (['sender', 'receiver'] as $party) {
@@ -104,7 +115,7 @@ class ShipmentController
         $data = $request->validate($rules, ['regex' => __('The :attribute is not valid.')]);
         $branch = ($data['destination_branch'] ?? null) ? Branch::query()->where('is_active', true)->where('ulid', $data['destination_branch'])->firstOrFail() : null;
         $expected = ($data['expected_delivery_at'] ?? null) ? now()->createFromFormat('Y-m-d\TH:i', $data['expected_delivery_at'], $context->tenantOrFail()->timezone)->utc() : null;
-        $this->editor->update($shipment, [...collect($data)->except('destination_branch')->all(), 'destination_branch_id' => $branch?->id, 'expected_delivery_at' => $expected]);
+        $this->editor->update($shipment, [...collect($data)->except('destination_branch')->all(), 'is_priority' => (bool) ($data['is_priority'] ?? false), 'destination_branch_id' => $branch?->id, 'expected_delivery_at' => $expected]);
 
         // A new destination may have moved the shipment out of this person's branches.
         return Shipment::query()->visibleTo($request->user())->whereKey($shipment->id)->exists()
@@ -151,7 +162,7 @@ class ShipmentController
         $user = $request->user();
 
         return view('tenant.shipments.many', [
-            'statuses' => $this->machine->statuses()->filter(fn ($s) => $s->category !== StatusCategory::Booked && $user->hasPermission($s->permission)),
+            'statuses' => $this->machine->statuses()->filter(fn ($s) => $s->category !== StatusCategory::Booked && ! $s->category->isHandOver() && $user->hasPermission($s->permission)),
             'workplaces' => $this->access->workplaces($user), 'operation' => (string) Str::uuid(), 'results' => $request->session()->get('results'),
         ]);
     }

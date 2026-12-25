@@ -32,6 +32,7 @@ class ShipmentBooker
         private readonly TrackingNumbers $numbers,
         private readonly Entitlements $entitlements,
         private readonly TenantContext $context,
+        private readonly Custody $custody,
     ) {}
 
     /** @param  array<string, mixed>  $input  validated by BookingRules */
@@ -114,7 +115,8 @@ class ShipmentBooker
 
         $row = [
             'merchant_id' => $merchant?->id, 'customer_id' => $actor->customerId(), 'address_id' => $input['address_id'] ?? null, 'order_ref' => $input['order_ref'] ?? null,
-            'service_type_id' => $service->id, 'parcel_category_id' => $category?->id,
+            'parent_id' => $input['parent_id'] ?? null, 'relation' => $input['relation'] ?? null,
+            'service_type_id' => $service->id, 'is_priority' => $service->is_priority, 'parcel_category_id' => $category?->id,
             'origin_branch_id' => $origin->id, 'destination_branch_id' => $destination?->id,
             'piece_count' => count($input['pieces']),
             'actual_weight' => $quote->actualWeight, 'volumetric_weight' => $quote->volumetricWeight, 'chargeable_weight' => $quote->chargeableWeight,
@@ -122,6 +124,7 @@ class ShipmentBooker
             'payment_method' => $input['payment_method'], 'total_amount' => $quote->total->amount(), 'currency' => $quote->total->currency,
             'instructions' => $input['instructions'] ?? null, 'pickup_date' => $input['pickup_date'] ?? null, 'pickup_window' => $input['pickup_window'] ?? null,
             'expected_delivery_at' => $starts->copy()->addHours($service->transit_hours),
+            'delivery_window' => $input['delivery_window'] ?? null,
         ];
 
         foreach (['sender', 'receiver'] as $party) {
@@ -228,6 +231,7 @@ class ShipmentBooker
             }
         }
 
+        $this->custody->start($models->pluck('id')->all(), $actor->user?->id, $actor->name);
         $this->entitlements->useShipments($tenant, $count);
 
         return $result;

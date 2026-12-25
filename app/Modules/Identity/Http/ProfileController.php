@@ -28,7 +28,7 @@ class ProfileController
             $rules['phone'] = ['nullable', 'string', 'max:40'];
         }
 
-        if ($this->area->isPublic()) {
+        if ($this->area->hasLanguages()) {
             $rules['locale'] = ['required', Rule::in(array_keys(app(Site::class)->locales()))];
         }
 
