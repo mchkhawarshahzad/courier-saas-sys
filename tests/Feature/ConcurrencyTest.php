@@ -90,6 +90,18 @@ class ConcurrencyTest extends TestCase
         $this->assertSame(3, DB::table('shipments')->distinct()->count('tracking_no'));
     }
 
+    public function test_parallel_branches_and_merchants_cannot_pass_their_limits(): void
+    {
+        $this->platformReady();
+        $tenant = $this->tenant('race');
+
+        foreach (['branch' => 'branches', 'merchant' => 'merchants'] as $scenario => $feature) {
+            DB::table('tenant_feature_overrides')->insert(['tenant_id' => $tenant->id, 'feature_key' => $feature, 'value' => 2, 'reason' => 'Test', 'created_at' => now(), 'updated_at' => now()]);
+            $this->assertSame(['ok' => 2, 'refused' => 3], collect($this->race(5, $scenario, $tenant))->sortKeys()->all(), $scenario);
+            $this->assertSame(2, DB::table($feature)->where('tenant_id', $tenant->id)->count());
+        }
+    }
+
     protected function tearDown(): void
     {
         // Leave nothing behind for tests that rely on an empty database.

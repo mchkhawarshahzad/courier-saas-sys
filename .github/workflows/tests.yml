@@ -67,6 +67,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y zbar-tools
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: failure()

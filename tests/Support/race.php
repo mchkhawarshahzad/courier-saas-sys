@@ -8,9 +8,11 @@
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\SubscriptionManager;
+use App\Modules\Branches\BranchManager;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
+use App\Modules\Merchants\MerchantManager;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\ShipmentBooker;
 use App\Modules\Shipments\StatusMachine;
@@ -52,6 +54,16 @@ $action = match ($scenario) {
         $input = json_decode((string) getenv('RACE_INPUT'), true);
 
         return fn () => $app->make(ShipmentBooker::class)->book($input, User::query()->firstOrFail(), 'panel', Uuid::uuid5(Uuid::NAMESPACE_URL, getenv('RACE_SAME') ? 'same' : "w{$worker}")->toString());
+    },
+    'branch' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+
+        return fn () => $app->make(BranchManager::class)->create(User::query()->firstOrFail(), ['code' => "W{$worker}", 'name' => "W{$worker}", 'type' => 'branch', 'line1' => '1 Road', 'city' => 'Lahore', 'country' => 'PK', 'parent_id' => null], []);
+    },
+    'merchant' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+
+        return fn () => $app->make(MerchantManager::class)->create(User::query()->firstOrFail(), ['business_name' => "Shop {$worker}", 'contact_name' => 'A', 'phone' => '+92 300 1112223', 'line1' => '1 Road', 'city' => 'Lahore', 'country' => 'PK', 'billing_type' => 'cash']);
     },
     'status' => function () use ($app, $context, $tenant, $worker) {
         $context->enter($tenant);

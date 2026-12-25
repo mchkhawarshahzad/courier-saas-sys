@@ -128,6 +128,11 @@ class ReportTest extends TestCase
         $this->assertStringContainsString('1000.5000,PKR', $csv);
         // Only the person who asked for it.
         $this->signIn($this->tenant, $this->staff($this->tenant, 'administrator'))->call_('get', $this->url($this->tenant, "/app/reports/exports/{$export->ulid}"))->assertNotFound();
+        // And never another company, even with the right address.
+        $other = $this->tenant('beta');
+        $this->signIn($other, $this->owner($other));
+        $this->call_('get', $this->url($other, "/app/reports/exports/{$export->ulid}"))->assertNotFound();
+        $this->call_('get', $this->url($other, '/app/reports/booking'))->assertOk()->assertDontSee('=cmd()')->assertViewHas('rows', fn ($rows) => $rows->total() === 0);
         // Gone after a week, file included.
         $this->travel(8)->days();
         $this->artisan('exports:prune')->assertSuccessful();
