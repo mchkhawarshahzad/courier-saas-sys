@@ -165,6 +165,7 @@ The upgrade was tried on a database filled by the Phase 3 version: every piece g
 - The shipment page offered a next step while the parcel was on a run or manifest, and then refused it.
 - Riders standing at the same place covered each other on the map.
 - A rider could not open the page of a finished delivery with a signature.
+- A price still being calculated when a booking was saved could wipe the message "Booked …". Requests a page sends by itself no longer write back the session they read (`SessionTest`).
 
 ### Known limits
 

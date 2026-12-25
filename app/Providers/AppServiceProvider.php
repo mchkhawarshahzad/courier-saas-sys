@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Core\Http\StartSession;
 use App\Core\Settings\PlatformSettings;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Company\Brand;
@@ -16,6 +17,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Session\Middleware\StartSession as FrameworkStartSession;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\RateLimiter;
@@ -31,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(BranchAccess::class);
         $this->app->scoped(StatusMachine::class);
         $this->app->scoped(Site::class);
+        $this->app->singleton(FrameworkStartSession::class, fn ($app) => new StartSession($app->make(SessionManager::class)));
     }
 
     public function boot(): void

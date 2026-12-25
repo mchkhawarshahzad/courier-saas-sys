@@ -8,7 +8,7 @@ const touched = (field) => (field.matches('[type=checkbox], [type=radio]') ? fie
 const busy = (el) => (el.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) || [...el.querySelectorAll('input, select, textarea')].some(touched);
 
 export function refreshParts(only = '[data-part]') {
-    running ??= fetch(location.href, { headers: { Accept: 'text/html' } }).then(async (response) => {
+    running ??= fetch(location.href, { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' } }).then(async (response) => {
         if (!response.ok || response.redirected) return;
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
         document.querySelectorAll(only).forEach((el) => {
