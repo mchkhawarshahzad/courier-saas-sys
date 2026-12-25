@@ -28,7 +28,7 @@ test('collected cash goes from the door to the bank account of the merchant', as
 
     const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
     await signIn(phone, site, 'adeel@karakoram.example', undefined, '/rider');
-    await phone.locator('a.run-card').first().click();
+    await phone.locator('a.run-card', { hasText: 'Today' }).click();
     await phone.locator('#scan-code').fill(number);
     await phone.keyboard.press('Enter');
     const stop = phone.locator('li', { hasText: receiver }).first();

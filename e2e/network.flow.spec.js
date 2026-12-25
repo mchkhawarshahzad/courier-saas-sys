@@ -43,7 +43,7 @@ test('a rider delivers on the phone while the office watches', async ({ page: of
 
     const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, geolocation: { latitude: 31.52, longitude: 74.35 }, permissions: ['geolocation'] });
     await sees(phone, '/rider', 'rehan@karakoram.example');
-    await phone.locator('a.run-card').click();
+    await phone.locator('a.run-card', { hasText: 'Today' }).click();
     await scan(phone, 'WRONG', 'No parcel has the code WRONG.');
     await phone.locator('#scan-code').fill(number);
     await phone.keyboard.press('Enter');
