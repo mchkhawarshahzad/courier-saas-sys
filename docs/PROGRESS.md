@@ -89,6 +89,7 @@ These figures come from live queries on indexes. The daily summary tables in the
 - Discount and tax lines were shown but missing from the total.
 - The very first bookings of a new company, made at the same moment, could end in a database deadlock.
 - The list of faulty import rows could not be downloaded.
+- Decimals per currency came from the server's ICU library, and versions disagree: some round Pakistani rupees to whole rupees. They now follow ISO 4217 in the code, so every server charges the same.
 
 ### Known limits
 

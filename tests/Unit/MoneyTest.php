@@ -54,4 +54,14 @@ class MoneyTest extends TestCase
     {
         $this->assertSame('124.1667', Money::of('1490', 'USD')->dividedBy(12)->amount());
     }
+
+    public function test_decimals_follow_iso_4217_on_every_server(): void
+    {
+        // Some ICU versions say 0 for PKR and several others, which would round charges to whole units.
+        foreach (['PKR' => 2, 'LKR' => 2, 'IDR' => 2, 'AED' => 2, 'USD' => 2, 'JPY' => 0, 'UGX' => 0, 'KWD' => 3, 'BHD' => 3, 'OMR' => 3] as $currency => $digits) {
+            $this->assertSame($digits, Money::minorDigits($currency), $currency);
+        }
+
+        $this->assertSame('PKR 85.48', Money::of('85.48', 'PKR')->format());
+    }
 }

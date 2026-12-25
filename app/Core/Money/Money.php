@@ -5,7 +5,6 @@ namespace App\Core\Money;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use InvalidArgumentException;
-use NumberFormatter;
 use Stringable;
 
 /**
@@ -84,7 +83,7 @@ final class Money implements Stringable
         return (string) $this->amount;
     }
 
-    /** For people: currency code, grouping, and the currency's own number of decimals. */
+    /** For people: currency code, grouping, and the currency's number of decimals. */
     public function format(): string
     {
         $digits = self::minorDigits($this->currency);
@@ -96,15 +95,15 @@ final class Money implements Stringable
         return "{$this->currency} {$sign}{$grouped}".($fraction !== null ? ".{$fraction}" : '');
     }
 
+    /** Decimals of the currency under ISO 4217. Charges are rounded to them, so they must not vary with the server's ICU version. */
     public static function minorDigits(string $currency): int
     {
-        static $cache = [];
-
-        return $cache[$currency] ??= (function () use ($currency) {
-            $formatter = new NumberFormatter("en@currency={$currency}", NumberFormatter::CURRENCY);
-
-            return (int) $formatter->getAttribute(NumberFormatter::FRACTION_DIGITS);
-        })();
+        return match ($currency) {
+            'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF' => 0,
+            'BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND' => 3,
+            'CLF', 'UYW' => 4,
+            default => 2,
+        };
     }
 
     private function assertSameCurrency(self $other): void
