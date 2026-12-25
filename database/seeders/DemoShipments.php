@@ -18,6 +18,7 @@ use App\Modules\Shipments\ShipmentBooker;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Random\Engine\Mt19937;
@@ -94,6 +95,7 @@ class DemoShipments
 
             $catalogue = app(BookingCatalogue::class);
             $this->network->hire($branches, self::RIDERS[$tenant->slug], $owner, $this->random, $tenant->slug);
+            Auth::guard('web')->setUser($owner);
             $this->finance->open($owner, $merchants, $factor);
             $today = $real->copy()->setTimezone($tenant->timezone)->startOfDay();
             $days = [];
@@ -148,6 +150,7 @@ class DemoShipments
                 // One commit a day instead of one for every scan.
                 DB::transaction(fn () => $this->network->day($today->copy()->subDays($ago), [...array_map(fn (int $minute) => [$minute, fn () => $book($minute)], $days[$ago] ?? []), ...($ago ? [] : $certain)], $ago === 0 ? $real->copy() : null, fn () => $this->finance->day($ago, $this->network)));
             }
+            Auth::guard('web')->forgetUser();
         });
     }
 

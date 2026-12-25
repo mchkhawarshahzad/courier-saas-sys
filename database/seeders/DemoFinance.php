@@ -88,7 +88,7 @@ class DemoFinance
         $week = (int) now($this->context->tenantOrFail()->timezone)->isoWeekday();
         $network->at(545, fn () => $this->bank());
 
-        if ($ago % 7 === 2) {
+        if ($ago % 7 === 1) {
             $network->at(560, fn () => $this->settle($ago));
         }
 
@@ -145,7 +145,7 @@ class DemoFinance
             $this->desk->receive($this->finance, $transfer, $transfer->amount);
         }
 
-        foreach (Payout::query()->where('status', 'ordered')->where('created_at', '<', now()->subHours(20))->get() as $payout) {
+        foreach (Payout::query()->where('status', 'ordered')->where('created_at', '<', now()->subHours(30))->get() as $payout) {
             $this->payouts->confirm($this->finance, $payout, 'TRF-'.Str::upper(Str::random(7)), $this->ledger->today());
         }
     }
@@ -157,7 +157,7 @@ class DemoFinance
 
         foreach ($waiting as $i => $settlement) {
             // The last batch: one waits for approval, the others are approved and one of them is ordered.
-            if ($ago === 2 && $i === 0) {
+            if ($ago === 1 && $i === 0) {
                 continue;
             }
 
@@ -165,7 +165,7 @@ class DemoFinance
             $settlement->refresh();
             $to = MerchantBankAccount::query()->where('merchant_id', $settlement->merchant_id)->where('status', 'checked')->first();
 
-            if ($settlement->money('net')->isZero() || ! $to || ($ago === 2 && $i > 1)) {
+            if ($settlement->money('net')->isZero() || ! $to || ($ago === 1 && $i > 1)) {
                 continue;
             }
 
@@ -173,7 +173,9 @@ class DemoFinance
         }
 
         // Whoever was invoiced and has not paid through a settlement transfers it. One merchant is late.
-        foreach (Invoice::query()->with('merchant')->open()->where('issued_on', '<', now()->subDays(6)->toDateString())->orderBy('id')->get()->skip(1) as $invoice) {
+        $late = Invoice::query()->with('merchant')->open()->where('issued_on', '<', now()->subDays(6)->toDateString())->orderBy('id')->get()->all();
+
+        foreach (array_slice($late, 1) as $invoice) {
             $this->payments->record($this->finance, $invoice->merchant, $invoice->open(), $this->bank, ['reference' => 'IN-'.Str::upper(Str::random(7))], $this->id());
         }
     }

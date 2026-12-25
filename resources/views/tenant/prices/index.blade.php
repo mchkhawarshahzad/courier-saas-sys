@@ -5,7 +5,7 @@
         @else<table class="table table-hover table-stack fit"><thead><tr><th scope="col">{{ __('Price list') }}</th><th scope="col">{{ __('For') }}</th><th scope="col">{{ __('Currency') }}</th><th scope="col">{{ __('In use') }}</th><th scope="col">{{ __('Next') }}</th></tr></thead><tbody>
             @foreach ($cards as $c)@php $now = $c->current(); $next = $c->versions->first(fn ($v) => $v->state() === 'scheduled'); @endphp<tr><td><a class="main" href="{{ route('tenant.prices.show', $c) }}">{{ $c->name }}</a>@unless ($c->is_active) <x-tag>{{ __('Not in use') }}</x-tag>@endunless</td>
                 <td data-label="{{ __('For') }}">{{ $c->merchant?->business_name ?? __('Everyone') }}</td><td data-label="{{ __('Currency') }}">{{ $c->currency }}</td>
-                <td data-label="{{ __('In use') }}">@if ($now)<x-tag tone="ok">{{ __('Version :n', ['n' => $now->version]) }}</x-tag>@else<x-tag tone="warn">{{ __('Nothing published') }}</x-tag>@endif</td>
+                <td data-label="{{ __('In use') }}">@if ($now)<x-tag tone="good">{{ __('Version :n', ['n' => $now->version]) }}</x-tag>@else<x-tag tone="warn">{{ __('Nothing published') }}</x-tag>@endif</td>
                 <td data-label="{{ __('Next') }}">@if ($next){{ __('Version :n from :day', ['n' => $next->version, 'day' => $next->effective_from->isoFormat('LL')]) }}@elseif ($c->draft()){{ __('Draft') }}@else<span class="soft">–</span>@endif</td></tr>@endforeach</tbody></table>{{ $cards->links() }}@endif</section>
     @can('pricing.manage')<x-modal id="new-list" :title="__('New price list')"><x-form :action="route('tenant.prices.store')" scope="new-list">
         <x-field name="name" label="Name" maxlength="80" />

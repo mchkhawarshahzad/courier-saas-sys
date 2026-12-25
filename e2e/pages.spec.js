@@ -16,9 +16,13 @@ const pages = {
         '/app/dispatch', '/app/dispatch?kind=pickup', '/app/dispatch?kind=return', '/app/dispatch/map', '/app/dispatch/settings', 'an area', '/app/runs', 'a run', '/app/riders', '/app/riders/new', 'a rider', 'a rider to edit', '/app/riders/attendance', '/app/vehicles',
         '/app/hub/receive', '/app/hub/bags', 'a bag', '/app/hub/manifests', 'a manifest', 'a closed manifest', '/app/hub/trips', 'a trip', '/app/returns', 'a completed return',
         '/app/reports/riders', '/app/reports/routes', '/app/reports/success', '/app/reports/hubs', '/app/reports/returns',
+        '/app/prices', 'a price list', 'a price version', '/app/prices/areas', '/app/prices/areas/new', '/app/prices/taxes', '/app/prices/promotions', '/app/prices/currencies', '/app/prices/calculator',
+        '/app/cash', '/app/cash/transfers', 'a cash transfer', '/app/settlements', '/app/settlements?view=open', '/app/settlements?view=done', 'a settlement', 'a new settlement', '/app/payouts', '/app/settlements/banks', '/app/invoices', 'an invoice', 'the account of a merchant',
+        '/app/accounts', '/app/accounts/journal', 'a journal entry', '/app/accounts/new', '/app/accounts/expenses', '/app/accounts/banks', '/app/accounts/check',
+        ...['cod-collection', 'cod-outstanding', 'cod-settlements', 'rider-cash', 'branch-cash', 'cash-book', 'revenue-branches', 'revenue-services', 'expenses', 'profit', 'invoices', 'tax', 'outstanding', 'trial-balance', 'financial-audit'].map((r) => `/app/reports/${r}`),
         '/app/requests', '/app/requests?status=all', '/app/website/pages', 'a website page', '/app/website/banners', '/app/website/banners/new', '/app/website/testimonials', '/app/website/faqs', '/app/website/images', '/app/website/menus', '/app/website/settings', '/app/website/domains', '/app/website/messages'],
-    rider: ['/rider', 'my run', 'my stop', '/rider/history', '/rider/profile'],
-    merchant: ['/merchant', '/merchant/returns', '/merchant/reports/returns', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
+    rider: ['/rider', '/rider/cash', 'my run', 'my stop', '/rider/history', '/rider/profile'],
+    merchant: ['/merchant', '/merchant/money', '/merchant/settlements', 'my settlement', '/merchant/invoices', 'my invoice', '/merchant/prices', '/merchant/bank', '/merchant/returns', '/merchant/reports/returns', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
     customer: ['/account', 'a customer shipment', '/book', '/account/places', '/account/recipients', '/account/recipients/new', '/account/profile'],
 };
 /** Pages whose address contains an id: open the list and follow a link. */
@@ -51,6 +55,16 @@ const viaList = {
     'a completed return': ['/app/returns?view=done', 'td a.main'],
     'my run': ['/rider', 'a.run-card'],
     'my stop': ['my run', 'a.stop-link, main ul.log a'],
+    'a price list': ['/app/prices', 'td a.main'],
+    'a price version': ['a price list', 'main a[href*="/versions/0"]'],
+    'a cash transfer': ['/app/cash/transfers', 'td a.main'],
+    'a settlement': ['/app/settlements?view=done', 'td a.main'],
+    'a new settlement': ['/app/settlements', 'main a[href*="/settlements/new/"]'],
+    'an invoice': ['/app/invoices', 'td a.main'],
+    'the account of a merchant': ['a merchant', 'main a[href$="/account"]'],
+    'a journal entry': ['/app/accounts/journal', 'td a'],
+    'my settlement': ['/merchant/settlements', 'td a.main'],
+    'my invoice': ['/merchant/invoices', 'td a.main'],
     'a role': ['/app/roles', 'main a[href*="/app/roles/0"]'],
 };
 
