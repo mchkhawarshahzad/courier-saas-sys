@@ -119,7 +119,7 @@ Platform staff cannot open a tenant's panel by default. They file a request with
 
 - Multi-step changes run in one transaction. The row being changed is locked with `SELECT … FOR UPDATE`. Connections use `READ COMMITTED`, so a check made after taking a lock sees what the previous holder committed; under MySQL's default it could decide from an older snapshot and let two people pass the same limit.
 - Status fields change only through a state machine that checks the current state under lock.
-- API writes accept an `Idempotency-Key` (Phase 7). The rider app sends a client-generated operation id for each offline action, unique in the database (Phase 6).
+- API writes accept an `Idempotency-Key` (Phase 7). The rider app gives each action a UUID, unique in the database (Phase 6).
 - Notifications and webhooks are dispatched after commit, so a rollback never emails anyone.
 - History tables (audit, subscription events, shipment events, journals) are append-only.
 

@@ -151,7 +151,7 @@ Actions such as "dispatch this manifest" check their own permission once. The st
 
 ### Riders and runs (Phase 4)
 
-A rider is an account of type `rider` with its own area at `/rider`: a light set of pages for a phone browser, until the app of Phase 6. Riders have no staff rights. What they may do comes from the work assigned to them.
+A rider is an account of type `rider` with its own area at `/rider`: a light set of pages for a phone browser, for days without the app. Riders have no staff rights. What they may do comes from the work assigned to them.
 
 ```mermaid
 stateDiagram-v2
@@ -207,7 +207,7 @@ Returns need authorisation, which can carry a charge. The parcel then travels on
 
 ### Live updates (Phase 4)
 
-After commit, a change is announced on the private channel `tenants.{ulid}.operations` through Laravel Reverb. The message only says what kind of thing changed; the page then asks the server for data, so all permission checks apply. Without a WebSocket server the page asks every 20 seconds. The map shows where each rider last scanned or finished a stop. Continuous location comes with the app in Phase 6.
+After commit, a change is announced on the private channel `tenants.{ulid}.operations` through Laravel Reverb. The message only says what kind of thing changed; the page then asks the server for data, so all permission checks apply. Without a WebSocket server the page asks every 20 seconds. The map shows where each rider last scanned or finished a stop. The app sends the way of the whole shift (Phase 6).
 
 ### Ledger (Phase 5)
 
@@ -293,6 +293,42 @@ Distance is the straight line between the sending and receiving branch, or to th
 
 The lines, the version, and the exchange rate are stored with the shipment and never recalculated. Before publishing, a draft can be tried in the calculator and against recent shipments, which shows the old and new total of each.
 
-### Offline sync (Phase 6)
+### Rider app and offline sync (Phase 6)
 
-The app stores each action with a UUID, device time and proof files, and uploads them in order. The server records each UUID once. A repeated UUID returns the original result. A conflicting action (for example, delivering a shipment already returned) is rejected into a review list, never silently dropped.
+The rider enters the address of the company, or scans the code on the page of the rider, and signs in once. The phone then holds a token that stands for this device. Staff see the devices of a rider and can sign them out.
+
+The phone keeps two things in its database: the last picture of the work that the server sent, and a queue of actions. What the rider sees is the picture with the queue applied on top, so every step shows at once, with or without a connection.
+
+```mermaid
+sequenceDiagram
+  participant R as Rider
+  participant P as Phone
+  participant S as Server
+  R->>P: Save delivery
+  P->>P: store action (UUID, time, files)
+  P->>S: files, one by one
+  P->>S: batch of actions, in order
+  S->>S: known UUID? return the first result
+  S->>S: otherwise do it, or refuse it
+  S-->>P: result of each action
+  P->>S: ask for the work again
+  S-->>P: new picture
+```
+
+| Case | What happens |
+|---|---|
+| Online | The action is sent at once. A mistake, such as a wrong amount, is shown on the form and nothing is stored |
+| No connection | The action stays in the queue and is sent when the connection returns |
+| Answer lost on the way | The phone sends the action again; the server returns the first result |
+| Work changed meanwhile | For example, the branch gave the stop to someone else. The action is refused and listed under Riders, App messages, with files, time and the cash the rider reported |
+
+Staff either try a refused action again, after putting right what stood in the way, or mark it as settled with a note. The rider sees the answer in the app.
+
+Times: a phone sends its own clock with each batch. The server works out the difference, so a wrong clock does no harm. An action never lies in the future or before its parcel was loaded. Ledger entries carry the day they are posted.
+
+A delivery code can only be checked by the server. Without a connection it is stored and checked later; a wrong one is refused into the list.
+
+Handing in cash, new delivery codes and signing in need a connection. Location is sent in small batches during the shift, kept for 30 days, and shown to dispatchers as the way of a day.
+
+Push messages go through Firebase, from the queue, and say only that something changed. The app then asks for the work.
+

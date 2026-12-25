@@ -86,7 +86,7 @@ erDiagram
 | api_keys **T** | P7 | merchant_id, name, prefix, key_hash, scopes, last_used_at, expires_at, revoked_at | unique prefix |
 | api_request_logs **T** | P7 | api_key_id, method, path, status, duration, request_id | partitioned by month |
 | idempotency_keys **T** | P7 | key, request_hash, response, expires_at | unique (tenant, api key, key) |
-| device_tokens **T** | P6 | user_id, platform, token, last_seen_at | push delivery |
+| rider_devices **T** | P6 | user_id, installation, name, platform, app version, token_hash, push_token, last_seen_at, signed_out_at | unique token hash; one row per installation and rider; staff can sign it out |
 
 ## Network, customers and vehicles
 
@@ -108,7 +108,9 @@ erDiagram
 | rider_shifts **T** | P4 | rider_id, starts_at, ends_at, checked_in_at, checked_out_at | attendance is worked out from planned and real times |
 | delivery_zones, rider_zone **T** | P4 | name, branch_id, postcodes, cities, polygon; which riders serve it | |
 | delivery_settings **T** | P4 | required proof, maximum attempts, stops per rider | one row per tenant |
-| rider_locations **T** | P6 | rider_id, shift_id, lat/lng, accuracy, recorded_at | partitioned; short retention |
+| rider_locations **T** | P6 | rider_id, rider_shift_id, lat/lng, accuracy, recorded_at | unique (rider, recorded_at); only within a shift; deleted after 30 days, in steps |
+| rider_uploads **T** | P6 | rider_id, uuid, kind (signature, photo), file | unique (tenant, uuid); deleted when never used |
+| rider_actions **T** | P6 | uuid, rider, device, kind, run, stop, payload, happened_at, received_at, status (done, refused, settled), message, who settled it and how | unique (tenant, uuid): each action once |
 
 ## Shipments and operations
 

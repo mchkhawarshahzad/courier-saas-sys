@@ -92,12 +92,22 @@ Pricing engine, COD, cash handover, settlements, invoicing, accounting, financia
 
 ## Phase 6 — Mobile application
 
-Flutter rider app for Android and iOS, with scanning, GPS, proof of delivery, COD, offline sync, push.
+One Flutter app for the riders of every company, for Android and iOS, in `mobile/rider_app`. It talks to a versioned API on each company's own address.
 
-- [ ] A full delivery day completed offline syncs correctly after reconnection.
-- [ ] Replaying the same sync batch changes nothing.
-- [ ] Location is recorded only during an active shift.
-- [ ] Tokens are stored in the platform keystore and can be revoked from the panel.
+- [ ] A full delivery day done without a connection (shift, loading, start, deliveries with signature, photo and cash, a pickup, a failed stop) arrives complete and once after reconnection, checked with the app's own code against a real server.
+- [ ] Sending the same batch again, or twice at the same moment, changes nothing: one proof, one collection, one ledger entry.
+- [ ] An action that no longer fits is refused with its reason and waits for staff in a list, with its proof files and any cash the rider reported. It is never dropped silently, on the phone or on the server.
+- [ ] The time of an offline action is the time it happened, also when the phone's clock is wrong.
+- [ ] The app cannot get around a rule: required proof, the amount to collect, and scanning are decided by the same server code as on the web pages.
+- [ ] A photo that was interrupted during upload is sent again without a second copy.
+- [ ] Location is recorded only while the rider is on shift and not on a break. Points outside of that are refused by the server too, and old ones are deleted.
+- [ ] The sign-in token is kept in the keystore of the phone and only as a hash on the server. Staff see a rider's phones and can sign one out. Deactivation, a new password and a new email address sign out every phone.
+- [ ] A rider sees only their own work, and only in their own company.
+- [ ] Barcodes and QR codes are read with the camera; a number can always be typed.
+- [ ] A change of the work reaches the phone by push message. The message holds no personal data. Without a Firebase project the app asks the server by itself, and no screen promises push.
+- [ ] The app works in English, Arabic and Urdu, right to left, in light and dark, with large text and with a screen reader.
+- [ ] A plan without the rider app does not let its riders sign in to it.
+- [ ] The Android package and the iOS app are built from the repository by the CI.
 
 ## Phase 7 — Integrations
 
