@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Core\Settings\PlatformSettings;
+use App\Modules\Branches\BranchAccess;
 use App\Modules\Company\Brand;
 use App\Modules\Company\CompanyShell;
 use App\Modules\Platform\PlatformShell;
+use App\Modules\Shipments\StatusMachine;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(PlatformSettings::class);
+        $this->app->scoped(BranchAccess::class);
+        $this->app->scoped(StatusMachine::class);
     }
 
     public function boot(): void
@@ -33,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('signin', fn (Request $request) => Limit::perMinute(30)->by('signin:'.$request->getHost().':'.$request->ip()));
         RateLimiter::for('signup', fn (Request $request) => Limit::perHour(10)->by('signup:'.$request->ip()));
+        RateLimiter::for('tracking', fn (Request $request) => Limit::perMinute(30)->by('tracking:'.$request->getHost().':'.$request->ip()));
 
         // Error pages are left out: they must render even when the database is down.
         View::composer(['auth.*', 'central.*', 'platform.*', 'tenant.*', 'components.layouts.*'], function ($view) {

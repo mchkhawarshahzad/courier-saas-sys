@@ -5,6 +5,8 @@ namespace App\Modules\Identity;
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Entitlements;
+use App\Modules\Branches\BranchAccess;
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\StaffInvitation;
@@ -22,21 +24,24 @@ class StaffManager
         private readonly TenantContext $context,
         private readonly Entitlements $entitlements,
         private readonly AccountTokens $tokens,
+        private readonly BranchAccess $branches,
         private readonly AuditLogger $audit,
     ) {}
 
     /**
      * @param  array<string, mixed>  $details
      * @param  list<string>  $roleUlids
+     * @param  array<string, string>  $branches  branch ulid => "branch" or "region"
      */
-    public function invite(User $actor, array $details, array $roleUlids): User
+    public function invite(User $actor, array $details, array $roleUlids, array $branches = []): User
     {
-        return DB::transaction(function () use ($actor, $details, $roleUlids) {
+        return DB::transaction(function () use ($actor, $details, $roleUlids, $branches) {
             $roles = $this->assignableRoles($actor, $roleUlids);
             $this->entitlements->reserveStaffSeat($this->context->tenantOrFail());
 
             $user = User::create($details);
             $user->setRoles($roles);
+            $this->branches->assign($actor, $user, $branches);
             $this->audit->record('user.invited', "Invited {$user->name} ({$user->email})", $user, [], ['roles' => $roles->pluck('name')->all()]);
             $this->sendInvitation($user);
 
@@ -65,10 +70,11 @@ class StaffManager
     /**
      * @param  array<string, mixed>  $details
      * @param  list<string>|null  $roleUlids  null leaves roles unchanged
+     * @param  array<string, string>|null  $branches  null leaves branches unchanged
      */
-    public function update(User $actor, User $user, array $details, ?array $roleUlids): User
+    public function update(User $actor, User $user, array $details, ?array $roleUlids, ?array $branches = null): User
     {
-        return DB::transaction(function () use ($actor, $user, $details, $roleUlids) {
+        return DB::transaction(function () use ($actor, $user, $details, $roleUlids, $branches) {
             $this->lockCompany();
             $this->assertMayManage($actor, $user);
             $user->fill($details)->save();
@@ -80,6 +86,10 @@ class StaffManager
 
             if ($roleUlids !== null) {
                 $this->changeRoles($actor, $user, $roleUlids);
+            }
+
+            if ($branches !== null && $this->branches->assign($actor, $user, $branches)) {
+                $this->audit->record('user.branches_changed', "Changed the branches of {$user->name}", $user, [], ['branches' => Branch::query()->whereIn('ulid', array_keys($branches))->pluck('code')->all()]);
             }
 
             return $user;

@@ -11,9 +11,14 @@ use App\Modules\Billing\SubscriptionManager;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
+use App\Modules\Shipments\Models\Shipment;
+use App\Modules\Shipments\ShipmentBooker;
+use App\Modules\Shipments\StatusMachine;
+use App\Modules\Shipments\TrackingNumbers;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Console\Kernel;
+use Ramsey\Uuid\Uuid;
 
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
@@ -41,6 +46,32 @@ $action = match ($scenario) {
         $seen = $subscription->current_period_end->toIso8601String();
 
         return fn () => $app->make(SubscriptionManager::class)->renew($subscription, $seen, 'BT-1');
+    },
+    'book' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+        $input = json_decode((string) getenv('RACE_INPUT'), true);
+
+        return fn () => $app->make(ShipmentBooker::class)->book($input, User::query()->firstOrFail(), 'panel', Uuid::uuid5(Uuid::NAMESPACE_URL, getenv('RACE_SAME') ? 'same' : "w{$worker}")->toString());
+    },
+    'status' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+        $shipment = Shipment::query()->firstOrFail();
+
+        return fn () => $app->make(StatusMachine::class)->move($shipment, 'cancelled', User::query()->firstOrFail(), ['operation_id' => Uuid::uuid5(Uuid::NAMESPACE_URL, "s{$worker}")->toString(), 'expected' => 'booked', 'remarks' => 'Race']);
+    },
+    // 25,000 numbers each, in uneven blocks as bookings and imports take them.
+    'numbers' => function () use ($app, $context, $tenant, $worker) {
+        $context->enter($tenant);
+
+        return function () use ($app, $worker) {
+            $out = fopen(getenv('RACE_DIR')."/{$worker}", 'w');
+
+            for ($left = 25000, $i = 0; $left > 0; $left -= $size, $i++) {
+                $size = min($left, [1, 1, 1, 7, 90][$i % 5]);
+                $first = $app->make(TrackingNumbers::class)->reserve('tracking', $size);
+                fwrite($out, implode("\n", range($first, $first + $size - 1))."\n");
+            }
+        };
     },
 };
 $run = $action();

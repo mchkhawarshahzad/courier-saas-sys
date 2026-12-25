@@ -146,3 +146,27 @@ dialog.confirm { border: 1px solid var(--line); border-radius: var(--bs-border-r
 .toasts { position: fixed; z-index: 1200; inset-inline-end: 1rem; bottom: 1rem; display: grid; gap: .6rem; width: min(400px, calc(100vw - 2rem)); }
 .toast-note { display: flex; gap: .7rem; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--good); border-radius: var(--bs-border-radius); padding: .75rem .9rem; box-shadow: var(--shadow-pop); animation: toast-in .18s ease-out; > i { color: var(--good); } &.bad { border-inline-start-color: var(--bad); > i { color: var(--bad); } } > div { flex: 1; overflow-wrap: anywhere; } button { border: 0; background: none; color: var(--ink-soft); padding: 0 .25rem; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Shipments */
+.timeline { list-style: none; margin: 0; padding: 0;
+    li { position: relative; padding: 0 0 1.1rem 1.6rem; &::before { content: ""; position: absolute; inset-inline-start: 0; top: .42rem; width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); }
+        &::after { content: ""; position: absolute; inset-inline-start: calc(.35rem - 1px); top: 1.25rem; bottom: -.3rem; width: 2px; background: var(--line); }
+        &:last-child { padding-bottom: 0; &::after { display: none; } } &.now::before { background: var(--brand-text); border-color: var(--brand-text); } }
+    .t-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+}
+.sums { width: 100%; th { font-weight: 400; color: var(--ink-soft); padding: .2rem .75rem .2rem 0; text-align: start; } td { text-align: end; white-space: nowrap; } .total > * { border-top: 1px solid var(--line-strong); font-weight: 600; color: var(--ink); padding-top: .45rem; font-size: 1.0625rem; } }
+.parties { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); > div { min-width: 0; overflow-wrap: anywhere; } h2 { color: var(--ink-soft); } }
+.piece { border-bottom: 1px solid var(--line); margin-bottom: 1rem; &:last-child { border: 0; margin: 0; } legend { font-size: 1rem; font-weight: 500; display: flex; align-items: center; margin-bottom: .25rem; float: none; } }
+.piece-grid { display: grid; gap: 0 .75rem; grid-template-columns: repeat(4, 1fr) 2fr; @container panel (max-width: 640px) { grid-template-columns: 1fr 1fr; } }
+.piece-grid > :last-child { @container panel (max-width: 640px) { grid-column: 1 / -1; } }
+.hours { display: grid; gap: 1rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); legend { font-size: 1rem; font-weight: 500; margin-bottom: .25rem; } }
+.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: .6rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--surface-sunken); }
+.flex-none { flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface); a { padding: .3rem .25rem .3rem .75rem; color: var(--ink); text-decoration: none; &:hover { text-decoration: underline; } } button { border: 0; background: none; color: var(--ink-soft); min-width: 28px; min-height: 28px; } }
+.more { flex-basis: 100%; summary { cursor: pointer; color: var(--brand-text); width: fit-content; } .more-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-top: .75rem; } }
+.table.dense { th, td { padding: .5rem .75rem; } th:first-child, td:first-child { padding-inline-start: 1.25rem; } }
+.columns-help { margin: 0; dt { font-weight: 500; font-size: .875rem; } dd { margin: 0 0 .5rem; color: var(--ink-soft); font-size: .9063rem; } }
+.track { padding: clamp(2rem, 6vw, 4rem) 0; max-width: 760px; h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); } }
+.track-form { margin-bottom: 1.75rem; input { flex: 1 1 260px; min-width: 0; width: auto; } }
+.form-select-sm { padding-inline-end: 2rem; }

@@ -5,11 +5,13 @@ namespace App\Tenancy\Files;
 use App\Modules\Billing\Entitlements;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -25,25 +27,53 @@ class TenantStorage
 
     public function store(UploadedFile $file, string $kind): StoredFile
     {
+        return $this->keep($file, $file->extension(), $kind, $file->getClientOriginalName(), (string) $file->getMimeType());
+    }
+
+    /** Keeps a file the system made, such as a report. The original stays with the caller. */
+    public function storeGenerated(string $path, string $extension, string $kind, string $name, string $mime): StoredFile
+    {
+        return $this->keep(new File($path), $extension, $kind, $name, $mime);
+    }
+
+    private function keep(File|UploadedFile $file, string $extension, string $kind, string $name, string $mime): StoredFile
+    {
         if (! preg_match('/^[a-z0-9-]+$/', $kind)) {
             throw new InvalidArgumentException("Invalid file kind [{$kind}].");
         }
 
-        return DB::transaction(function () use ($file, $kind) {
+        return DB::transaction(function () use ($file, $extension, $kind, $name, $mime) {
             $tenant = $this->context->tenantOrFail();
             $this->entitlements->reserveStorage($tenant, (int) $file->getSize());
-
-            $path = "tenants/{$tenant->ulid}/{$kind}/".Str::ulid().'.'.$file->extension();
+            $path = "tenants/{$tenant->ulid}/{$kind}/".Str::ulid().'.'.$extension;
             $this->disk()->putFileAs(dirname($path), $file, basename($path));
 
             return StoredFile::create([
                 'kind' => $kind,
                 'path' => $path,
-                'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
-                'mime_type' => $file->getMimeType(),
+                'original_name' => mb_substr($name, 0, 255),
+                'mime_type' => $mime,
                 'size' => $file->getSize(),
             ]);
         });
+    }
+
+    /** A copy on the local disk, for readers that need a real path. The caller deletes it. */
+    public function toTemporaryFile(StoredFile $file): string
+    {
+        $this->assertOwned($file);
+        $path = (string) tempnam(sys_get_temp_dir(), 'courier');
+        $stream = $this->disk()->readStream($file->path) ?? throw new RuntimeException("The file [{$file->ulid}] is missing.");
+        file_put_contents($path, $stream);
+
+        return $path;
+    }
+
+    public function download(StoredFile $file): StreamedResponse
+    {
+        $this->assertOwned($file);
+
+        return $this->disk()->download($file->path, $file->original_name, ['Content-Type' => $file->mime_type]);
     }
 
     public function response(StoredFile $file): StreamedResponse

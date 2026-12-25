@@ -14,6 +14,7 @@
     </script>
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
     <style>{!! $brand['css'] !!}</style>
+    @stack('scripts')
     {{ $head ?? '' }}
 </head>
 <body class="{{ $bodyClass }}">

@@ -34,6 +34,9 @@ Branches, merchants, shipment booking, tracking numbers, labels, lifecycle, publ
 - [ ] Branch staff see only their branch's data.
 - [ ] Public tracking shows only customer-visible events and no personal data, and is rate limited.
 - [ ] Dashboard counters match report totals for the same period.
+- [ ] Charges follow the configured rates to the smallest currency unit, and a later rate change does not alter booked shipments.
+- [ ] Shipment, branch and merchant limits hold under concurrent requests.
+- [ ] Reports export to CSV, Excel and PDF in the queue with the same rows as on screen.
 
 ## Phase 3 — Customer website
 

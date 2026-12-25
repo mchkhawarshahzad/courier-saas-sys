@@ -92,17 +92,17 @@ erDiagram
 
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
-| countries, states, cities | P2 | ISO codes, names, postal format, coordinates | platform reference data |
+| countries | – | not a table: ISO codes and names come from ICU, which PHP ships | state, city and postcode are text, because no complete city list is free to redistribute |
 | branches **T** | P2 | code, name, type, parent_id, manager_id, address, lat/lng, operating_hours, is_active | unique (tenant, code) |
-| branch_user **T** | P2 | branch_id, user_id, scope (branch, region) | staff data scope |
-| branch_coverage **T** | P2 | branch_id, city_id, postal range, pickup, delivery | |
+| branch_user **T** | P2 | branch_id, user_id, scope (branch, region) | staff data scope; "region" adds every branch below this one |
+| branch_coverage **T** | P2 | branch_id, country, city, postal prefix, pickup, delivery | suggests the destination branch |
 | franchises **T** | P8 | branch_id, owner_user_id, agreement no., start/end, documents, status | |
 | commission_rules, commission_entries **T** | P8 | party type/id, event (booking, delivery), type, rate; amount, shipment_id, statement_id | entry unique (rule, shipment, event) |
-| merchants **T** | P2 | code, business name, tax no., status, billing_type, credit_limit, settlement cycle, bank details (encrypted) | unique (tenant, code) |
+| merchants **T** | P2 | code, business name, contact, tax no., address, status, billing_type, home branch; P5 adds credit limit, settlement cycle and encrypted bank details | unique (tenant, code) |
 | merchant_users, merchant_stores **T** | P2–3 | merchant_id, user_id; store name, address, contact | |
 | merchant_documents **T** | P3 | type, file, status, reviewed_by | verification |
 | customers **T** | P3 | user_id, name, phone, email | |
-| addresses **T** | P2 | owner type/id, label, contact, line1/2, city, state, country, postal, lat/lng | address book |
+| addresses **T** | P3 | owner type/id, label, contact, line1/2, city, state, country, postal, lat/lng | address book |
 | vehicles **T** | P4 | registration, type, capacity kg and pieces, branch_id, status | unique (tenant, registration) |
 | riders **T** | P4 | user_id, employee_code, branch_id, vehicle_id, licence, availability | unique (tenant, user) |
 | rider_shifts **T** | P4 | rider_id, starts_at, ends_at, attendance | location allowed only in shift |
@@ -113,12 +113,17 @@ erDiagram
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
 | service_types **T** | P2 | code, name, scope, transit hours, volumetric divisor | unique (tenant, code) |
-| parcel_categories **T** | P2 | name, is_restricted | |
-| tracking_sequences **T** | P2 | scope, prefix, next_value, pattern, check digit | row lock; collision-free |
+| parcel_categories **T** | P2 | name, is_active | unique (tenant, name) |
+| shipping_settings **T** | P2 | number patterns, weight step, fuel, insurance, COD fee, tax | one row per tenant |
+| basic_rates **T** | P2 | service, domestic or international, weight up to, amount, per extra kg, currency | replaced by rate cards in P5 |
+| usage_counters **T** | P2 | feature, period, used | one atomic update enforces the monthly limit |
+| saved_filters **T** | P2 | user, page, name, query | unique (user, page, name) |
+| report_exports **T** | P2 | report, format, filters, status, file, expires_at | |
+| tracking_sequences **T** | P2 | scope, next_value | atomic increment; never reset, so a number is never reused |
 | shipments **T** | P2 | ulid, tracking_no, awb_no, source, merchant, store, sender/receiver snapshot, origin/destination branch, current branch, service, status, payment method, pieces, weights, declared value, cod_amount, charges, currency, order_ref, scheduled pickup, expected delivery, rider | unique (tenant, tracking_no), (tenant, awb_no); index (tenant, status, created_at) |
 | shipment_pieces **T** | P2 | shipment_id, piece_no, barcode, weight, l/w/h, contents | unique (tenant, barcode) |
 | shipment_charges **T** | P2/P5 | shipment_id, kind, description, amount, rate_card_version_id | permanent breakdown |
-| shipment_statuses, shipment_status_rules **T** | P2 | code, label, color, category, customer_visible; from, to, permission, required proof | unique (tenant, from, to) |
+| shipment_statuses, shipment_status_rules **T** | P2 | code, label, public label, category, permission, customer visible, remarks required; from, to, same-branch only | unique (tenant, code), (tenant, from, to) |
 | shipment_events **T** | P2 | shipment_id, from/to status, branch, user, rider, lat/lng, remarks, is_public, notification_status, occurred_at, operation_id | append-only; unique (tenant, operation_id) |
 | shipment_attachments **T** | P2 | shipment_id, event_id, kind, path, size | counts toward storage |
 | imports, import_rows **T** | P2 | type, file, status, counts; row no., payload, errors, result id | unique (import, row) makes retry safe |
@@ -190,4 +195,4 @@ erDiagram
 
 - `shipments`, `shipment_events`, `rider_locations`, `api_request_logs` and `notification_logs` grow without bound. Lists on them use keyset pagination.
 - MySQL cannot combine foreign keys with partitioning. Tables that need partitions (locations, API logs) have no foreign keys and hold no business truth. Old shipment events move to an archive table by retention policy.
-- Dashboard totals come from daily summary tables from Phase 2, rebuilt from events and checked against them by a scheduled job.
+- Dashboard totals are read from `shipments` through covering indexes and cached for a minute. This keeps them equal to the reports by construction. Daily summary tables are added when these queries become slow on real volumes; measured times are in [PROGRESS.md](PROGRESS.md).

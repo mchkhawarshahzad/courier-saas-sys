@@ -4,7 +4,10 @@ namespace App\Modules\Billing;
 
 use App\Modules\Billing\Exceptions\LimitReached;
 use App\Modules\Billing\Models\TenantFeatureOverride;
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
+use App\Modules\Merchants\Enums\MerchantStatus;
+use App\Modules\Merchants\Models\Merchant;
 use App\Tenancy\Files\StoredFile;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +52,10 @@ class Entitlements
         return match ($feature) {
             'staff_users' => User::query()->where('tenant_id', $tenant->id)->staff()->where('is_active', true)->count(),
             'storage_mb' => (int) ceil($this->storedBytes($tenant) / 1048576),
+            'branches' => Branch::query()->where('tenant_id', $tenant->id)->where('is_active', true)->count(),
+            'merchants' => Merchant::query()->where('tenant_id', $tenant->id)->where('status', '!=', MerchantStatus::Rejected)->count(),
+            'monthly_shipments' => (int) DB::table('usage_counters')->where('tenant_id', $tenant->id)->where('feature', $feature)
+                ->where('period', $this->month($tenant))->value('used'),
             default => null,
         };
     }
@@ -59,11 +66,39 @@ class Entitlements
      */
     public function reserveStaffSeat(Tenant $tenant): void
     {
-        $this->lock($tenant);
-        $limit = $this->value($tenant, 'staff_users');
+        $this->reserve($tenant, 'staff_users', __('Your plan includes :count staff accounts and all are in use. Deactivate someone or upgrade the plan.'));
+    }
 
-        if ($limit !== null && $this->usage($tenant, 'staff_users') >= $limit) {
-            throw new LimitReached(__('Your plan includes :count staff accounts and all are in use. Deactivate someone or upgrade the plan.', ['count' => $limit]));
+    public function reserveBranch(Tenant $tenant): void
+    {
+        $this->reserve($tenant, 'branches', __('Your plan includes :count active branches and all are in use. Close one or upgrade the plan.'));
+    }
+
+    public function reserveMerchant(Tenant $tenant): void
+    {
+        $this->reserve($tenant, 'merchants', __('Your plan includes :count merchant accounts and all are in use. Upgrade the plan to add more.'));
+    }
+
+    /**
+     * Counts shipments against this month's limit. One conditional update, so
+     * parallel bookings cannot pass the limit. Cancelled shipments still count.
+     */
+    public function useShipments(Tenant $tenant, int $count): void
+    {
+        $limit = $this->value($tenant, 'monthly_shipments');
+        $row = ['tenant_id' => $tenant->id, 'feature' => 'monthly_shipments', 'period' => $this->month($tenant)];
+        $add = fn () => DB::table('usage_counters')->where($row)
+            ->when($limit !== null, fn ($q) => $q->whereRaw('used + ? <= ?', [$count, $limit]))
+            ->update(['used' => DB::raw('used + '.$count), 'updated_at' => now()]);
+
+        if ($add() === 1) {
+            return;
+        }
+
+        DB::table('usage_counters')->insertOrIgnore([...$row, 'used' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+        if ($add() !== 1) {
+            throw new LimitReached(__('Your plan includes :count shipments a month and this would pass it. Upgrade the plan to book more.', ['count' => number_format((int) $limit)]));
         }
     }
 
@@ -75,6 +110,21 @@ class Entitlements
         if ($limit !== null && $this->storedBytes($tenant) + $bytes > $limit * 1048576) {
             throw new LimitReached(__('This file does not fit in your plan\'s :size MB of storage.', ['size' => number_format($limit)]));
         }
+    }
+
+    private function reserve(Tenant $tenant, string $feature, string $message): void
+    {
+        $this->lock($tenant);
+        $limit = $this->value($tenant, $feature);
+
+        if ($limit !== null && $this->usage($tenant, $feature) >= $limit) {
+            throw new LimitReached(str_replace(':count', number_format($limit), $message));
+        }
+    }
+
+    private function month(Tenant $tenant): string
+    {
+        return now($tenant->timezone)->format('Y-m');
     }
 
     private function lock(Tenant $tenant): void

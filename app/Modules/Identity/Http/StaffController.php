@@ -3,12 +3,14 @@
 namespace App\Modules\Identity\Http;
 
 use App\Modules\Billing\Entitlements;
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -47,13 +49,13 @@ class StaffController
 
     public function create(Request $request): View
     {
-        return view('tenant.staff.form', ['user' => new User, 'roles' => $this->staff->rolesAssignableBy($request->user()), 'mayManage' => true]);
+        return view('tenant.staff.form', ['user' => new User, 'roles' => $this->staff->rolesAssignableBy($request->user()), 'mayManage' => true, ...$this->branches($request, null)]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        [$details, $roles] = $this->validated($request, null);
-        $user = $this->staff->invite($request->user(), $details, $roles);
+        [$details, $roles, $branches] = $this->validated($request, null);
+        $user = $this->staff->invite($request->user(), $details, $roles, $branches);
 
         return redirect()->route('tenant.staff.index')->with('status', __('Invitation sent to :email.', ['email' => $user->email]));
     }
@@ -65,6 +67,7 @@ class StaffController
         return view('tenant.staff.form', [
             'user' => $user,
             'roles' => $this->staff->rolesAssignableBy($request->user()),
+            ...$this->branches($request, $user),
             'mayManage' => $request->user()->hasPermission('users.update') && $this->staff->mayManage($request->user(), $user),
         ]);
     }
@@ -72,8 +75,8 @@ class StaffController
     public function update(Request $request, User $user): RedirectResponse
     {
         abort_if($user->isSupport(), 404);
-        [$details, $roles] = $this->validated($request, $user);
-        $this->staff->update($request->user(), $user, $details, $roles);
+        [$details, $roles, $branches] = $this->validated($request, $user);
+        $this->staff->update($request->user(), $user, $details, $roles, $branches);
 
         return redirect()->route('tenant.staff.index')->with('status', __(':name saved.', ['name' => $user->name]));
     }
@@ -95,7 +98,16 @@ class StaffController
         return back()->with('status', __('Invitation sent to :email.', ['email' => $user->email]));
     }
 
-    /** @return array{0: array<string, mixed>, 1: list<string>} */
+    /** @return array{branches: Collection<int, Branch>, assigned: array<string, string>} */
+    private function branches(Request $request, ?User $user): array
+    {
+        return [
+            'branches' => Branch::query()->visibleTo($request->user())->orderBy('name')->get(),
+            'assigned' => $user ? Branch::query()->join('branch_user', 'branch_user.branch_id', '=', 'branches.id')->where('branch_user.user_id', $user->id)->pluck('branch_user.scope', 'branches.ulid')->all() : [],
+        ];
+    }
+
+    /** @return array{0: array<string, mixed>, 1: list<string>, 2: array<string, string>} */
     private function validated(Request $request, ?User $user): array
     {
         $request->merge(['email' => mb_strtolower((string) $request->input('email'))]);
@@ -108,8 +120,23 @@ class StaffController
             'job_title' => ['nullable', 'string', 'max:120'],
             'roles' => ['required', 'array'],
             'roles.*' => ['string', 'size:26', 'distinct'],
+            'branches' => ['nullable', 'array'],
+            'branches.*' => ['nullable', Rule::in(['branch', 'region'])],
         ]);
 
-        return [collect($data)->except('roles')->all(), array_values($data['roles'])];
+        return [collect($data)->except(['roles', 'branches'])->all(), array_values($data['roles']), $this->keepUnseen($request, $user, array_filter($data['branches'] ?? []))];
+    }
+
+    /**
+     * Branches this person cannot see are not on their form, so those stay as they are.
+     *
+     * @param  array<string, string>  $chosen
+     * @return array<string, string>
+     */
+    private function keepUnseen(Request $request, ?User $user, array $chosen): array
+    {
+        ['branches' => $seen, 'assigned' => $assigned] = $this->branches($request, $user);
+
+        return $chosen + array_diff_key($assigned, $seen->pluck('id', 'ulid')->all());
     }
 }

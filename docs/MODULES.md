@@ -20,7 +20,7 @@ Each module lists its responsibility, the phase that delivers it, and what it de
 | Dispatch | Pickups, delivery runs, attempts, routes | 4, 8 | Riders, Shipments |
 | Manifests | Bags, manifests, trips, reconciliation | 4 | Shipments, Branches |
 | Returns | RTO, reverse pickup, partial return | 4 | Dispatch |
-| Pricing | Zones, rate cards, quotes, breakdowns | 5 (basic rates in 2) | Shipments |
+| Pricing | Basic weight-slab rates and charge breakdown (2); zones, rate cards (5) | 2, 5 | Shipments |
 | COD | Collection, handover, settlement, payout | 5 | Riders, Accounting |
 | Accounting | Ledger, invoices, payments, wallets | 5 | Merchants |
 | Rider app | Flutter client and its sync API | 6 | Riders, COD |
@@ -94,7 +94,17 @@ Grace keeps full access and shows a notice. Expired and cancelled subscriptions 
 | Damaged | Return initiated, Returned to sender, Delivered |
 | Delivered, Returned to sender, Cancelled, Lost | terminal; correction only by an authorised, audited reversal |
 
-The transition runs under a row lock: check rule → check permission and branch → check required proof → write event → update shipment → after commit, broadcast and notify.
+The transition runs under a row lock: check the operation id → check rule → check permission and branch → check required remarks or recipient → write event → update shipment. Notifications join in Phase 7 and live updates in Phase 4, both after commit.
+
+Every status belongs to a fixed category (at a facility, in transit, delivered and so on). Companies change labels, add statuses and edit the allowed steps; reports and counters use the category, so they keep working.
+
+### Booking and import (Phase 2)
+
+The panel form, the branch counter and the CSV or Excel import build the same input and call `ShipmentBooker`. The counter also records arrival at the origin branch. An import has two steps: rows are read and checked in the queue, then the user confirms and the valid rows are booked in chunks. Each row remembers its shipment, so a retried chunk skips what is already booked.
+
+### Which branches a person sees (Phase 2)
+
+`all_branches.view` opens every branch. Without it a person sees the branches they are assigned to, plus those below them when assigned to a region. No assignment means no shipments. A shipment is visible to its origin, destination and current branch.
 
 ### Hub and linehaul (Phase 4)
 

@@ -132,6 +132,7 @@ abstract class TestCase extends BaseTestCase
     protected function call_(string $method, string $url, array $data = [])
     {
         $this->app['auth']->forgetGuards();
+        $this->app->forgetScopedInstances();
 
         return $this->{$method}($url, $data);
     }

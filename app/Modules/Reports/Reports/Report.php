@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Modules\Reports\Reports;
+
+use App\Modules\Reports\ReportFilters;
+
+abstract class Report
+{
+    abstract public function key(): string;
+
+    abstract public function title(): string;
+
+    /** Which shipments are in it, in one sentence. */
+    abstract public function text(): string;
+
+    /** @return array<string, array{0: string, 1?: string}> key => [heading, type: text, number, money, percent, time or date] */
+    abstract public function columns(): array;
+
+    /** @return iterable<int, array<string, mixed>> every row, read in small portions */
+    abstract public function rows(ReportFilters $filters): iterable;
+
+    /** @return array<string, int|string> headline figures */
+    abstract public function summary(ReportFilters $filters): array;
+
+    abstract public function count(ReportFilters $filters): int;
+
+    /** @return list<array<string, mixed>> one page of rows for the screen */
+    abstract public function page(ReportFilters $filters, int $page, int $size): array;
+
+    /** False when the report looks at the present and the period has no meaning. */
+    public function usesPeriod(): bool
+    {
+        return true;
+    }
+}

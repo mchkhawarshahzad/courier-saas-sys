@@ -6,6 +6,10 @@ export function startForms() {
     unlimitedToggles();
     planPriceFill();
     permissionGroups();
+    rows();
+    needsSelection();
+    stepFields();
+    refreshWhileWorking();
 
     document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form.requestSubmit()));
 }
@@ -110,4 +114,51 @@ function permissionGroups() {
         all.addEventListener('change', () => boxes.forEach((b) => { b.checked = all.checked; }));
         boxes.forEach((b) => b.addEventListener('change', sync));
     });
+}
+
+// <div data-rows="x">, a <template id="x-row"> and a button data-row-add="x".
+function rows() {
+    document.querySelectorAll('[data-rows]').forEach((box) => {
+        const name = box.dataset.rows;
+        let next = box.children.length;
+        document.querySelector(`[data-row-add="${name}"]`)?.addEventListener('click', () => {
+            document.querySelector(`[data-rows-empty="${name}"]`)?.remove();
+            box.insertAdjacentHTML('beforeend', document.getElementById(`${name}-row`).innerHTML.replaceAll('__i__', next++));
+            box.lastElementChild.querySelector('input').focus();
+        });
+        box.addEventListener('click', (e) => e.target.closest('[data-row-remove]')?.closest('[data-row]').remove());
+    });
+}
+
+// A button for selected rows does nothing until one is selected.
+function needsSelection() {
+    document.querySelectorAll('[data-needs]').forEach((button) => {
+        const sync = () => { button.disabled = !document.querySelector(`[data-group="${button.dataset.needs}"]:checked`); };
+        sync();
+        document.addEventListener('change', sync);
+        window.addEventListener('pageshow', sync);
+    });
+}
+
+// Each shipment status asks only for what it needs.
+function stepFields() {
+    document.querySelectorAll('[data-steps]').forEach((form) => {
+        const steps = JSON.parse(form.dataset.steps);
+        const remarks = form.querySelector('[name="remarks"]');
+        const optional = remarks.closest('.mb-3').querySelector('.optional');
+        const sync = () => {
+            const step = steps[form.elements.to.value] ?? {};
+            ['branch', 'recipient'].forEach((key) => { form.querySelector(`[data-step="${key}"]`).hidden = !step[key]; });
+            optional.hidden = step.remarks;
+            remarks.required = step.remarks;
+        };
+        form.elements.to.addEventListener('change', sync);
+        sync();
+    });
+}
+
+// Pages that show queue work load again until it is done.
+function refreshWhileWorking() {
+    const working = document.querySelector('[data-refresh]');
+    if (working) setTimeout(() => location.reload(), Number(working.dataset.refresh) * 1000);
 }

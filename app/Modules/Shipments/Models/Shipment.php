@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Modules\Shipments\Models;
+
+use App\Core\Money\Money;
+use App\Core\Support\HasPublicId;
+use App\Core\Support\Regions;
+use App\Modules\Branches\BranchAccess;
+use App\Modules\Branches\Models\Branch;
+use App\Modules\Identity\Models\User;
+use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Shipments\Enums\StatusCategory;
+use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * @property StatusCategory $category
+ * @property Carbon $created_at
+ * @property Carbon|null $pickup_date
+ * @property Carbon|null $expected_delivery_at
+ * @property Carbon $status_changed_at
+ * @property Carbon|null $delivered_at
+ * @property Carbon|null $closed_at
+ */
+class Shipment extends Model
+{
+    use BelongsToTenant, HasPublicId;
+
+    public const PAYMENT = ['sender_cash' => 'Paid by sender', 'receiver_pays' => 'Paid by receiver', 'account' => 'Merchant account'];
+
+    public const SOURCES = ['panel' => 'Office', 'counter' => 'Branch counter', 'import' => 'File import'];
+
+    public const PICKUP_WINDOWS = ['09:00-12:00', '12:00-15:00', '15:00-18:00', '18:00-21:00'];
+
+    protected $guarded = [];
+
+    protected $casts = [
+        'category' => StatusCategory::class, 'is_insured' => 'boolean', 'pickup_date' => 'date', 'expected_delivery_at' => 'datetime',
+        'status_changed_at' => 'datetime', 'delivered_at' => 'datetime', 'closed_at' => 'datetime',
+        'actual_weight' => 'decimal:3', 'volumetric_weight' => 'decimal:3', 'chargeable_weight' => 'decimal:3',
+        'declared_value' => 'decimal:4', 'cod_amount' => 'decimal:4', 'total_amount' => 'decimal:4',
+    ];
+
+    /** @return BelongsTo<Merchant, $this> */
+    public function merchant(): BelongsTo
+    {
+        return $this->belongsTo(Merchant::class);
+    }
+
+    /** @return BelongsTo<ServiceType, $this> */
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(ServiceType::class, 'service_type_id');
+    }
+
+    /** @return BelongsTo<ParcelCategory, $this> */
+    public function parcelCategory(): BelongsTo
+    {
+        return $this->belongsTo(ParcelCategory::class);
+    }
+
+    /** @return BelongsTo<Branch, $this> */
+    public function origin(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'origin_branch_id');
+    }
+
+    /** @return BelongsTo<Branch, $this> */
+    public function destination(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'destination_branch_id');
+    }
+
+    /** @return BelongsTo<Branch, $this> */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'current_branch_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function bookedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'booked_by');
+    }
+
+    /** @return HasMany<ShipmentPiece, $this> */
+    public function pieces(): HasMany
+    {
+        return $this->hasMany(ShipmentPiece::class)->orderBy('piece_no');
+    }
+
+    /** @return HasMany<ShipmentCharge, $this> */
+    public function charges(): HasMany
+    {
+        return $this->hasMany(ShipmentCharge::class)->orderBy('position');
+    }
+
+    /** @return HasMany<ShipmentEvent, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(ShipmentEvent::class)->orderBy('id');
+    }
+
+    /** @return HasMany<ShipmentAttachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ShipmentAttachment::class);
+    }
+
+    /**
+     * Shipments that start at, end at or are now in one of the person's branches.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        $ids = app(BranchAccess::class)->ids($user);
+        $query->when($ids !== null, fn ($q) => $q->where(fn ($q) => $q
+            ->whereIn('shipments.origin_branch_id', $ids)
+            ->orWhereIn('shipments.destination_branch_id', $ids)
+            ->orWhereIn('shipments.current_branch_id', $ids)));
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeDelayed(Builder $query): void
+    {
+        $query->whereNull('shipments.closed_at')->where('shipments.expected_delivery_at', '<', now());
+    }
+
+    /** In the panel, a shipment outside the person's branches does not exist. */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        $user = Auth::guard('web')->user();
+        $query = parent::resolveRouteBindingQuery($query, $value, $field);
+
+        if ($user instanceof User) {
+            $this->scopeVisibleTo($query, $user);
+
+            return $query;
+        }
+
+        return $query->whereRaw('0 = 1');
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
+    }
+
+    public function isDelayed(): bool
+    {
+        return ! $this->isClosed() && $this->expected_delivery_at !== null && $this->expected_delivery_at->isPast();
+    }
+
+    public function money(string $column): Money
+    {
+        return Money::of($this->getAttribute($column), $this->currency);
+    }
+
+    /** What the receiver pays at the door. */
+    public function dueOnDelivery(): Money
+    {
+        $due = $this->money('cod_amount');
+
+        return $this->payment_method === 'receiver_pays' ? $due->plus($this->money('total_amount')) : $due;
+    }
+
+    /** @return list<string> */
+    public function addressLines(string $party): array
+    {
+        $get = fn (string $k) => $this->getAttribute("{$party}_{$k}");
+
+        return array_values(array_filter([
+            $get('line1'), $get('line2'),
+            implode(', ', array_filter([$get('city'), $get('state'), $get('postal_code')])),
+            Regions::countries()[$get('country')] ?? $get('country'),
+        ]));
+    }
+}

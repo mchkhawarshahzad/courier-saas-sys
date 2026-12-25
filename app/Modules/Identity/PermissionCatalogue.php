@@ -17,6 +17,32 @@ class PermissionCatalogue
                 'settings.update' => ['label' => 'Change company settings', 'description' => 'Edit profile, branding and regional settings'],
                 'subscription.view' => ['label' => 'View subscription', 'description' => 'Plan, limits, usage and billing history'],
             ],
+            'Shipments' => [
+                'shipments.view' => ['label' => 'View shipments', 'description' => 'Search, open and print shipments of their branches'],
+                'shipments.create' => ['label' => 'Book shipments', 'description' => 'Book from the panel or the branch counter'],
+                'shipments.update' => ['label' => 'Edit shipments', 'description' => 'Correct contacts and delivery details, add files'],
+                'shipments.price' => ['label' => 'Set prices', 'description' => 'Give discounts or type a freight price by hand'],
+                'shipments.import' => ['label' => 'Import shipments', 'description' => 'Book many shipments from a CSV or Excel file'],
+                'shipments.handle' => ['label' => 'Handle parcels', 'description' => 'Receive, sort, bag and dispatch'],
+                'shipments.deliver' => ['label' => 'Record pickup and delivery', 'description' => 'Pickup, out for delivery, attempts and delivered'],
+                'shipments.exceptions' => ['label' => 'Record problems', 'description' => 'On hold, return, damaged and lost'],
+                'shipments.cancel' => ['label' => 'Cancel shipments', 'description' => 'Cancel before the parcel is on its way'],
+                'shipments.correct' => ['label' => 'Correct a final status', 'description' => 'Reopen a delivered, returned, cancelled or lost shipment'],
+            ],
+            'Network' => [
+                'branches.view' => ['label' => 'View branches', 'description' => 'Branch details and the parcels in each'],
+                'branches.manage' => ['label' => 'Manage branches', 'description' => 'Create, edit and close branches'],
+                'all_branches.view' => ['label' => 'See every branch', 'description' => 'Without this, a person sees only the branches they are assigned to'],
+                'merchants.view' => ['label' => 'View merchants', 'description' => 'Merchant accounts and contacts'],
+                'merchants.manage' => ['label' => 'Manage merchants', 'description' => 'Add and edit merchant accounts'],
+                'merchants.approve' => ['label' => 'Decide on merchants', 'description' => 'Approve, reject and suspend merchant accounts'],
+                'operations.view' => ['label' => 'View services and rates', 'description' => 'Services, rates, statuses and number formats'],
+                'operations.manage' => ['label' => 'Manage services and rates', 'description' => 'Change services, rates, statuses and number formats'],
+            ],
+            'Reports' => [
+                'reports.view' => ['label' => 'View reports', 'description' => 'Open reports for their branches'],
+                'reports.export' => ['label' => 'Export reports', 'description' => 'Download reports as CSV, Excel or PDF'],
+            ],
             'Team' => [
                 'users.view' => ['label' => 'View staff', 'description' => 'See staff accounts and their roles'],
                 'users.create' => ['label' => 'Invite staff', 'description' => 'Create accounts and send invitations'],
@@ -68,28 +94,34 @@ class PermissionCatalogue
     public static function defaultRoles(): array
     {
         $team = ['users.view', 'roles.view'];
+        $everywhere = ['all_branches.view'];
+        $look = ['shipments.view', 'branches.view'];
+        $desk = [...$look, 'shipments.create', 'shipments.update', 'merchants.view'];
+        $floor = [...$look, 'shipments.handle', 'shipments.exceptions'];
+        $branch = [...$desk, 'shipments.import', 'shipments.price', 'shipments.handle', 'shipments.deliver', 'shipments.exceptions', 'shipments.cancel', 'merchants.manage', 'operations.view', 'reports.view', 'reports.export'];
+        $shipping = [...array_keys(self::modules()['Shipments']), ...array_keys(self::modules()['Network']), ...array_keys(self::modules()['Reports'])];
         $role = fn (string $name, string $description, array $permissions = [], string $audience = 'staff') => compact('name', 'audience', 'description', 'permissions');
 
         return [
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
-                'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
+                ...$shipping, 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
                 'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
             ]),
-            'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', ['settings.view', ...$team]),
-            'regional_manager' => $role('Regional manager', 'Oversees the branches of one region', $team),
-            'branch_manager' => $role('Branch manager', 'Runs one branch and its staff', $team),
-            'booking_officer' => $role('Booking officer', 'Books shipments at the counter'),
-            'warehouse_officer' => $role('Warehouse officer', 'Receives and stores parcels'),
-            'sorting_officer' => $role('Sorting officer', 'Sorts and bags parcels'),
-            'dispatch_officer' => $role('Dispatch officer', 'Assigns riders and dispatches vehicles'),
-            'finance_manager' => $role('Finance manager', 'Approves settlements and closes periods', ['settings.view', 'subscription.view', 'audit.view']),
-            'accountant' => $role('Accountant', 'Posts entries, invoices and settlements', ['subscription.view']),
+            'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'settings.view', ...$team]),
+            'regional_manager' => $role('Regional manager', 'Oversees the branches of one region', [...$branch, ...$team]),
+            'branch_manager' => $role('Branch manager', 'Runs one branch and its staff', [...$branch, ...$team]),
+            'booking_officer' => $role('Booking officer', 'Books shipments at the counter', $desk),
+            'warehouse_officer' => $role('Warehouse officer', 'Receives and stores parcels', $floor),
+            'sorting_officer' => $role('Sorting officer', 'Sorts and bags parcels', $floor),
+            'dispatch_officer' => $role('Dispatch officer', 'Assigns riders and dispatches vehicles', [...$floor, 'shipments.deliver']),
+            'finance_manager' => $role('Finance manager', 'Approves settlements and closes periods', ['settings.view', 'subscription.view', 'audit.view', ...$everywhere, ...$look, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
+            'accountant' => $role('Accountant', 'Posts entries, invoices and settlements', ['subscription.view', ...$everywhere, ...$look, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
             'cashier' => $role('Cashier', 'Receives and counts cash'),
-            'franchise_owner' => $role('Franchise owner', 'Runs a franchise office'),
+            'franchise_owner' => $role('Franchise owner', 'Runs a franchise office', $branch),
             'pickup_rider' => $role('Pickup rider', 'Collects parcels from senders'),
             'delivery_rider' => $role('Delivery rider', 'Delivers parcels and collects cash'),
-            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims'),
+            'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update']),
             'auditor' => $role('Auditor', 'Reads everything, changes nothing', array_values(array_filter(self::keys(), self::isReadOnly(...)))),
             'merchant_admin' => $role('Merchant administrator', 'Manages a merchant account', [], 'merchant'),
             'merchant_employee' => $role('Merchant employee', 'Books and tracks for a merchant', [], 'merchant'),

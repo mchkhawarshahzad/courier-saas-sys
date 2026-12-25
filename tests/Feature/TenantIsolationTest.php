@@ -55,6 +55,9 @@ class TenantIsolationTest extends TestCase
             'account_tokens' => 'also serves platform admins; AccountTokens always filters by tenant',
             'audit_logs' => 'has its own scope because platform rows have no tenant',
             'role_permissions' => 'join table with composite foreign keys',
+            'branch_user' => 'join table with composite foreign keys',
+            'tracking_sequences' => 'counter; TrackingNumbers takes the tenant from the context',
+            'usage_counters' => 'counter; Entitlements takes the tenant as an argument',
             'role_user' => 'join table with composite foreign keys',
         ];
         $guarded = collect(File::allFiles(app_path()))

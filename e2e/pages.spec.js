@@ -4,9 +4,13 @@ import { admin, central, company, states } from './support.js';
 
 const owner = company('karakoram');
 const pages = {
-    guest: [central + '/', central + '/signup', admin + '/login', admin + '/forgot-password', owner + '/app/login', owner + '/app/set-password/gone', company('volta') + '/app/login'],
+    guest: [central + '/', central + '/signup', admin + '/login', admin + '/forgot-password', owner + '/app/login', owner + '/app/set-password/gone', company('volta') + '/app/login', owner + '/track', owner + '/track?n=TRK0000000000'],
     admin: ['/', '/companies', 'a company', 'a pending company', '/companies/new', '/plans', '/plans/create', 'a plan', '/announcements', '/announcements/create', '/admins', '/support-access', '/audit', '/settings', '/profile'],
-    owner: ['/app', '/app/staff', '/app/staff/new', 'a colleague', '/app/roles', '/app/roles/new', 'a role', '/app/settings', '/app/settings/regional', '/app/settings/branding', '/app/subscription', '/app/audit', '/app/support-access', '/app/setup/profile', '/app/setup/branding', '/app/setup/team', '/app/profile'],
+    owner: ['/app', '/app/staff', '/app/staff/new', 'a colleague', '/app/roles', '/app/roles/new', 'a role', '/app/settings', '/app/settings/regional', '/app/settings/branding', '/app/subscription', '/app/audit', '/app/support-access', '/app/setup/profile', '/app/setup/branding', '/app/setup/team', '/app/profile',
+        '/app?days=365', '/app/shipments', '/app/shipments?group=failed&place=origin', '/app/shipments/new', '/app/counter', 'a delivered shipment', 'an open shipment', 'a shipment to edit', '/app/shipments/update-many',
+        '/app/imports', '/app/branches', '/app/branches/new', 'a branch', 'a branch to edit', '/app/merchants', '/app/merchants/new', 'a merchant', 'a merchant to edit',
+        '/app/operations/services', '/app/operations/services/new', 'a service', '/app/operations/charges', '/app/operations/numbers', '/app/operations/statuses', '/app/operations/statuses/new', 'a status',
+        '/app/reports', '/app/reports/booking', '/app/reports/delivery', '/app/reports/undelivered', '/app/reports/ageing', '/app/reports/delayed', '/app/reports/lost-damaged', '/app/reports/branches', 'public tracking'],
 };
 /** Pages whose address contains an id: open the list and follow a link. */
 const viaList = {
@@ -14,6 +18,16 @@ const viaList = {
     'a pending company': ['/companies?status=pending', 'td a.main'],
     'a plan': ['/plans', 'main a[href$="/edit"]'],
     'a colleague': ['/app/staff?q=sara', 'main a[href*="/app/staff/0"]'],
+    'a delivered shipment': ['/app/shipments?group=delivered', 'td a.main'],
+    'an open shipment': ['/app/shipments?group=failed', 'td a.main'],
+    'a shipment to edit': ['an open shipment', 'main a[href$="/edit"]'],
+    'public tracking': ['a delivered shipment', 'main a[href*="/track?n="]'],
+    'a branch': ['/app/branches', 'td a.main'],
+    'a branch to edit': ['a branch', 'main a[href$="/edit"]'],
+    'a merchant': ['/app/merchants', 'td a.main'],
+    'a merchant to edit': ['a merchant', 'main a[href$="/edit"]'],
+    'a service': ['/app/operations/services', 'td a.main'],
+    'a status': ['/app/operations/statuses', 'td a.main'],
     'a role': ['/app/roles', 'main a[href*="/app/roles/0"]'],
 };
 
@@ -29,12 +43,13 @@ for (const [who, list] of Object.entries(pages)) {
                 // A 4xx page is reported in the console too; those statuses are asserted below.
                 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('status of 4')) errors.push(m.text()); });
 
-                let url = base + path;
-                if (viaList[path]) {
-                    const [from, link] = viaList[path];
-                    await page.goto(base + from);
-                    url = await page.locator(link).first().getAttribute('href');
-                }
+                const address = async (name) => {
+                    if (!viaList[name]) return base + name;
+                    const [from, link] = viaList[name];
+                    await page.goto(await address(from));
+                    return page.locator(link).first().getAttribute('href');
+                };
+                const url = await address(path);
                 const response = await page.goto(url);
                 expect(response.status()).toBe(url.includes('volta.') ? 403 : 200);
                 await page.evaluate(() => document.fonts.ready);

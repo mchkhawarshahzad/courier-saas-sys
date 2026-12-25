@@ -77,7 +77,7 @@
     </div>
 </div>
 <dialog class="palette" id="palette" aria-label="{{ __('Search') }}" data-pages="{{ $pages->toJson() }}" data-search="{{ $shell['search'] }}">
-    <input type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-label="{{ __('Search') }}" placeholder="{{ $area === 'platform' ? 'Company, page or action' : __('Person, role, page or action') }}" autocomplete="off">
+    <input type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-label="{{ __('Search') }}" placeholder="{{ $area === 'platform' ? 'Company, page or action' : __('Tracking number, name, page or action') }}" autocomplete="off">
     <ul id="palette-list" role="listbox" aria-label="{{ __('Results') }}"></ul>
     <p hidden>{{ __('Nothing found.') }}</p>
 </dialog>
