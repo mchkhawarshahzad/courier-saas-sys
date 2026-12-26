@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierAccount;
+use App\Modules\Carriers\Models\CarrierShipment;
 use App\Modules\Finance\Models\CashTransfer;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Models\Payment;
@@ -89,6 +91,15 @@ class MoneyRaceTest extends TestCase
         $this->in($t, fn () => app(PartnerStatements::class)->approve($this->staff($t, 'finance_manager'), PartnerStatement::query()->sole()));
         $this->assertSame(['ok' => 1, 'refused' => 3], $this->together('partner-pay'));
         $this->assertBooksRight($t);
+    }
+
+    public function test_a_parcel_is_given_to_one_carrier_only(): void
+    {
+        $t = $this->tenant;
+        $this->in($t, fn () => CarrierAccount::create(['carrier' => 'manual', 'name' => 'Local', 'credentials' => [], 'is_active' => true]));
+        $this->ready($t, $this->branch, ['merchant' => $this->merchant($t)->ulid]);
+        $this->assertSame(['ok' => 1, 'refused' => 3], $this->together('hand-to-carrier'));
+        $this->assertSame(1, $this->count_(CarrierShipment::class));
     }
 
     public function test_one_submission_sent_four_times_posts_once(): void

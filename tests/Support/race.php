@@ -11,6 +11,8 @@ use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\SubscriptionManager;
 use App\Modules\Branches\BranchManager;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Handovers;
+use App\Modules\Carriers\Models\CarrierAccount;
 use App\Modules\Dispatch\Dispatcher;
 use App\Modules\Finance\BillingRun;
 use App\Modules\Finance\CashDesk;
@@ -131,6 +133,7 @@ $action = match ($scenario) {
             'schedule' => fn () => $app->make(BillingRun::class)->run(),
             'payment' => fn () => $app->make(Payments::class)->record($actor, $merchant, Money::of('1000', 'PKR'), $branch, [], $id),
             'partner-prepare' => fn () => $app->make(PartnerStatements::class)->prepare($actor, Partner::query()->firstOrFail(), 'PKR', date('Y-m-d', time() + 86400), ['amount' => null, 'note' => null], $id),
+            'hand-to-carrier' => fn () => $app->make(Handovers::class)->book($actor, Shipment::query()->firstOrFail(), CarrierAccount::query()->firstOrFail(), ['number' => "N{$worker}"]),
             'partner-pay' => fn () => $app->make(PartnerStatements::class)->pay($actor, PartnerStatement::query()->firstOrFail(), $branch, null),
             'refund' => fn () => $app->make(Payouts::class)->refund($actor, $merchant, Money::of('1000', 'PKR'), $branch, null, $id),
         };

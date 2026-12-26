@@ -99,6 +99,8 @@ class LedgerAudit
 
         $expected = [
             'rider_cash' => ['rider', $by($collected(['rider']), 'rider_id', 'SUM(amount)')],
+            // Cash of statements that are approved is set off against what we owe.
+            'partner_cash' => ['partner', $by($collected(['partner'])->whereNotExists(fn ($q) => $q->from('partner_statements as s')->whereColumn('s.id', 'cash_collections.partner_statement_id')->where('s.status', 'approved')), 'partner_id', 'SUM(amount)')],
             'awaiting_count' => ['branch', $by($on('cash_transfers')->where('kind', 'handover')->where('status', 'sent'), 'to_branch_id', 'SUM(amount)')],
             'cash_in_transit' => ['branch', $by($on('cash_transfers')->where('kind', 'remittance')->where('status', 'sent'), 'from_branch_id', 'SUM(amount)')],
             'rider_differences' => ['rider', $by($on('cash_differences')->whereNotNull('rider_id')->where('status', 'open'), 'rider_id', '-SUM(amount)')],
@@ -109,10 +111,11 @@ class LedgerAudit
             // What riders and counters collected, less what approved settlements and payouts took.
             'cod_payable' => ['merchant', $by($on('cash_collections')->where('state', '!=', 'reversed')->whereNotNull('merchant_id')
                 ->whereNotExists(fn ($q) => $q->from('settlement_items as i')->join('settlements as s', 's.id', '=', 'i.settlement_id')->whereColumn('i.live_cash_collection', 'cash_collections.id')->whereIn('s.status', ['approved', 'part_paid', 'completed'])), 'merchant_id', '-SUM(cod_amount)')],
-            // Everything earned and not taken back, and what was added by hand, less what was paid.
+            // Everything earned or charged and not taken back, and what was added by hand, less cash set off and what was paid.
             'partner_payable' => ['partner', $by(DB::query()->fromSub($on('commission_entries')->select('partner_id', 'currency')->selectRaw('-amount as v')
-                ->unionAll($on('partner_statements')->where('status', 'approved')->select('partner_id', 'currency')->selectRaw('-adjustment as v'))
-                ->unionAll($on('partner_statements')->where('status', 'paid')->select('partner_id', 'currency')->selectRaw('net - adjustment as v')), 'x'), 'partner_id', 'SUM(v)')],
+                ->unionAll($on('carrier_invoices')->where('state', 'posted')->whereNotNull('partner_id')->select('partner_id', 'currency')->selectRaw('-accepted as v'))
+                ->unionAll($on('partner_statements')->where('status', 'approved')->select('partner_id', 'currency')->selectRaw('collected - adjustment as v'))
+                ->unionAll($on('partner_statements')->where('status', 'paid')->select('partner_id', 'currency')->selectRaw('net + collected - adjustment as v')), 'x'), 'partner_id', 'SUM(v)')],
             'suppliers' => ['supplier', $by($on('expenses')->where('paid_from', 'unpaid')->whereNull('paid_on')->where('is_reversed', false), 'supplier_id', '-SUM(amount)')],
         ];
         $problems = [];

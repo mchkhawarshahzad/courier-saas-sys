@@ -12,6 +12,7 @@ use App\Modules\Hub\Models\BagItem;
 use App\Modules\Hub\Models\ManifestItem;
 use App\Modules\Identity\Models\User;
 use App\Modules\Shipments\Custody;
+use App\Modules\Shipments\Engagements;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Holder;
 use App\Modules\Shipments\Models\Shipment;
@@ -184,6 +185,10 @@ class Bags
     /** Rules a parcel must meet to travel from one branch to another, in a bag or loose. */
     public function assertFits(ShipmentPiece $piece, Shipment $shipment, Branch $from, Branch $to, string $kind): void
     {
+        if ($carrier = Engagements::carrier($shipment)) {
+            throw new DomainRuleViolation(__(':code is given to :carrier. Cancel it there first.', ['code' => $piece->barcode, 'carrier' => $carrier]));
+        }
+
         $code = ['code' => $piece->barcode];
 
         if (! $piece->isAt($from)) {

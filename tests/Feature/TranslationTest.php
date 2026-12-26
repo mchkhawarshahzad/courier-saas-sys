@@ -6,6 +6,7 @@ use App\Modules\Api\Models\ApiKey;
 use App\Modules\Api\Models\WebhookDelivery;
 use App\Modules\Api\Webhooks;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\CarrierProgress;
 use App\Modules\Customs\Models\CustomsDeclaration;
 use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
@@ -71,7 +72,7 @@ class TranslationTest extends TestCase
         'app/Modules/Identity/Http/PasswordController.php', 'app/Modules/Identity/Http/ProfileController.php', 'app/Modules/Identity/Http/SignInController.php', 'app/Modules/Identity/Notifications/PasswordResetLink.php',
         'app/Modules/Pricing/Quoter.php', 'app/Modules/Reports', 'app/Modules/Shipments/Import', 'app/Modules/Shipments/BookingRules.php', 'app/Modules/Shipments/ShipmentBooker.php', 'app/Modules/Shipments/StatusMachine.php',
         'app/Modules/Shipments/Http/BookingForm.php', 'app/Modules/Shipments/Http/ImportController.php', 'app/Modules/Shipments/Http/TrackingController.php', 'app/Core/Mail',
-        'resources/views/customs', 'app/Modules/Customs/Customs.php', 'app/Modules/Customs/CustomsRules.php', 'app/Modules/Customs/Http/CustomsController.php', 'app/Modules/Customs/Models',
+        'resources/views/tenant/carriers/_way.blade.php', 'resources/views/customs', 'app/Modules/Customs/Customs.php', 'app/Modules/Customs/CustomsRules.php', 'app/Modules/Customs/Http/CustomsController.php', 'app/Modules/Customs/Models',
         'app/Modules/Shops', 'app/Modules/Api/Webhooks.php', 'app/Modules/Api/ApiKeys.php', 'app/Modules/Api/Http/PortalApiController.php', 'app/Modules/Api/Http/DocsController.php', 'app/Modules/Api/Notifications', 'app/Modules/Messaging/Http/InboxController.php', 'app/Modules/Messaging/Http/HookController.php', 'app/Core/Http/PublicAddress.php',
     ];
 
@@ -85,7 +86,7 @@ class TranslationTest extends TestCase
     public function test_texts_in_the_code_are_translated(string $locale): void
     {
         $known = json_decode(File::get(lang_path("{$locale}.json")), true, flags: JSON_THROW_ON_ERROR);
-        $keys = [...self::keysIn(self::PLACES), ...self::scriptKeys()];
+        $keys = [...self::keysIn(self::PLACES), ...self::scriptKeys(), ...array_column(CarrierProgress::GROUPS, 1)];
 
         $this->assertSame([], array_values(array_unique(array_filter($keys, fn ($key) => ! isset($known[$key])))));
 

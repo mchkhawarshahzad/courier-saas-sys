@@ -5,8 +5,10 @@ namespace App\Modules\Carriers\Models;
 use App\Core\Support\HasPublicId;
 use App\Modules\Carriers\CarrierAdapter;
 use App\Modules\Carriers\CarrierCatalogue;
+use App\Modules\Partners\Models\Partner;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -26,6 +28,17 @@ class CarrierAccount extends Model
     protected $attributes = ['is_active' => false];
 
     protected $casts = ['credentials' => 'encrypted:array', 'is_active' => 'boolean', 'checked_at' => 'datetime'];
+
+    /** @return BelongsTo<Partner, $this> who settles cash and charges */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
+    public function can(string $what): bool
+    {
+        return in_array($what, CarrierCatalogue::ALL[$this->carrier]::CAN, true);
+    }
 
     public function adapter(): CarrierAdapter
     {

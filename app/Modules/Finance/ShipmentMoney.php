@@ -11,6 +11,7 @@ use App\Modules\Finance\Models\MerchantCharge;
 use App\Modules\Finance\Models\RiderEarning;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Partners\Models\Partner;
 use App\Modules\Pricing\PriceBook;
 use App\Modules\Pricing\Quoter;
 use App\Modules\Returns\Models\ShipmentReturn;
@@ -111,7 +112,7 @@ class ShipmentMoney
      *
      * @param  array{cod: Money, charges: Money, return: Money, return_tax: Money, total: Money}  $due
      */
-    public function handedOver(Shipment $shipment, array $due, Money $collected, bool $back, User $user, ?Rider $rider, ?Branch $branch): void
+    public function handedOver(Shipment $shipment, array $due, Money $collected, bool $back, User $user, ?Rider $rider, ?Branch $branch, ?Partner $partner = null): void
     {
         $charges = $due['charges']->plus($due['return'])->plus($due['return_tax']);
 
@@ -120,7 +121,7 @@ class ShipmentMoney
                 throw new DomainRuleViolation(__('The delivery charges of :amount are paid first, also when only some pieces are taken.', ['amount' => $charges->format()]));
             }
 
-            $this->collect($shipment, $back ? 'return' : 'delivery', $collected->minus($charges), $due['charges'], $user, $rider, $branch, $due['return'], $due['return_tax']);
+            $this->collect($shipment, $back ? 'return' : 'delivery', $collected->minus($charges), $due['charges'], $user, $rider, $branch, $due['return'], $due['return_tax'], $partner);
         } elseif (! $charges->isZero()) {
             throw new DomainRuleViolation(__('The delivery charges of :amount are paid first, also when only some pieces are taken.', ['amount' => $charges->format()]));
         }
@@ -293,7 +294,7 @@ class ShipmentMoney
         $this->ledger->post(self::income($posting, $shipment, $zero->minus($charge->money('net')), $zero->minus($charge->money('tax')), $kind === 'return'));
     }
 
-    private function collect(Shipment $shipment, string $kind, Money $cod, Money $charges, User $user, ?Rider $rider, ?Branch $branch, ?Money $return = null, ?Money $returnTax = null): void
+    private function collect(Shipment $shipment, string $kind, Money $cod, Money $charges, User $user, ?Rider $rider, ?Branch $branch, ?Money $return = null, ?Money $returnTax = null, ?Partner $partner = null): void
     {
         $zero = Money::zero($shipment->currency);
         $branch = $rider ? $rider->branch : ($branch ?? $shipment->location ?? $shipment->destination ?? $shipment->origin);
@@ -305,11 +306,11 @@ class ShipmentMoney
         }
 
         $collection = CashCollection::create([
-            'shipment_id' => $shipment->id, 'kind' => $kind, 'merchant_id' => $shipment->merchant_id, 'rider_id' => $rider?->id, 'branch_id' => $branch->id, 'currency' => $shipment->currency,
-            'cod_amount' => $cod->amount(), 'charge_amount' => $charges->plus($extra)->amount(), 'amount' => $amount->amount(), 'state' => $rider ? 'rider' : 'branch', 'collected_by' => $user->id, 'collected_at' => now(),
+            'shipment_id' => $shipment->id, 'kind' => $kind, 'merchant_id' => $shipment->merchant_id, 'rider_id' => $rider?->id, 'partner_id' => $partner?->id, 'branch_id' => $branch->id, 'currency' => $shipment->currency,
+            'cod_amount' => $cod->amount(), 'charge_amount' => $charges->plus($extra)->amount(), 'amount' => $amount->amount(), 'state' => $partner ? 'partner' : ($rider ? 'rider' : 'branch'), 'collected_by' => $user->id, 'collected_at' => now(),
         ]);
         $posting = (new Posting('collection', $collection->id, 'collected', "Cash for {$shipment->tracking_no}"))
-            ->debit($rider ? 'rider_cash' : 'branch_cash', $amount, $rider ? ['rider', $rider->id] : ['branch', $branch->id])
+            ->debit($partner ? 'partner_cash' : ($rider ? 'rider_cash' : 'branch_cash'), $amount, $partner ? ['partner', $partner->id] : ($rider ? ['rider', $rider->id] : ['branch', $branch->id]))
             ->credit('cod_payable', $cod, self::owner($shipment));
 
         if (! $charges->isZero()) {
@@ -327,7 +328,7 @@ class ShipmentMoney
     /** Whoever holds the money gives it back. */
     private function undoCollection(Shipment $shipment, string $kind): void
     {
-        $collection = CashCollection::query()->with('handover', 'remittance')->where('live_shipment', $shipment->id)->where('kind', $kind)->lockForUpdate()->first();
+        $collection = CashCollection::query()->with('handover', 'remittance', 'statement')->where('live_shipment', $shipment->id)->where('kind', $kind)->lockForUpdate()->first();
 
         if (! $collection) {
             return;
@@ -336,6 +337,7 @@ class ShipmentMoney
         $settled = $collection->settled()->with('settlement')->first()?->settlement->number ?? $collection->payout()->value('number');
         $busy = match (true) {
             $settled !== null => $settled,
+            $collection->partner_statement_id !== null => $collection->statement->number ?? '',
             $collection->state === 'handed' => $collection->handover->number,
             $kind !== 'sender' && in_array($collection->state, ['transit', 'reconciled'], true) => $collection->remittance->number ?? '',
             default => null,
@@ -347,8 +349,12 @@ class ShipmentMoney
 
         $posted = JournalEntry::query()->with('lines.account')->where('source_type', 'collection')->where('source_id', $collection->id)->where('purpose', 'collected')->firstOrFail();
         $posting = new Posting('collection', $collection->id, 'undone', "Cash given back for {$shipment->tracking_no}");
-        $rider = $collection->state === 'rider';
-        $posting->credit($rider ? 'rider_cash' : 'branch_cash', $collection->money('amount'), $rider ? ['rider', $collection->rider_id] : ['branch', $collection->branch_id]);
+        [$account, $party] = match ($collection->state) {
+            'rider' => ['rider_cash', ['rider', (int) $collection->rider_id]],
+            'partner' => ['partner_cash', ['partner', (int) $collection->partner_id]],
+            default => ['branch_cash', ['branch', $collection->branch_id]],
+        };
+        $posting->credit($account, $collection->money('amount'), $party);
 
         foreach ($posted->lines->filter(fn ($l) => $l->currency === $collection->currency && ! $l->account->isDebit()) as $line) {
             $posting->debit($line->account, Money::of($line->credit, $line->currency), $line->party_type ? [$line->party_type, (int) $line->party_id] : null, $line->branch_id, $line->service_type_id);

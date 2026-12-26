@@ -16,7 +16,7 @@ class CustodyEvent extends Model
     /** Why a piece changed hands. */
     public const CAUSES = [
         'start' => 'Booked', 'status' => 'Status changed', 'correction' => 'Status corrected', 'run' => 'Rider run', 'delivery' => 'Delivery', 'scan' => 'Scanned in',
-        'manifest' => 'Manifest', 'settlement' => 'Difference settled', 'bag' => 'Bag opened', 'return' => 'Return',
+        'manifest' => 'Manifest', 'settlement' => 'Difference settled', 'bag' => 'Bag opened', 'return' => 'Return', 'carrier' => 'Carrier',
     ];
 
     public $timestamps = false;

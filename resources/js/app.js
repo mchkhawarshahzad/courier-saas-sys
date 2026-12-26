@@ -11,6 +11,7 @@ import { startScan } from './modules/scan';
 import { startHandOver } from './modules/hand-over';
 import { startMaps } from './modules/maps';
 import { startLive } from './modules/live';
+import { startRates } from './modules/rates';
 
 startTheme();
 startSidebar();
@@ -22,6 +23,7 @@ startCharts();
 startSignup();
 startHandOver();
 startMaps();
+startRates();
 startLive();
 
 // A form inside a dialog came back with errors: show it again.

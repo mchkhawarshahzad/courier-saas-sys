@@ -212,7 +212,7 @@ class BooksController
         $names = [];
 
         foreach ($entry->lines->whereNotNull('party_type')->groupBy('party_type') as $type => $lines) {
-            [$table, $column] = ['merchant' => ['merchants', 'business_name'], 'branch' => ['branches', 'name'], 'bank' => ['bank_accounts', 'name'], 'supplier' => ['suppliers', 'name'], 'sender' => ['shipments', 'tracking_no'], 'rider' => ['riders', '']][$type];
+            [$table, $column] = ['merchant' => ['merchants', 'business_name'], 'branch' => ['branches', 'name'], 'bank' => ['bank_accounts', 'name'], 'supplier' => ['suppliers', 'name'], 'sender' => ['shipments', 'tracking_no'], 'rider' => ['riders', ''], 'partner' => ['partners', 'name']][$type];
             $query = DB::table($table)->where("{$table}.tenant_id", $entry->tenant_id)->whereIn("{$table}.id", $lines->pluck('party_id'));
             $found = $type === 'rider' ? $query->join('users', 'users.id', '=', 'riders.user_id')->pluck('users.name', 'riders.id') : $query->pluck($column, 'id');
 

@@ -13,6 +13,7 @@ use App\Modules\Hub\Models\ManifestItem;
 use App\Modules\Hub\Models\Trip;
 use App\Modules\Identity\Models\User;
 use App\Modules\Shipments\Custody;
+use App\Modules\Shipments\Engagements;
 use App\Modules\Shipments\Holder;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentPiece;
@@ -311,6 +312,10 @@ class Manifests
     /** It is here, whatever the lists say. Other lists that wait for it are put right. */
     private function acceptExtra(ShipmentPiece $piece, Shipment $shipment, Manifest $manifest): void
     {
+        if ($carrier = Engagements::carrier($shipment)) {
+            throw new DomainRuleViolation(__(':code is given to :carrier. Cancel it there first.', ['code' => $piece->barcode, 'carrier' => $carrier]));
+        }
+
         if ($shipment->isClosed() || $piece->holder_type === 'lost') {
             throw new DomainRuleViolation(__(':code is closed or was recorded as lost. Correct the shipment first.', ['code' => $piece->barcode]));
         }

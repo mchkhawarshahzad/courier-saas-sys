@@ -5,6 +5,8 @@ namespace App\Modules\Dispatch;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
 use App\Core\Support\Moment;
+use App\Modules\Carriers\CarrierProgress;
+use App\Modules\Carriers\Models\CarrierShipment;
 use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\DeliverySettings;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
@@ -15,6 +17,7 @@ use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\Returns\Splitter;
 use App\Modules\Shipments\Engagements;
 use App\Modules\Shipments\Enums\StatusCategory;
+use App\Modules\Shipments\Holder;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentPiece;
 use App\Modules\Shipments\ReturnRecords;
@@ -22,6 +25,7 @@ use App\Modules\Shipments\StatusMachine;
 use App\Tenancy\Files\StoredFile;
 use App\Tenancy\Files\TenantStorage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
@@ -105,6 +109,27 @@ class DeliveryRecorder
 
             return $proof;
         }, attempts: 3);
+    }
+
+    /**
+     * Delivered by another carrier, which reports it. Its own proof stays with it, so ours says only who told us.
+     *
+     * @param  array{operation_id: string, actor: string, at: Carbon, place: ?string, holder?: Holder, quiet: bool}  $details
+     */
+    public function carried(Shipment $locked, CarrierShipment $handover, ?string $recipient, array $details): void
+    {
+        $owed = $this->money->due($locked, false);
+        $attempt = DeliveryAttempt::create(['shipment_id' => $locked->id, 'user_id' => $handover->user_id, 'kind' => 'delivery', 'outcome' => 'done', 'note' => $handover->number, 'operation_id' => $details['operation_id'], 'occurred_at' => $details['at']]);
+        // The receiver has it now, not the carrier.
+        unset($details['holder']);
+        $this->machine->reach($locked, ['delivered'], $handover->user, [...$details, 'received_by' => $recipient, 'cause' => 'delivery'], CarrierProgress::VIA);
+        ProofOfDelivery::create([
+            'attempt_id' => $attempt->id, 'shipment_id' => $locked->id, 'recipient' => $recipient ?? __('Reported by :name', ['name' => $handover->account->name]), 'amount_due' => $owed['total']->amount(), 'amount_collected' => $owed['total']->amount(),
+            'currency' => $locked->currency, 'pieces' => $locked->piece_count, 'pieces_total' => $locked->piece_count, 'delivered_by' => $handover->account->name, 'delivered_at' => $locked->delivered_at,
+        ]);
+        DB::table('delivery_codes')->where('shipment_id', $locked->id)->delete();
+        $this->money->handedOver($locked, $owed, $owed['total'], false, $handover->user, null, $handover->branch, $handover->partner);
+        OperationsChanged::announce('runs');
     }
 
     /** The rider app has sent its files before the delivery itself. */

@@ -41,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([
         __DIR__.'/../app/Modules/Api/Console',
         __DIR__.'/../app/Modules/Billing/Console',
+        __DIR__.'/../app/Modules/Carriers/Console',
         __DIR__.'/../app/Modules/Messaging/Console',
         __DIR__.'/../app/Modules/Finance/Console',
         __DIR__.'/../app/Modules/Identity/Console',

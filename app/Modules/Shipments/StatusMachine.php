@@ -18,6 +18,7 @@ use App\Modules\Shipments\Models\ShipmentEvent;
 use App\Modules\Shipments\Models\ShipmentStatus;
 use App\Modules\Shipments\Models\ShipmentStatusRule;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
@@ -114,7 +115,7 @@ class StatusMachine
      *
      * @param  list<string>  $targets  the first one that can be reached is used
      * @param  list<string>  $via
-     * @param  array{operation_id: string, branch?: ?Branch, remarks?: ?string, received_by?: ?string, holder?: ?Holder, position?: ?array{0: float|string, 1: float|string}, cause?: string}  $details
+     * @param  array{operation_id: string, branch?: ?Branch, remarks?: ?string, received_by?: ?string, holder?: ?Holder, position?: ?array{0: float|string, 1: float|string}, cause?: string, actor?: string, place?: ?string, at?: Carbon, quiet?: bool}  $details  "quiet" hides the steps on the way from customers
      */
     public function reach(Shipment $shipment, array $targets, User $user, array $details, array $via = []): ?ShipmentEvent
     {
@@ -287,10 +288,16 @@ class StatusMachine
         return $branch;
     }
 
-    /** @param  array{operation_id: string, remarks?: ?string, received_by?: ?string, holder?: ?Holder, position?: ?array{0: float|string, 1: float|string}, cause?: string, keep?: bool}  $details */
+    /** @param  array{operation_id: string, remarks?: ?string, received_by?: ?string, holder?: ?Holder, position?: ?array{0: float|string, 1: float|string}, cause?: string, keep?: bool, actor?: string, place?: ?string, at?: Carbon, quiet?: bool}  $details */
     private function record(Shipment $original, Shipment $shipment, ShipmentStatus $status, string $kind, User $user, ?Branch $branch, array $details, ?int $location = null): ShipmentEvent
     {
         $now = Moment::now();
+
+        // A carrier reports later than it happened, but never before what we know already.
+        if (isset($details['at']) && $details['at']->lt($now)) {
+            $now = $details['at']->max($shipment->status_changed_at);
+        }
+
         $category = $status->category;
         $before = $shipment->category;
 
@@ -300,8 +307,8 @@ class StatusMachine
 
         $event = ShipmentEvent::create([
             'shipment_id' => $shipment->id, 'kind' => $kind, 'from_status' => $shipment->status, 'to_status' => $status->code, 'category' => $category,
-            'branch_id' => $branch?->id, 'user_id' => $user->id, 'actor_name' => $user->name, 'remarks' => $details['remarks'] ?? null,
-            'received_by' => $details['received_by'] ?? null, 'latitude' => $details['position'][0] ?? null, 'longitude' => $details['position'][1] ?? null, 'is_public' => $status->is_public, 'operation_id' => $details['operation_id'], 'occurred_at' => $now,
+            'branch_id' => $branch?->id, 'place' => $details['place'] ?? null, 'user_id' => $user->id, 'actor_name' => $details['actor'] ?? $user->name, 'remarks' => $details['remarks'] ?? null,
+            'received_by' => $details['received_by'] ?? null, 'latitude' => $details['position'][0] ?? null, 'longitude' => $details['position'][1] ?? null, 'is_public' => $status->is_public && ! (($details['quiet'] ?? false) && ($details['keep'] ?? false)), 'operation_id' => $details['operation_id'], 'occurred_at' => $now,
         ]);
 
         $shipment->update([

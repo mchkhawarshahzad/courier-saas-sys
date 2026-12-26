@@ -1506,5 +1506,12 @@
     "Certificate of origin": "سرٹیفکیٹ آف اوریجن",
     "Import licence": "امپورٹ لائسنس",
     "Export licence": "ایکسپورٹ لائسنس",
-    "After booking, declare the goods for customs. The parcel cannot leave without it.": "بکنگ کے بعد کسٹمز کے لیے سامان ظاہر کریں۔ اس کے بغیر پارسل روانہ نہیں ہو سکتا۔"
+    "After booking, declare the goods for customs. The parcel cannot leave without it.": "بکنگ کے بعد کسٹمز کے لیے سامان ظاہر کریں۔ اس کے بغیر پارسل روانہ نہیں ہو سکتا۔",
+    "Reported by :name": "اطلاع دی: :name",
+    "On the way with our partner": "ہمارے پارٹنر کے ساتھ راستے میں",
+    "On the way": "راستے میں",
+    "Arrived at a branch of theirs": "ان کی ایک برانچ پہنچ گیا",
+    "Could not be delivered": "ڈیلیور نہیں ہو سکا",
+    "On the way back to us": "ہماری طرف واپس آ رہا ہے",
+    "Back at our branch": "ہماری برانچ واپس آ گیا"
 }

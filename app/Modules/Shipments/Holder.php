@@ -3,14 +3,15 @@
 namespace App\Modules\Shipments;
 
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierAccount;
 use App\Modules\Hub\Models\Manifest;
 use App\Modules\Identity\Models\User;
 use App\Modules\Shipments\Models\Shipment;
 
-/** Who has a piece: the sender, a person, a branch, a manifest on the road, the receiver, or nobody. */
+/** Who has a piece: the sender, a person, a branch, a manifest on the road, another carrier, the receiver, or nobody. */
 final readonly class Holder
 {
-    public const LABELS = ['sender' => 'Sender', 'person' => 'Person', 'branch' => 'Branch', 'manifest' => 'Manifest', 'transit' => 'On the way', 'receiver' => 'Receiver', 'lost' => 'Lost'];
+    public const LABELS = ['sender' => 'Sender', 'person' => 'Person', 'branch' => 'Branch', 'manifest' => 'Manifest', 'transit' => 'On the way', 'carrier' => 'Carrier', 'receiver' => 'Receiver', 'lost' => 'Lost'];
 
     private function __construct(public string $type, public ?int $id, public string $name) {}
 
@@ -42,6 +43,11 @@ final readonly class Holder
     public static function transit(): self
     {
         return new self('transit', null, 'On the way');
+    }
+
+    public static function carrier(CarrierAccount $account): self
+    {
+        return new self('carrier', $account->id, $account->name);
     }
 
     public static function lost(): self

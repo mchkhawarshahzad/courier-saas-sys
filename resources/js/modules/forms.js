@@ -174,7 +174,12 @@ function dependentFields() {
     document.querySelectorAll('select[data-shows]').forEach((select) => {
         const target = select.form.querySelector(`[data-shown="${select.dataset.shows}"]`);
         const values = select.dataset.showsFor.split(' ');
-        const sync = () => { if (target) target.hidden = !values.includes(select.value); };
+        // Or one block for each value: data-shown="x-a", data-shown="x-b". What is hidden is not sent.
+        const blocks = select.form.querySelectorAll(`fieldset[data-shown^="${select.dataset.shows}-"]`);
+        const sync = () => {
+            if (target) target.hidden = !values.includes(select.value);
+            blocks.forEach((block) => { block.hidden = block.disabled = block.dataset.shown !== `${select.dataset.shows}-${select.value}`; });
+        };
         select.addEventListener('change', sync);
         sync();
     });

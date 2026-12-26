@@ -4,6 +4,7 @@ namespace App\Modules\Api\Http;
 
 use App\Core\Money\Money;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierEvent;
 use App\Modules\Finance\Models\CashCollection;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Models\Settlement;
@@ -58,7 +59,8 @@ class Shape
         return [
             'number' => $s->tracking_no, 'status' => $s->status, 'status_label' => $this->label($s->status), 'status_group' => $s->category->value,
             'expected_delivery_at' => self::time($s->expected_delivery_at), 'delivered_at' => self::time($s->delivered_at),
-            'events' => $s->events->where('is_public', true)->map(fn (ShipmentEvent $e) => ['status' => $e->to_status, 'status_label' => $this->label($e->to_status), 'status_group' => $e->category->value, 'at' => self::time($e->occurred_at), 'city' => $e->branch?->city])->values()->all(),
+            'events' => $s->events->where('is_public', true)->map(fn (ShipmentEvent $e) => ['status' => $e->to_status, 'status_label' => $this->label($e->to_status), 'status_group' => $e->category->value, 'at' => self::time($e->occurred_at), 'city' => $e->branch->city ?? $e->place])->values()->all(),
+            'movements' => $s->carrierEvents->reject(fn (CarrierEvent $e) => in_array($e->group, ['booked', 'cancelled'], true))->map(fn (CarrierEvent $e) => ['at' => self::time($e->happened_at), 'text' => $e->words, 'place' => $e->place])->values()->all(),
         ];
     }
 

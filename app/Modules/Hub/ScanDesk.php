@@ -38,7 +38,7 @@ class ScanDesk
                 'person' => $this->runs->handBack($shipment, $piece, $branch, $actor),
                 'branch' => throw new DomainRuleViolation(__(':code belongs to the stock of :branch. It must come with a manifest from there.', ['code' => $piece->barcode, 'branch' => Branch::query()->find($piece->holder_id)?->title()])),
                 'lost' => throw new DomainRuleViolation(__(':code was recorded as lost. Correct the shipment first.', ['code' => $piece->barcode])),
-                'manifest' => Engagements::assertFree($shipment),
+                'manifest', 'carrier' => Engagements::assertFree($shipment),
                 default => $this->fromOutside($shipment, $piece, $branch, $actor),
             };
             $this->movement->arrived($shipment->refresh(), $branch, $actor, $operation);

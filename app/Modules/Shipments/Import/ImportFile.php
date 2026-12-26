@@ -18,6 +18,34 @@ class ImportFile
     /** @return Generator<int, array<string, string>> row number in the file => values by column name */
     public static function rows(string $path, bool $isExcel, bool $hasMerchant): Generator
     {
+        $headers = null;
+
+        foreach (self::table($path, $isExcel) as $number => $cells) {
+            if ($headers === null) {
+                $headers = array_map(ImportColumns::header(...), $cells);
+
+                if ($missing = ImportColumns::missing($headers, $hasMerchant)) {
+                    throw new DomainRuleViolation(__('These columns are missing: :columns.', ['columns' => implode(', ', $missing)]));
+                }
+
+                continue;
+            }
+
+            $values = [];
+
+            foreach ($headers as $i => $header) {
+                if (isset(ImportColumns::COLUMNS[$header]) && ($cells[$i] ?? '') !== '') {
+                    $values[$header] = $cells[$i];
+                }
+            }
+
+            yield $number => $values;
+        }
+    }
+
+    /** @return Generator<int, list<string>> row number in the file => cells of every row that is not empty, the headings first */
+    public static function table(string $path, bool $isExcel): Generator
+    {
         $reader = $isExcel ? new XlsxReader : self::csv($path);
 
         try {
@@ -27,8 +55,7 @@ class ImportFile
         }
 
         try {
-            $headers = null;
-            $count = 0;
+            $count = -1;
 
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $number => $row) {
@@ -38,35 +65,17 @@ class ImportFile
                         continue;
                     }
 
-                    if ($headers === null) {
-                        $headers = array_map(ImportColumns::header(...), $cells);
-
-                        if ($missing = ImportColumns::missing($headers, $hasMerchant)) {
-                            throw new DomainRuleViolation(__('These columns are missing: :columns.', ['columns' => implode(', ', $missing)]));
-                        }
-
-                        continue;
-                    }
-
                     if (++$count > self::MAX_ROWS) {
                         throw new DomainRuleViolation(__('A file can have up to :count rows. Split it into several files.', ['count' => number_format(self::MAX_ROWS)]));
                     }
 
-                    $values = [];
-
-                    foreach ($headers as $i => $header) {
-                        if (isset(ImportColumns::COLUMNS[$header]) && ($cells[$i] ?? '') !== '') {
-                            $values[$header] = $cells[$i];
-                        }
-                    }
-
-                    yield (int) $number => $values;
+                    yield (int) $number => $cells;
                 }
 
                 break; // Only the first sheet.
             }
 
-            if ($count === 0) {
+            if ($count < 1) {
                 throw new DomainRuleViolation(__('The file has no rows under its headings.'));
             }
         } finally {

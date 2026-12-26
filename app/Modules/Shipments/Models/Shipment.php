@@ -7,6 +7,8 @@ use App\Core\Support\HasPublicId;
 use App\Core\Support\Regions;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierEvent;
+use App\Modules\Carriers\Models\CarrierShipment;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
 use App\Modules\Dispatch\Models\RunStop;
 use App\Modules\Identity\Enums\UserType;
@@ -19,6 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -149,6 +152,12 @@ class Shipment extends Model
     public function charges(): HasMany
     {
         return $this->hasMany(ShipmentCharge::class)->orderBy('position');
+    }
+
+    /** @return HasManyThrough<CarrierEvent, CarrierShipment, $this> what other carriers reported about it */
+    public function carrierEvents(): HasManyThrough
+    {
+        return $this->hasManyThrough(CarrierEvent::class, CarrierShipment::class, 'shipment_id', 'handover_id')->orderBy('happened_at')->orderBy('carrier_events.id');
     }
 
     /** @return HasMany<ShipmentEvent, $this> */

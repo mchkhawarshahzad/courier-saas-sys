@@ -7,6 +7,7 @@ use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierInvoice;
 use App\Modules\Finance\Models\BankAccount;
 use App\Modules\Finance\Models\Expense;
 use App\Modules\Finance\Models\JournalEntry;
@@ -33,7 +34,7 @@ class Books
             [$net, $tax] = [Money::of($data['net'], $data['currency']), Money::of($data['tax'] ?? '0', $data['currency'])];
             $total = $net->plus($tax);
 
-            if ($account->type !== 'expense' || $account->purpose !== null || ! $account->is_active) {
+            if ($account->type !== 'expense' || ! in_array($account->purpose, [null, 'carrier_costs'], true) || ! $account->is_active) {
                 throw new DomainRuleViolation(__('Choose an expense account.'));
             }
 
@@ -84,6 +85,10 @@ class Books
 
             if ($e->is_reversed) {
                 throw new DomainRuleViolation(__('This expense has been reversed already.'));
+            }
+
+            if (CarrierInvoice::query()->where('expense_id', $e->id)->where('state', 'posted')->exists()) {
+                throw new DomainRuleViolation(__('It belongs to the invoice of a carrier. Discard that instead.'));
             }
 
             $e->update(['is_reversed' => true]);

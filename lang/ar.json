@@ -1506,5 +1506,12 @@
     "Certificate of origin": "شهادة منشأ",
     "Import licence": "رخصة استيراد",
     "Export licence": "رخصة تصدير",
-    "After booking, declare the goods for customs. The parcel cannot leave without it.": "بعد الحجز، صرّح عن البضائع للجمارك. لا يمكن للطرد أن يغادر بدون ذلك."
+    "After booking, declare the goods for customs. The parcel cannot leave without it.": "بعد الحجز، صرّح عن البضائع للجمارك. لا يمكن للطرد أن يغادر بدون ذلك.",
+    "Reported by :name": "أبلغ عنها :name",
+    "On the way with our partner": "في الطريق مع شريكنا",
+    "On the way": "في الطريق",
+    "Arrived at a branch of theirs": "وصل إلى أحد فروعهم",
+    "Could not be delivered": "تعذّر التسليم",
+    "On the way back to us": "في طريق العودة إلينا",
+    "Back at our branch": "عاد إلى فرعنا"
 }

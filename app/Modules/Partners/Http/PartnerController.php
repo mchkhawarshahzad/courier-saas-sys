@@ -4,6 +4,7 @@ namespace App\Modules\Partners\Http;
 
 use App\Core\Support\Period;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierAccount;
 use App\Modules\Finance\Document;
 use App\Modules\Finance\Ledger;
 use App\Modules\Finance\Models\LedgerBalance;
@@ -59,7 +60,7 @@ class PartnerController
             'p' => $partner->load('owner', 'agreements.rules.service', 'agreements.file'), 'today' => $this->ledger->today(), 'operation' => (string) Str::uuid(),
             'month' => $partner->kind === 'franchise' ? (new FranchisePerformance)->of($partner, new ReportFilters($request->user(), Period::lastDays(30))) : null,
             'owed' => $this->owed([$partner->id])[$partner->id] ?? collect(),
-            'open' => CommissionEntry::query()->where('partner_id', $partner->id)->whereNull('statement_id')->groupBy('currency')->selectRaw('currency, SUM(amount) as amount, COUNT(*) as n')->get(),
+            'open' => $this->statements->open($partner), 'accounts' => CarrierAccount::query()->where('partner_id', $partner->id)->orderBy('name')->get(),
             'tills' => $tills === [] ? collect() : LedgerBalance::query()->whereHas('account', fn ($q) => $q->where('purpose', 'branch_cash'))->where('party_type', 'branch')->whereIn('party_id', $tills)->where('amount', '!=', 0)->get(),
             'entries' => CommissionEntry::query()->where('partner_id', $partner->id)->with('shipment', 'branch', 'statement')->orderByDesc('id')->paginate(25),
             'statements' => $partner->statements()->limit(12)->get(),
@@ -174,7 +175,7 @@ class PartnerController
         $this->authorizeSight($request, $partner, $statement);
         $sources = $statement->status === 'approved' && $request->user()->hasPermission('settlements.pay') ? $this->places->options($request->user(), currency: $statement->currency) : [];
 
-        return view('tenant.partners.statement', ['p' => $partner, 's' => $statement->load('entries.shipment', 'entries.branch', 'preparer', 'approver', 'till', 'bank'), 'sources' => $sources]);
+        return view('tenant.partners.statement', ['p' => $partner, 's' => $statement->load('entries.shipment', 'entries.branch', 'invoices.account', 'collections.shipment', 'preparer', 'approver', 'till', 'bank'), 'sources' => $sources]);
     }
 
     public function pdf(Request $request, Partner $partner, PartnerStatement $statement, Document $document): Response
@@ -182,7 +183,7 @@ class PartnerController
         $this->authorizeSight($request, $partner, $statement);
         abort_unless(in_array($statement->status, ['approved', 'paid'], true), 404);
 
-        return $document->pdf('tenant.partners.pdf', $statement->number, ['p' => $partner, 's' => $statement->load('entries.shipment', 'till', 'bank')]);
+        return $document->pdf('tenant.partners.pdf', $statement->number, ['p' => $partner, 's' => $statement->load('entries.shipment', 'invoices.account', 'collections.shipment', 'till', 'bank')]);
     }
 
     public function approve(Request $request, Partner $partner, PartnerStatement $statement): RedirectResponse
@@ -190,7 +191,7 @@ class PartnerController
         $this->authorizeSight($request, $partner, $statement);
         $this->statements->approve($request->user(), $statement);
 
-        return back()->with('status', __('Approved. It can be paid out now.'));
+        return back()->with('status', __('Approved. It can be settled now.'));
     }
 
     public function discard(Request $request, Partner $partner, PartnerStatement $statement): RedirectResponse
@@ -207,7 +208,7 @@ class PartnerController
         $data = $request->validate(['from' => ['required', 'string'], 'reference' => [Rule::requiredIf(str_starts_with((string) $request->input('from'), 'bank:')), 'nullable', 'string', 'max:100']], ['reference.required' => __('Enter the reference of the bank transfer.')]);
         $this->statements->pay($request->user(), $statement, $this->places->find($request->user(), $data['from']), $data['reference'] ?? null);
 
-        return back()->with('status', __('Paid out.'));
+        return back()->with('status', __('Settled.'));
     }
 
     private function authorizeSight(Request $request, Partner $partner, PartnerAgreement|PartnerStatement|null $part = null): void

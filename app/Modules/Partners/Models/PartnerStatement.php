@@ -5,7 +5,9 @@ namespace App\Modules\Partners\Models;
 use App\Core\Money\Money;
 use App\Core\Support\HasPublicId;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierInvoice;
 use App\Modules\Finance\Models\BankAccount;
+use App\Modules\Finance\Models\CashCollection;
 use App\Modules\Identity\Models\User;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
@@ -22,13 +24,13 @@ class PartnerStatement extends Model
 {
     use BelongsToTenant, HasPublicId;
 
-    public const STATES = ['prepared' => ['To approve', 'warn'], 'approved' => ['To pay out', 'info'], 'paid' => ['Paid', 'good'], 'void' => ['Discarded', 'mute']];
+    public const STATES = ['prepared' => ['To approve', 'warn'], 'approved' => ['To settle', 'info'], 'paid' => ['Settled', 'good'], 'void' => ['Discarded', 'mute']];
 
     protected $guarded = [];
 
-    protected $attributes = ['status' => 'prepared', 'adjustment' => '0.0000'];
+    protected $attributes = ['status' => 'prepared', 'adjustment' => '0.0000', 'charges' => '0.0000', 'collected' => '0.0000'];
 
-    protected $casts = ['commissions' => 'decimal:4', 'adjustment' => 'decimal:4', 'net' => 'decimal:4', 'through' => 'date', 'approved_at' => 'datetime', 'paid_at' => 'datetime'];
+    protected $casts = ['commissions' => 'decimal:4', 'charges' => 'decimal:4', 'collected' => 'decimal:4', 'adjustment' => 'decimal:4', 'net' => 'decimal:4', 'through' => 'date', 'approved_at' => 'datetime', 'paid_at' => 'datetime'];
 
     /** @return BelongsTo<Partner, $this> */
     public function partner(): BelongsTo
@@ -40,6 +42,18 @@ class PartnerStatement extends Model
     public function entries(): HasMany
     {
         return $this->hasMany(CommissionEntry::class, 'statement_id')->orderBy('id');
+    }
+
+    /** @return HasMany<CarrierInvoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(CarrierInvoice::class)->orderBy('id');
+    }
+
+    /** @return HasMany<CashCollection, $this> */
+    public function collections(): HasMany
+    {
+        return $this->hasMany(CashCollection::class)->orderBy('id');
     }
 
     /** @return BelongsTo<User, $this> */

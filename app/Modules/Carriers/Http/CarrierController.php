@@ -8,6 +8,9 @@ use App\Core\Support\Credentials;
 use App\Modules\Carriers\CarrierCatalogue;
 use App\Modules\Carriers\CarrierError;
 use App\Modules\Carriers\Models\CarrierAccount;
+use App\Modules\Carriers\Models\CarrierInvoice;
+use App\Modules\Carriers\Models\CarrierShipment;
+use App\Modules\Partners\Models\Partner;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -20,14 +23,14 @@ class CarrierController
 
     public function index(): View
     {
-        return view('tenant.carriers', ['accounts' => CarrierAccount::query()->orderBy('name')->get()]);
+        return view('tenant.carriers.accounts', ['accounts' => CarrierAccount::query()->with('partner')->orderBy('name')->get(), 'partners' => Partner::query()->where('is_active', true)->orderBy('name')->pluck('name', 'ulid')]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $carrier = $request->validate(['carrier' => ['required', Rule::in(array_keys(CarrierCatalogue::ALL))]])['carrier'];
-        [$name, $credentials] = $this->validated($request, $carrier, null);
-        $account = CarrierAccount::create(['carrier' => $carrier, 'name' => $name, 'credentials' => $credentials]);
+        [$name, $credentials, $partner] = $this->validated($request, $carrier, null);
+        $account = CarrierAccount::create(['carrier' => $carrier, 'name' => $name, 'credentials' => $credentials, 'partner_id' => $partner]);
         $this->audit->record('carrier.added', "Added the carrier account {$name}", $account);
 
         return $this->verified($account);
@@ -35,7 +38,7 @@ class CarrierController
 
     public function update(Request $request, CarrierAccount $account): RedirectResponse
     {
-        [$name, $credentials] = $this->validated($request, $account->carrier, $account);
+        [$name, $credentials, $partner] = $this->validated($request, $account->carrier, $account);
 
         // A key must not follow to another address.
         if (($credentials['address'] ?? null) !== ($account->credentials['address'] ?? null) && blank($request->input('key'))) {
@@ -43,7 +46,7 @@ class CarrierController
         }
 
         // Until the carrier has said yes to the new credentials the account cannot be used.
-        $account->update(['name' => $name, 'credentials' => $credentials, ...($credentials === $account->credentials ? [] : ['is_active' => false, 'checked_at' => null, 'account_name' => null])]);
+        $account->update(['name' => $name, 'credentials' => $credentials, 'partner_id' => $partner, ...($credentials === $account->credentials ? [] : ['is_active' => false, 'checked_at' => null, 'account_name' => null])]);
         $this->audit->record('carrier.updated', "Changed the carrier account {$name}", $account);
 
         return $this->verified($account);
@@ -68,6 +71,10 @@ class CarrierController
 
     public function destroy(CarrierAccount $account): RedirectResponse
     {
+        if (CarrierShipment::query()->where('account_id', $account->id)->exists() || CarrierInvoice::query()->where('account_id', $account->id)->exists()) {
+            throw new DomainRuleViolation(__('Parcels or invoices belong to this account. Switch it off instead.'));
+        }
+
         $this->audit->record('carrier.removed', "Removed the carrier account {$account->name}", $account);
         $account->delete();
 
@@ -78,25 +85,27 @@ class CarrierController
     {
         try {
             $name = $account->adapter()->check($account);
+            $byHand = $account->adapter()::CAN === [];
         } catch (CarrierError $e) {
             $account->update(['error' => mb_substr($e->getMessage(), 0, 500), ...($e->again ? [] : ['is_active' => false, 'checked_at' => null])]);
             throw new DomainRuleViolation(__('It does not work yet: :reason', ['reason' => $e->getMessage()]));
         }
 
-        $account->update(['error' => null, 'checked_at' => now(), 'account_name' => $name]);
+        $account->update(['error' => null, 'checked_at' => now(), 'account_name' => $byHand ? null : $name, ...($byHand && $account->checked_at === null ? ['is_active' => true] : [])]);
 
-        return back()->with('status', __('Connected with :name.', ['name' => $name]));
+        return back()->with('status', $byHand ? __('Saved.') : __('Connected with :name.', ['name' => $name]));
     }
 
-    /** @return array{0: string, 1: array<string, string>} */
+    /** @return array{0: string, 1: array<string, string>, 2: int|null} */
     private function validated(Request $request, string $carrier, ?CarrierAccount $account): array
     {
         $fields = CarrierCatalogue::ALL[$carrier]::FIELDS;
         $d = $request->validate([
             'name' => ['required', 'string', 'max:70', Rule::unique('carrier_accounts')->where('tenant_id', $this->context->idOrFail())->ignore($account?->id)],
+            'partner' => ['nullable', Rule::exists('partners', 'ulid')->where('tenant_id', $this->context->idOrFail())],
             ...Credentials::rules($fields, $account !== null),
         ]);
 
-        return [$d['name'], [...($account->credentials ?? []), ...array_filter(array_map(fn ($v) => trim((string) $v), array_intersect_key($d, $fields)), filled(...))]];
+        return [$d['name'], [...($account->credentials ?? []), ...array_filter(array_map(fn ($v) => trim((string) $v), array_intersect_key($d, $fields)), filled(...))], isset($d['partner']) ? Partner::query()->where('ulid', $d['partner'])->value('id') : null];
     }
 }

@@ -4,6 +4,8 @@ use App\Modules\Api\Http\DocsController;
 use App\Modules\Api\Http\PortalApiController;
 use App\Modules\Branches\Http\BranchController;
 use App\Modules\Carriers\Http\CarrierController;
+use App\Modules\Carriers\Http\CarrierInvoiceController;
+use App\Modules\Carriers\Http\HandoverController;
 use App\Modules\Company\Http\CompanyRecordsController;
 use App\Modules\Company\Http\DashboardController;
 use App\Modules\Company\Http\EnsureCompanyOpen;
@@ -130,7 +132,21 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::get('/{partner}', 'show')->name('show');
             });
             Route::controller(CarrierController::class)->prefix('carriers')->name('carriers.')->middleware('can:carriers.view')->group(function () {
-                Route::get('/', 'index')->name('index');
+                Route::get('/accounts', 'index')->name('index');
+                Route::controller(HandoverController::class)->group(function () {
+                    Route::get('/', 'index')->name('parcels');
+                    Route::get('/pickups', 'pickups')->middleware('can:carriers.handover')->name('pickups');
+                    Route::post('/pickups', 'pickup')->middleware(['can:carriers.handover', 'throttle:20,1'])->name('pickups.store');
+                });
+                Route::controller(CarrierInvoiceController::class)->prefix('invoices')->name('invoices.')->middleware('can:carriers.invoices')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/{invoice}', 'show')->name('show');
+                    Route::get('/{invoice}/file', 'file')->name('file');
+                    Route::put('/{invoice}', 'decide')->name('decide');
+                    Route::post('/{invoice}/accept', 'post')->name('post');
+                    Route::post('/{invoice}/discard', 'discard')->name('discard');
+                });
                 Route::middleware('can:carriers.manage')->group(function () {
                     Route::post('/', 'store')->name('store');
                     Route::put('/{account}', 'update')->name('update');
@@ -371,6 +387,17 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                     Route::post('/rates', 'rate')->name('rate');
                     Route::delete('/rates/{rate}', 'dropRate')->name('drop-rate');
                 });
+            });
+            Route::controller(HandoverController::class)->prefix('shipments/{shipment}/carrier')->name('shipments.carrier.')->middleware('can:carriers.handover')->group(function () {
+                Route::get('/', 'create')->name('create');
+                Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
+                Route::get('/rates/{account}', 'rates')->middleware('throttle:120,1')->name('rates');
+
+                foreach (['again', 'found', 'leave', 'typed', 'sync', 'cancel', 'end'] as $step) {
+                    Route::post("/{handover}/{$step}", $step)->middleware('throttle:60,1')->name($step);
+                }
+
+                Route::get('/{handover}/label', 'label')->name('label');
             });
             Route::controller(CustomsController::class)->prefix('shipments/{shipment}/customs')->name('shipments.customs.')->middleware('can:shipments.view')->group(CustomsController::routes(...));
             Route::controller(OperationsController::class)->prefix('operations')->name('operations.')->group(function () {

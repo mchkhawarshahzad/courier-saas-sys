@@ -4,6 +4,7 @@ namespace App\Modules\Partners;
 
 use App\Core\Money\Money;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Carriers\Models\CarrierShipment;
 use App\Modules\Finance\Ledger;
 use App\Modules\Finance\Posting;
 use App\Modules\Finance\ShipmentMoney;
@@ -38,7 +39,15 @@ class Commissions
         }
 
         if ($shipment->category === C::Delivered) {
-            $this->earn($shipment, 'delivery', $shipment->destination_branch_id ?? $shipment->origin_branch_id);
+            $carrier = CarrierShipment::query()->with('partner')->where('open_shipment', $shipment->id)->first();
+
+            // Whoever brought it to the door earns that. A carrier without a partner sends invoices instead.
+            if ($carrier) {
+                $carrier->partner && $this->credit($carrier->partner, $shipment, 'delivery', $carrier->branch_id);
+            } else {
+                $this->earn($shipment, 'delivery', $shipment->destination_branch_id ?? $shipment->origin_branch_id);
+            }
+
             $this->earn($shipment, 'revenue', $shipment->origin_branch_id);
         }
     }

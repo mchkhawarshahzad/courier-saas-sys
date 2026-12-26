@@ -90,7 +90,7 @@ class CompanyShell
                 ['label' => 'Notifications', 'route' => 'tenant.notifications.index', 'match' => 'tenant.notifications.*', 'icon' => 'bell', 'can' => 'notifications.view', 'lapsed' => false],
             ],
             'Carriers' => [
-                ['label' => 'Carriers', 'route' => 'tenant.carriers.index', 'match' => 'tenant.carriers.*', 'icon' => 'airplane', 'can' => 'carriers.view', 'lapsed' => false],
+                ['label' => 'Carriers', 'route' => 'tenant.carriers.parcels', 'match' => 'tenant.carriers.*', 'icon' => 'airplane', 'can' => 'carriers.view', 'lapsed' => false],
             ],
             'Team' => [
                 ['label' => 'Staff', 'route' => 'tenant.staff.index', 'match' => 'tenant.staff.*', 'icon' => 'people', 'can' => 'users.view', 'lapsed' => false],

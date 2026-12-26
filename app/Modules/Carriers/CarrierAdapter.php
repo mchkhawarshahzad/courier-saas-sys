@@ -24,6 +24,9 @@ abstract class CarrierAdapter
     /** Of: rates, booking, label, tracking, cancellation, pickup. @var list<string> */
     public const CAN = [];
 
+    /** Whether a booking can be asked for again with the same key without booking twice. */
+    public const REPEATS = false;
+
     /** @return string the name of the account at the carrier, as a proof that the credentials work */
     abstract public function check(CarrierAccount $account): string;
 
@@ -39,7 +42,7 @@ abstract class CarrierAdapter
     /**
      * @param  array<string, mixed>  $parcel  as for rates, with service and order_ref
      * @param  string  $key  the same for the same parcel, so a repeated call books once
-     * @return array{number: string, status: string}
+     * @return array{number: string, status: string, price?: array{amount: string, currency: string}} the price only when the carrier names it
      */
     public function book(CarrierAccount $account, array $parcel, string $key): array
     {
@@ -52,7 +55,11 @@ abstract class CarrierAdapter
         $this->cannot('label');
     }
 
-    /** @return array{status: string, group: string, events: list<array{at: string, status: string, city: string|null}>} */
+    /**
+     * The group of an event is one of CarrierProgress::GROUPS, cancelled, lost, damaged, booked, or null when the word is not known.
+     *
+     * @return array{status: string, group: string|null, events: list<array{at: string, words: string, group: string|null, place: string|null, recipient?: string|null}>}
+     */
     public function track(CarrierAccount $account, string $number): array
     {
         $this->cannot('tracking');
@@ -64,7 +71,7 @@ abstract class CarrierAdapter
         $this->cannot('cancellation');
     }
 
-    /** @param  array{date?: string, parcels?: int, shipments?: list<string>}  $pickup */
+    /** @param  array{date: string, parcels: int, shipments: list<string>, from: array<string, string>}  $pickup */
     public function pickup(CarrierAccount $account, array $pickup, string $key): string
     {
         $this->cannot('pickup');

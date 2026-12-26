@@ -161,7 +161,7 @@ class PartnerTest extends TestCase
         $this->assertBooksRight($t, 'paid');
         $this->refused('changed this statement', $t, fn () => app(PartnerStatements::class)->pay($manager, $s, $this->branch, null));
         $this->refused('changed this statement', $t, fn () => app(PartnerStatements::class)->discard($s));
-        $this->get($page())->assertOk()->assertSee('Paid');
+        $this->get($page())->assertOk()->assertSee('Settled');
     }
 
     public function test_discarding_frees_the_commissions_and_reverses_the_adjustment(): void

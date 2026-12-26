@@ -7,6 +7,8 @@ use App\Core\Support\HasPublicId;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\OfMerchant;
+use App\Modules\Partners\Models\Partner;
+use App\Modules\Partners\Models\PartnerStatement;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
@@ -28,7 +30,7 @@ class CashCollection extends Model
 
     protected $guarded = [];
 
-    public const STATES = ['rider' => ['With the rider', 'warn'], 'handed' => ['Being counted', 'warn'], 'branch' => ['At the branch', 'info'], 'transit' => ['On the way', 'info'], 'reconciled' => ['Received', 'good'], 'reversed' => ['Taken back', 'mute']];
+    public const STATES = ['rider' => ['With the rider', 'warn'], 'partner' => ['With a delivery partner', 'warn'], 'handed' => ['Being counted', 'warn'], 'branch' => ['At the branch', 'info'], 'transit' => ['On the way', 'info'], 'reconciled' => ['Received', 'good'], 'reversed' => ['Taken back', 'mute']];
 
     /** Money the company holds itself, no longer a rider. */
     public const COUNTED = ['branch', 'transit', 'reconciled'];
@@ -69,6 +71,18 @@ class CashCollection extends Model
     public function remittance(): BelongsTo
     {
         return $this->belongsTo(CashTransfer::class, 'remittance_id');
+    }
+
+    /** @return BelongsTo<Partner, $this> who collected it for us */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
+    /** @return BelongsTo<PartnerStatement, $this> */
+    public function statement(): BelongsTo
+    {
+        return $this->belongsTo(PartnerStatement::class, 'partner_statement_id');
     }
 
     /** @return HasOne<SettlementItem, $this> */
