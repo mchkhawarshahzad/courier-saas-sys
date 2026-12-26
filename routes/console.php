@@ -14,6 +14,8 @@ Schedule::call(fn () => app(TenantContext::class)->runAsPlatform(fn () => app(Su
     ->everyFiveMinutes()->name('support-access:expire')->onOneServer();
 Schedule::command('billing:costs')->dailyAt('01:20')->withoutOverlapping()->onOneServer();
 Schedule::command('usage:record')->hourlyAt(20)->withoutOverlapping()->onOneServer();
+// Before the nightly backup, so what was erased is not kept by it for longer than needed.
+Schedule::command('data:prune')->dailyAt('01:40')->withoutOverlapping()->onOneServer();
 Schedule::command('domains:check')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
 // Hourly, because midnight comes at another time in every company's time zone.
 Schedule::command('finance:invoice')->hourlyAt(10)->withoutOverlapping()->onOneServer();

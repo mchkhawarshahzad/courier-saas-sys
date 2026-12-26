@@ -67,6 +67,7 @@ class TenantIsolationTest extends TestCase
             'message_optouts' => 'MessageWriter and HookController name the tenant themselves',
             'message_rules' => 'MessageWriter and NotificationController name the tenant themselves',
             'message_preferences' => 'User names the tenant itself',
+            'tenant_usage_days' => 'daily numbers for the platform; written by usage:record, and no company screen reads it',
             'platform_costs' => 'costs of the platform; tenant_id only says which company caused one, and no company screen reads it',
             'role_user' => 'join table with composite foreign keys',
         ];

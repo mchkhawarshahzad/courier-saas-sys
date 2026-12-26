@@ -120,6 +120,7 @@ class PermissionCatalogue
             ],
             'Security' => [
                 'audit.view' => ['label' => 'View audit log', 'description' => 'See who changed what, and when'],
+                'privacy.manage' => ['label' => 'Manage security and privacy', 'description' => 'Two-factor sign-in for all, how long records are kept, and requests of people for their data'],
                 'support_access.view' => ['label' => 'View support access', 'description' => 'See requests from platform support'],
                 'support_access.manage' => ['label' => 'Decide support access', 'description' => 'Approve, deny and revoke support sessions'],
             ],
@@ -209,7 +210,7 @@ class PermissionCatalogue
      */
     public static function withheldFromSupport(): array
     {
-        return ['subscription.manage', 'users.create', 'users.update', 'users.deactivate', 'roles.manage', 'support_access.manage'];
+        return ['subscription.manage', 'privacy.manage', 'users.create', 'users.update', 'users.deactivate', 'roles.manage', 'support_access.manage'];
     }
 
     /**
@@ -234,7 +235,7 @@ class PermissionCatalogue
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
                 ...$shipping, ...$money, 'partners.manage', ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), ...array_keys(self::modules()['Carriers']), ...array_keys(self::modules()['Support']), 'settings.view', 'settings.update', 'subscription.view', 'platform_support.use', 'users.view', 'users.create', 'users.update',
-                'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
+                'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'privacy.manage', 'support_access.view',
             ]),
             'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'partners.view', 'carriers.view', 'carriers.handover', 'tickets.view', 'tickets.answer', 'tickets.manage', 'claims.decide', 'pricing.view', 'cash.view', 'settings.view', ...$team]),
             'regional_manager' => $role('Regional manager', 'Oversees the branches of one region', [...$branch, ...$team]),

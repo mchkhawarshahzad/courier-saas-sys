@@ -284,7 +284,7 @@ class RiderAppTest extends TestCase
         $this->signIn($t, $this->owner($t));
         $this->call_('get', $this->url($t, "/app/riders/{$this->rider->ulid}/way"))->assertOk()->assertSee('data-way-map', false);
         $this->travel(31)->days();
-        $this->artisan('rider-app:prune')->assertSuccessful();
+        $this->artisan('data:prune')->assertSuccessful();
         $this->in($t, fn () => $this->assertSame(0, RiderLocation::query()->count()));
     }
 

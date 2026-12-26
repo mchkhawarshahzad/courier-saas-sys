@@ -15,6 +15,8 @@ class SetupProgress
             'regional' => ['title' => __('Regional settings'), 'text' => __('Currency, time zone and language'), 'optional' => false],
             'branding' => ['title' => __('Branding'), 'text' => __('Logo and colours'), 'optional' => true],
             'team' => ['title' => __('Team'), 'text' => __('Invite the people you work with'), 'optional' => true],
+            'data' => ['title' => __('Your data'), 'text' => __('Bring merchants and customers over'), 'optional' => true],
+            'sample' => ['title' => __('Try it'), 'text' => __('Book a sample shipment'), 'optional' => true],
         ];
     }
 

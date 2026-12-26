@@ -9,10 +9,13 @@ use App\Modules\Platform\Notifications\CompanyStatusChanged;
 use App\Modules\Platform\Notifications\OwnerWelcome;
 use App\Modules\Platform\Notifications\SignupReceived;
 use App\Modules\Platform\TenantLifecycle;
+use App\Modules\Shipments\Models\Shipment;
+use App\Modules\Shipments\StatusMachine;
 use App\Tenancy\Enums\TenantStatus;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class SignupAndLifecycleTest extends TestCase
@@ -66,7 +69,7 @@ class SignupAndLifecycleTest extends TestCase
 
         $steps = [
             'profile' => ['name' => 'Swift Parcels', 'email' => 'hello@swift.example', 'phone' => '+254 700 000000', 'address' => '1 Moi Avenue', 'city' => 'Nairobi', 'country' => 'KE'],
-            'regional' => ['currency' => 'KES', 'timezone' => 'Africa/Nairobi', 'locale' => 'en'], 'branding' => ['skip' => '1'], 'team' => [],
+            'regional' => ['currency' => 'KES', 'timezone' => 'Africa/Nairobi', 'locale' => 'en'], 'branding' => ['skip' => '1'], 'team' => [], 'data' => [], 'sample' => [],
         ];
         $this->call_('post', $this->url($tenant, '/app/setup/profile'), ['skip' => '1'])->assertSessionHasErrors('name');
         foreach ($steps as $step => $data) {
@@ -74,6 +77,12 @@ class SignupAndLifecycleTest extends TestCase
             $this->call_('post', $this->url($tenant, "/app/setup/{$step}"), $data)->assertSessionHasNoErrors()->assertRedirect();
         }
         $this->assertNotNull($tenant->refresh()->onboarded_at);
+        $this->call_('post', $this->url($tenant, '/app/setup/sample'))->assertRedirect();
+        $this->in($tenant, function () {
+            $s = Shipment::query()->sole();
+            $this->assertSame(['SAMPLE', '0.0000', 'MAIN', 'Swift Parcels'], [$s->order_ref, $s->total_amount, $s->origin->code, $s->receiver_name]);
+            app(StatusMachine::class)->move($s, 'cancelled', User::query()->where('type', 'staff')->firstOrFail(), ['operation_id' => (string) Str::uuid(), 'remarks' => 'Seen enough']);
+        });
         $this->assertSame('Nairobi', $tenant->city);
         $this->call_('get', $this->url($tenant))->assertOk()->assertDontSee('Finish setting up');
 

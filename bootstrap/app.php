@@ -52,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Modules/Finance/Console',
         __DIR__.'/../app/Modules/Identity/Console',
         __DIR__.'/../app/Modules/Platform/Console',
+        __DIR__.'/../app/Modules/Privacy/Console',
         __DIR__.'/../app/Modules/Reports/Console',
         __DIR__.'/../app/Modules/RiderApp/Console',
         __DIR__.'/../app/Modules/Shipments/Console',

@@ -38,8 +38,10 @@ use App\Modules\Merchants\Http\RequestController;
 use App\Modules\Messaging\Channels;
 use App\Modules\Messaging\Http\HookController;
 use App\Modules\Messaging\Http\NotificationController;
+use App\Modules\Onboarding\Http\ContactImportController;
 use App\Modules\Partners\Http\PartnerController;
 use App\Modules\Pricing\Http\PricingController;
+use App\Modules\Privacy\Http\PrivacyController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
 use App\Modules\RiderApp\Http\AppMessageController;
@@ -116,10 +118,18 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::post('/off', 'off')->middleware('throttle:signin')->name('two-factor.off');
             });
 
+            Route::controller(PrivacyController::class)->prefix('privacy')->middleware('can:privacy.manage')->group(function () {
+                Route::get('/', 'edit')->name('privacy');
+                Route::put('/security', 'security')->name('privacy.security');
+                Route::put('/retention', 'retention')->name('privacy.retention');
+                Route::get('/person', 'person')->name('privacy.person');
+                Route::post('/person/export', 'export')->name('privacy.export');
+                Route::post('/person/erase', 'erase')->name('privacy.erase');
+            });
             Route::middleware('can:settings.update')->group(function () {
                 Route::post('/setup/later', [DashboardController::class, 'deferSetup'])->name('setup.later');
-                Route::get('/setup/{step?}', [SettingsController::class, 'setup'])->whereIn('step', ['profile', 'regional', 'branding', 'team'])->name('setup');
-                Route::post('/setup/{step}', [SettingsController::class, 'completeStep'])->whereIn('step', ['profile', 'regional', 'branding', 'team'])->name('setup.store');
+                Route::get('/setup/{step?}', [SettingsController::class, 'setup'])->whereIn('step', ['profile', 'regional', 'branding', 'team', 'data', 'sample'])->name('setup');
+                Route::post('/setup/{step}', [SettingsController::class, 'completeStep'])->whereIn('step', ['profile', 'regional', 'branding', 'team', 'data', 'sample'])->name('setup.store');
                 Route::put('/settings/{section}', [SettingsController::class, 'update'])->whereIn('section', ['profile', 'regional', 'branding'])->name('settings.update');
             });
             Route::get('/settings/{section?}', [SettingsController::class, 'edit'])->whereIn('section', ['profile', 'regional', 'branding'])->middleware('can:settings.view')->name('settings');
@@ -340,6 +350,11 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::get('/{branch}/edit', 'edit')->middleware('can:branches.manage')->name('edit');
                 Route::put('/{branch}', 'update')->middleware('can:branches.manage')->name('update');
                 Route::put('/{branch}/active', 'active')->middleware('can:branches.manage')->name('active');
+            });
+            Route::controller(ContactImportController::class)->middleware('can:merchants.manage')->name('contacts.')->group(function () {
+                Route::get('/merchants/import', 'create')->name('create');
+                Route::post('/merchants/import', 'store')->name('store');
+                Route::get('/merchants/import/{kind}.csv', 'template')->whereIn('kind', ['merchants', 'customers'])->name('template');
             });
             Route::controller(MerchantController::class)->prefix('merchants')->name('merchants.')->group(function () {
                 Route::get('/', 'index')->middleware('can:merchants.view')->name('index');

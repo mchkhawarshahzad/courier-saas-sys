@@ -5,7 +5,7 @@
 @endphp
 <x-layouts.panel :title="$tenant->name">
     <x-page-head :title="$tenant->name" :back="route('platform.tenants.index')" back-label="Companies">
-        <x-slot:meta><div class="d-flex flex-wrap gap-2 align-items-center mt-2"><x-tag :tone="$status->tone()">{{ $status->label() }}</x-tag>@if ($subscription)<x-tag :tone="$subscription->status->tone()">Subscription: {{ strtolower($subscription->status->label()) }}</x-tag>@endif <a class="mono" href="{{ $tenant->url('/app') }}">{{ $tenant->primaryDomain->host }}</a></div></x-slot:meta>
+        <x-slot:meta><div class="d-flex flex-wrap gap-2 align-items-center mt-2"><x-tag :tone="$status->tone()">{{ $status->label() }}</x-tag>@if ($subscription)<x-tag :tone="$subscription->status->tone()">Subscription: {{ strtolower($subscription->status->label()) }}</x-tag>@endif @if ($tenant->primaryDomain)<a class="mono" href="{{ $tenant->url('/app') }}">{{ $tenant->primaryDomain->host }}</a>@endif</div></x-slot:meta>
         @if ($status === TenantStatus::Pending)
             <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#approve">Approve</button>
             <button class="btn btn-bad" data-bs-toggle="modal" data-bs-target="#reject">Reject</button>
@@ -15,9 +15,13 @@
         @elseif ($status === TenantStatus::Suspended)
             <form method="post" action="{{ route('platform.tenants.status', $tenant) }}" data-confirm="Reactivate {{ $tenant->name }}?" data-confirm-text="Its team can sign in again at once." data-confirm-button="Reactivate">@csrf<input type="hidden" name="action" value="reactivate"><button class="btn btn-primary">Reactivate</button></form>
             <button class="btn btn-bad" data-bs-toggle="modal" data-bs-target="#terminate">Terminate</button>
+        @elseif ($purgeFrom?->isPast() && ! $tenant->purged_at)
+            <button class="btn btn-bad" data-bs-toggle="modal" data-bs-target="#purge">Delete all data</button>
         @endif
     </x-page-head>
 
+    @if ($tenant->purged_at)<div class="notice info mb-3"><i class="bi bi-trash3" aria-hidden="true"></i><p>All data of this company was deleted on @time($tenant->purged_at, 'j M Y'). What the platform billed and was paid is still here.</p></div>
+    @elseif ($purgeFrom?->isFuture())<div class="notice info mb-3"><i class="bi bi-clock-history" aria-hidden="true"></i><p>The data of this company is kept. It can be deleted from @time($purgeFrom, 'j M Y').</p></div>@endif
     @if ($tenant->status_reason)<div class="notice warn mb-3"><i class="bi bi-info-circle" aria-hidden="true"></i><p><strong>Reason:</strong> {{ $tenant->status_reason }}</p></div>@endif
 
     <div class="split">
@@ -108,6 +112,10 @@
         <x-modal id="terminate" :title="'Terminate '.$tenant->name"><x-form :action="route('platform.tenants.status', $tenant)" scope="terminate"><input type="hidden" name="action" value="terminate">
             <div class="notice bad mb-3"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i><p>This cannot be undone. The subscription ends now and the address stops working. Data is kept but nobody at the company can reach it.</p></div>
             <x-field name="reason" type="textarea" label="Reason" hint="Sent to the owners." /><x-field name="confirm" :label="'Type '.$tenant->slug.' to confirm'" autocomplete="off" /><button class="btn btn-bad" type="submit">Terminate company</button></x-form></x-modal>
+    @elseif ($purgeFrom?->isPast() && ! $tenant->purged_at)
+        <x-modal id="purge" :title="'Delete all data of '.$tenant->name"><x-form :action="route('platform.tenants.purge', $tenant)" method="delete" scope="purge">
+            <div class="notice bad mb-3"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i><p>Shipments, accounts, books and files are deleted for good. Only your own invoices, payments and costs stay. Backups lose it as they expire.</p></div>
+            <x-field name="confirm" :label="'Type '.$tenant->slug.' to confirm'" autocomplete="off" /><button class="btn btn-bad" type="submit">Delete all data</button></x-form></x-modal>
     @endif
 
     @if ($subscription)

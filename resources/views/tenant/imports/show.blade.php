@@ -1,7 +1,7 @@
 @inject('area', 'App\Modules\Identity\Http\AuthArea')
 @php [$label, $tone] = \App\Modules\Shipments\Models\Import::STATES[$import->status]; $n = fn ($k) => (int) ($counts[$k] ?? 0); @endphp
-<x-layouts.panel :title="$import->file->original_name">
-    <x-page-head :title="$import->file->original_name" :back="$area->route('imports.index')" :back-label="__('Import shipments')">
+<x-layouts.panel :title="$import->file->original_name ?? __('File removed')">
+    <x-page-head :title="$import->file->original_name ?? __('File removed')" :back="$area->route('imports.index')" :back-label="__('Import shipments')">
         <x-slot:meta><p class="d-flex flex-wrap gap-2"><x-tag :tone="$tone">{{ __($label) }}</x-tag><span>{{ __('From :branch', ['branch' => $import->origin->name]) }}@if ($import->merchant), {{ $import->merchant->business_name }}@endif</span></p></x-slot:meta>
         @if ($import->status === 'ready')<x-form :action="$area->route('imports.discard', $import)"><button class="btn btn-plain">{{ __('Discard') }}</button></x-form>@endif
         @if (in_array($import->status, ['ready', 'stopped'], true) && $n('valid') > 0)<x-form :action="$area->route('imports.confirm', $import)"><button class="btn btn-primary">{{ trans_choice('{1} Book 1 shipment|[2,*] Book :count shipments', $n('valid'), ['count' => number_format($n('valid'))]) }}</button></x-form>@endif

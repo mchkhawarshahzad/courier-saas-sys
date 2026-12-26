@@ -27,6 +27,14 @@ return new class extends Migration
             $table->timestamp('purged_at')->nullable();
         });
 
+        Schema::table('shipments', function (Blueprint $table) {
+            $table->timestamp('erased_at')->nullable()->comment('the people on it were removed');
+            $table->index(['tenant_id', 'erased_at', 'closed_at']);
+            $table->index(['tenant_id', 'receiver_email']);
+        });
+        Schema::table('tickets', fn (Blueprint $table) => $table->timestamp('erased_at')->nullable());
+        Schema::table('imports', fn (Blueprint $table) => $table->unsignedBigInteger('stored_file_id')->nullable()->change());
+
         Schema::create('retention_rules', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->restrictOnDelete();
@@ -95,6 +103,12 @@ return new class extends Migration
             Schema::dropIfExists($table);
         }
 
+        Schema::table('tickets', fn (Blueprint $table) => $table->dropColumn('erased_at'));
+        Schema::table('shipments', function (Blueprint $table) {
+            $table->dropIndex(['tenant_id', 'erased_at', 'closed_at']);
+            $table->dropIndex(['tenant_id', 'receiver_email']);
+            $table->dropColumn('erased_at');
+        });
         Schema::table('tenants', fn (Blueprint $table) => $table->dropColumn(['require_two_factor', 'purged_at']));
         Schema::table('platform_admins', fn (Blueprint $table) => $table->dropColumn(['two_factor_secret', 'two_factor_codes', 'two_factor_at', 'two_factor_step']));
         Schema::table('users', fn (Blueprint $table) => $table->dropColumn(['two_factor_secret', 'two_factor_codes', 'two_factor_at', 'two_factor_step', 'erased_at']));

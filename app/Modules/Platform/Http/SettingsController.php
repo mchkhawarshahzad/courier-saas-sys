@@ -3,11 +3,13 @@
 namespace App\Modules\Platform\Http;
 
 use App\Core\Audit\AuditLogger;
+use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Settings\PlatformSettings;
 use App\Core\Support\Regions;
 use App\Modules\Billing\Cards;
 use App\Modules\Billing\Gateways\Stripe;
 use App\Modules\Company\Http\CompanyRecordsController;
+use App\Modules\Identity\TwoFactor;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -55,6 +57,20 @@ class SettingsController
         ]);
 
         return back()->with('status', 'Billing settings saved. Invoices that are written already stay as they are.');
+    }
+
+    public function security(Request $request, PlatformSettings $settings, AuditLogger $audit): RedirectResponse
+    {
+        $data = $request->validate(['purge_after_days' => ['required', 'integer', 'between:7,3650']]);
+        $admins = $request->boolean('admins_two_factor');
+
+        if ($admins && ! TwoFactor::isOn($request->user('platform'))) {
+            throw new DomainRuleViolation('Switch on two-factor sign-in for your own account first.');
+        }
+
+        $this->save($settings, $audit, ['admins_two_factor' => $admins, 'purge_after_days' => (int) $data['purge_after_days']]);
+
+        return back()->with('status', 'Settings saved.');
     }
 
     /** Stripe answers with the account before anything is switched on. */

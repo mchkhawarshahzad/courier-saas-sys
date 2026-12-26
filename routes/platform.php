@@ -54,6 +54,7 @@ Route::middleware(['auth:platform', 'auth.session', EnsureAdminActive::class])->
     Route::get('/companies/new', [TenantController::class, 'create'])->name('tenants.create');
     Route::post('/companies', [TenantController::class, 'store'])->name('tenants.store');
     Route::get('/companies/{tenant}', [TenantController::class, 'show'])->name('tenants.show');
+    Route::delete('/companies/{tenant}/data', [TenantController::class, 'purge'])->name('tenants.purge');
     Route::post('/companies/{tenant}/status', [TenantController::class, 'status'])->name('tenants.status');
     Route::post('/companies/{tenant}/limits', [TenantController::class, 'override'])->name('tenants.override');
     Route::post('/companies/{tenant}/subscription', TenantSubscriptionController::class)->name('tenants.subscription');
@@ -110,6 +111,7 @@ Route::middleware(['auth:platform', 'auth.session', EnsureAdminActive::class])->
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::put('/settings/billing', [SettingsController::class, 'billing'])->name('settings.billing');
+    Route::put('/settings/security', [SettingsController::class, 'security'])->name('settings.security');
     Route::put('/settings/stripe', [SettingsController::class, 'stripe'])->name('settings.stripe');
     Route::delete('/settings/stripe', [SettingsController::class, 'stripeOff'])->name('settings.stripe.off');
 });

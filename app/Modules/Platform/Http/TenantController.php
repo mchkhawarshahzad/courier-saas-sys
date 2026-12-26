@@ -27,6 +27,8 @@ use App\Modules\Onboarding\Signup;
 use App\Modules\Onboarding\TenantProvisioner;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Modules\Platform\TenantLifecycle;
+use App\Modules\Privacy\Jobs\PurgeCompany;
+use App\Modules\Privacy\Purge;
 use App\Tenancy\Enums\TenantStatus;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Database\Eloquent\Collection;
@@ -96,6 +98,7 @@ class TenantController
         $addons = $tenant->subscription ? TenantAddons::active($tenant) : collect();
 
         return view('platform.tenants.show', [
+            'purgeFrom' => app(Purge::class)->possibleFrom($tenant),
             'tenant' => $tenant,
             'subscription' => $tenant->subscription,
             'events' => $tenant->subscription?->events()->with('plan')->limit(12)->get() ?? collect(),
@@ -145,6 +148,17 @@ class TenantController
         $done = ['approve' => 'approved', 'reject' => 'rejected', 'suspend' => 'suspended', 'reactivate' => 'active again', 'terminate' => 'terminated'][$action];
 
         return back()->with('status', "{$tenant->name} is {$done}.");
+    }
+
+    /** Deletes a closed company after its time. Done in the background, because a large one takes a while. */
+    public function purge(Request $request, Tenant $tenant, Purge $purge, AuditLogger $audit): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', Rule::in([$tenant->slug])]], ['confirm.in' => "Type {$tenant->slug} to confirm."]);
+        $purge->assertPossible($tenant);
+        $audit->record('tenant.purge_ordered', "Ordered the deletion of all data of {$tenant->name}", $tenant);
+        PurgeCompany::dispatch($tenant->id);
+
+        return back()->with('status', "All data of {$tenant->name} is being deleted.");
     }
 
     public function override(Request $request, Tenant $tenant, AuditLogger $audit): RedirectResponse

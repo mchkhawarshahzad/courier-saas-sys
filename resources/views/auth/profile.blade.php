@@ -16,5 +16,6 @@
                 <button class="btn btn-primary" type="submit">{{ __('Change password') }}</button>
             </x-form></div></section>
         @if (\App\Modules\Identity\TwoFactor::isFor($account))<section class="panel"><div class="panel-head"><h2>{{ __('Two-factor sign-in') }}</h2><x-tag :tone="$account->two_factor_at ? 'good' : 'mute'">{{ $account->two_factor_at ? __('On') : __('Off') }}</x-tag></div><div class="panel-body"><p>{{ __('Besides your password you enter a code that only your phone shows.') }}</p><a class="btn btn-plain" href="{{ $area->route('two-factor') }}">{{ $account->two_factor_at ? __('Change') : __('Set up') }}</a></div></section>@endif
+        @if (request()->routeIs('tenant.account.*'))<section class="panel"><div class="panel-head"><h2>{{ __('Your data') }}</h2></div><div class="panel-body"><p>{{ __('Take along what belongs to your account, or have it erased.') }}</p><a class="btn btn-plain" href="{{ route('tenant.account.data') }}">{{ __('Open') }}</a></div></section>@endif
     </div>
 </x-dynamic-component>

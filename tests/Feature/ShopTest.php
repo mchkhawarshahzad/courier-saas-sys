@@ -395,6 +395,7 @@ class ShopTest extends TestCase
         $this->order();
         $this->round($shop);
         $this->travel(91)->days();
+        $this->artisan('data:prune')->assertOk();
         $this->artisan('shops:prune')->assertOk();
         $this->assertSame(0, DB::table('integration_logs')->count());
         $this->assertNull($this->row()->data);

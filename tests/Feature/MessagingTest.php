@@ -118,6 +118,7 @@ class MessagingTest extends TestCase
         $this->assertSame(2, $this->in($t, fn () => $m->fresh()->attempts));
 
         $this->travel(100)->days();
+        $this->artisan('data:prune')->assertSuccessful();
         $this->artisan('messages:prune')->assertSuccessful();
         $this->assertSame([0, 0], [DB::table('messages')->count(), DB::table('happenings')->count()]);
     }

@@ -22,6 +22,7 @@ use App\Modules\Merchants\Http\Portal\PortalRequestController;
 use App\Modules\Merchants\Http\Portal\TeamController;
 use App\Modules\Merchants\Models\ShipmentRequest;
 use App\Modules\Messaging\Http\InboxController;
+use App\Modules\Privacy\Http\OwnDataController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
 use App\Modules\Shipments\Http\ShipmentController;
@@ -250,6 +251,11 @@ Route::prefix('account')->name('account.')->middleware(UseLanguage::class.':pers
     Route::middleware($guards)->group(function () use ($own, $addresses, $messages, $support) {
         $own();
         Route::get('/', [AccountController::class, 'index'])->name('dashboard');
+        Route::controller(OwnDataController::class)->prefix('data')->name('data')->group(function () {
+            Route::get('/', 'show');
+            Route::post('/export', 'export')->middleware('throttle:signin')->name('.export');
+            Route::post('/erase', 'erase')->middleware('throttle:signin')->name('.erase');
+        });
         Route::controller(InboxController::class)->prefix('messages')->name('messages.')->group($messages);
         Route::controller(CustomerTicketController::class)->prefix('support')->name('support.')->group($support);
         Route::get('/shipments/print/{document}', [ShipmentController::class, 'print'])->whereIn('document', ['labels'])->name('shipments.print');

@@ -284,7 +284,7 @@ class ApiTest extends TestCase
         $this->api($t, 'GET', '/me')->assertTooManyRequests()->assertJsonPath('code', 'monthly_limit');
 
         $this->travel(31)->days();
-        $this->artisan('api:prune')->assertSuccessful();
+        $this->artisan('data:prune')->assertSuccessful();
         $this->assertSame(0, DB::table('api_request_logs')->count());
     }
 

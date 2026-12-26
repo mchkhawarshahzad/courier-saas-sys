@@ -9,13 +9,12 @@ class PruneMessages extends Command
 {
     protected $signature = 'messages:prune';
 
-    protected $description = 'Delete messages after 90 days, and events and webhook calls after 30';
+    protected $description = 'Delete the events that messages were made from after 30 days';
 
     public function handle(): int
     {
-        foreach (['messages' => 90, 'webhook_deliveries' => 30, 'happenings' => 30] as $table => $days) {
-            while (DB::table($table)->where('created_at', '<', now()->subDays($days))->limit(5000)->delete() > 0);
-        }
+        // Messages and webhook calls go when the company's own time is over: data:prune.
+        while (DB::table('happenings')->where('created_at', '<', now()->subDays(30))->limit(5000)->delete() > 0);
 
         return self::SUCCESS;
     }

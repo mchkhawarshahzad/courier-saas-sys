@@ -9,6 +9,12 @@
             <x-field name="default_grace_days" type="number" min="0" label="Grace days for new plans" :value="$settings['default_grace_days']" /></div></section>
     </div><button class="btn btn-primary mt-3" type="submit">Save settings</button></x-form>
 
+    <h2 class="mt-5 mb-3">Security and privacy</h2>
+    <x-form :action="route('platform.settings.security')" method="put" scope="security"><section class="panel"><div class="panel-body">
+        <x-switch name="admins_two_factor" label="Every admin needs two-factor sign-in" :checked="$settings['admins_two_factor']" hint="Whoever has not set it up is asked to do so at the next page they open." />
+        <x-field name="purge_after_days" type="number" min="7" max="3650" label="Keep the data of a closed company for so many days" :value="$settings['purge_after_days']" hint="After that an admin can delete it. Nothing is deleted without that." style="max-width: 9rem" /></div>
+        <div class="panel-foot"><button class="btn btn-primary">Save</button></div></section></x-form>
+
     <h2 class="mt-5 mb-3">Your invoices</h2>
     <x-form :action="route('platform.settings.billing')" method="put" scope="billing"><div class="split even">
         <section class="panel"><div class="panel-head"><h2>Printed on them</h2></div><div class="panel-body"><x-field name="seller_name" label="Your legal name" :value="$settings['seller_name']" maxlength="160" /><x-field name="seller_address" type="textarea" label="Your address" :value="$settings['seller_address']" maxlength="500" optional /><x-field name="seller_tax_number" label="Your tax number" :value="$settings['seller_tax_number']" maxlength="60" optional />
