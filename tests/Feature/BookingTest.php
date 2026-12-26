@@ -204,21 +204,23 @@ class BookingTest extends TestCase
 
     public function test_numbers_are_found_by_their_beginning_whether_few_or_many_match(): void
     {
-        $one = $this->book($this->tenant, $this->lahore, ['order_ref' => 'WEB-77']);
+        $one = $this->book($this->tenant, $this->lahore, ['order_ref' => 'WEB-77', 'pieces' => [['weight' => '1'], ['weight' => '2']]]);
         $two = $this->book($this->tenant, $this->lahore, ['order_ref' => 'WEB-78']);
         $find = fn (string $term) => $this->in($this->tenant, fn () => ShipmentFilters::query(['q' => $term], $this->owner($this->tenant))->orderBy('id')->pluck('id')->all());
         $this->assertSame([$one->id], $find($one->tracking_no));
         $this->assertSame([$two->id], $find($two->awb_no));
         $this->assertSame([$one->id], $find(' web-77 '));
         $this->assertSame([$one->id, $two->id], $find('WEB-7'));
-        $this->assertSame([$one->id], $find($one->tracking_no.'-01'));
+        $this->assertSame([$one->id], $find($one->tracking_no.'-02'));
         $this->assertSame([], $find('WEB-9'));
         $this->assertSame([], $find('%7'));
 
         // More than are looked up one by one.
         $row = (array) DB::table('shipments')->find($one->id);
         unset($row['id']);
-        DB::table('shipments')->insert(array_map(fn ($i) => [...$row, 'ulid' => (string) Str::ulid(), 'tracking_no' => "ZZ{$i}", 'awb_no' => "ZZA{$i}", 'order_ref' => "MANY-1-{$i}"], range(1, 1005)));
+        foreach (array_chunk(range(1, 1005), 200) as $some) {
+            DB::table('shipments')->insert(array_map(fn ($i) => [...$row, 'ulid' => (string) Str::ulid(), 'tracking_no' => "ZZ{$i}", 'awb_no' => "ZZA{$i}", 'order_ref' => "MANY-1-{$i}"], $some));
+        }
         $this->assertCount(1005, $find('MANY-1'));
     }
 

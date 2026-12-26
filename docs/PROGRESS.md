@@ -10,7 +10,7 @@
 | 6. Mobile application | **Built.** Push waits for a Firebase project | 26 of 27 |
 | 7. Integrations | **Built.** Five services wait for accounts to try them with | 64 of 69 |
 | 8. Advanced logistics | **Built. Four carriers are still to be tried** with sandbox accounts | 58 of 62 |
-| 9. Commercial SaaS | Not started | 0 of 39 |
+| 9. Commercial SaaS | **Built.** Card payments wait for a Stripe account to try them with | 40 of 41 |
 
 ## Phase 1
 
@@ -42,8 +42,8 @@ Installation and deployment guides were followed on a fresh clone in production 
 
 - Email, S3 storage and DNS were not tried against live providers. Email was checked in the log. S3 uses Laravel's own driver and needs your bucket to be tested.
 - Axe finds many accessibility problems, not all. No screen reader test by a person has been done.
-- Subscriptions are renewed by an admin who enters a payment reference. Online payment, invoices, coupons and add-ons are Phase 9.
-- Two-factor sign-in is Phase 9. Turn on extra protection for the admin host (VPN or IP list) until then.
+- Online payment, invoices, coupons and add-ons came in Phase 9.
+- Two-factor sign-in came in Phase 9.
 - The interface is in English. Text shown to companies is ready for translation; languages come in Phase 3.
 - Limits for later features (API calls and so on) can be set now and say on screen from which phase they apply.
 - Only tables used by finished phases are migrated. The rest are designed in [DATABASE.md](DATABASE.md) and arrive with their phase.
@@ -352,6 +352,62 @@ These are written and tested against recorded or stand-in answers, but have neve
 - Duty rates and exchange rates are typed in. Nothing fetches them.
 - The new Arabic and Urdu texts need a native reader, like the earlier ones.
 
-## Next: Phase 9
+## Phase 9
 
-Commercialisation: online payment, invoices of the platform, add-ons, coupons, shipment credits, backups and load tests. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| A renewal is invoiced once and extends the period when paid; upgrade, downgrade, grace and return; tax | `PlatformBillingTest`, amounts worked out by hand |
+| A payment that is reported several times at once counts once; a code is not used too often; credits never go below zero under parallel booking | `PlatformRaceTest` with parallel processes |
+| Declined card, later attempts, refunds; a lost answer is asked for and not charged again | `CardPaymentTest` with stand-in answers. Every request was also accepted by [stripe-mock](https://github.com/stripe/stripe-mock), Stripe's own checker, which refuses a wrong field |
+| Add-ons start, renew and end; plan, bought and given ones; pay per use billed once; carriers sold separately | `AddonTest` |
+| Revenue, profit, costs, usage, platform tickets | `PlatformMoneyTest` |
+| Neither the password, nor a reset link, nor a used code opens an account with two-factor sign-in | `TwoFactorTest` |
+| Retention, export, erasure without a change of amounts, deletion of a closed company | `PrivacyTest`: compares every table before and after |
+| A copy is restored into an empty database and checked; a damaged, shortened or wrongly opened one is refused | `BackupTest` with `mysqldump` and a second database, and once more on the server that CI sets up |
+| Faults and slow queries without personal data; failed jobs; email once per fault | `MonitoringTest` |
+| A new server with one command; a bad release goes back by itself | `deployment/test.sh`, on an empty Ubuntu 24.04 with every change |
+| Tracking with 10 million shipments | See below |
+| Import of merchants and customers, sample shipment | `ContactImportTest`, `SignupAndLifecycleTest`, browser test `company-life.flow` |
+| Every new page on a computer and a phone, light and dark, with axe | `pages.spec` |
+
+### Measured
+
+Tracking a parcel with 10.1 million of them (three companies, 26 GB). The pages came from NGINX and PHP-FPM with the settings of production, on one machine with 4 cores and 15 GB that also ran the database and the visitors. Each number was asked for once, and each answer was checked for being the right parcel; none was wrong. Without the way through the internet and without HTTPS.
+
+| Memory of MySQL | Visitors at once | Lookups | Median | 95 % within | 99 % within |
+|---|---|---|---|---|---|
+| 6 GB | 1 | 245 | 69 ms | 79 ms | 90 ms |
+| 6 GB | 4 | 1,254 | 52 ms | 75 ms | 87 ms |
+| 512 MB | 1 | 257 | 67 ms | 77 ms | 84 ms |
+| 512 MB | 4 | 1,159 | 57 ms | 81 ms | 90 ms |
+
+With little memory for MySQL, the system could still keep part of the files in its own. The limit is 100 ms. A slower processor may pass it.
+
+Pages of staff of the company with 6.2 million parcels, once each: the list 0.2 s, search by number 0.1 s, dispatch 3 s, the dashboard 6 s at first and 0.2 s from the cache. Of 15 reports over a month, 9 took under 1 s, 5 took 2.6 to 6.6 s, and the one of merchants 10.5 s.
+
+### Defects found by these checks and fixed
+
+- Parallel bookings could stop each other with a deadlock on the counter of the month, when they were the first of that month. Found by the parallel test for credits.
+- A release overlooked changes of the database and went into service without them. Found on the server that the tests set up.
+- With millions of parcels, search by number took more than 40 seconds and the dashboard 21. Search now uses one index after the other, and failed deliveries are looked up by company and date.
+- Folders on a new server belonged to the wrong user, so no backup could be written there, and an interrupted release did not find its way back to the old folder.
+- The hourly billing run stopped for some companies on development machines, when several were due at once. The new page of faults showed it.
+- The table of profit and loss was wider than a phone.
+
+### Not finished: needs something from outside
+
+- **Card payments** have never spoken to Stripe itself. The page for the account says so. A Stripe account in test mode is enough to try paying, keeping a card, charging it later and refunding.
+
+### Known limits
+
+- For a company with millions of parcels, the longest reports take up to 10 seconds. Searching by name reads all its parcels and was not measured.
+- One nightly backup: up to a day can be lost, unless MySQL's binary logs are kept elsewhere too.
+- Currencies that Stripe counts in another way (among them KWD, BHD, JOD and UGX) are paid by bank transfer only.
+- Riders have no two-factor sign-in. Staff can sign a phone out.
+- Rates of tax are typed in. Whether an invoice has the form that a country asks for is for a tax adviser to say.
+
+## What is left
+
+Everything in the brief is built. What cannot be ticked waits for accounts of other services; [ROADMAP.md](ROADMAP.md) lists them, and [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) says what to do before the platform is open to everybody.

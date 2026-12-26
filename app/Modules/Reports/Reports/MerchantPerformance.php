@@ -62,7 +62,7 @@ class MerchantPerformance extends Report
         $booked = $per($filters->booked());
         $done = $per($delivered());
         $punctual = $per($delivered()->whereColumn('delivered_at', '<=', 'expected_delivery_at'));
-        $failed = $per($filters->during($filters->shipments()->join('shipment_events as e', 'e.shipment_id', '=', 'shipments.id')->where('e.category', 'failed')->where('e.kind', 'status'), 'e.occurred_at'));
+        $failed = $per($filters->during($filters->shipments()->join('shipment_events as e', fn ($j) => $j->on('e.shipment_id', '=', 'shipments.id')->on('e.tenant_id', '=', 'shipments.tenant_id'))->where('e.category', 'failed')->where('e.kind', 'status'), 'e.occurred_at'));
         $returned = $per($filters->during($filters->shipments()->where('category', 'returned'), 'shipments.closed_at'));
         $open = $per($filters->shipments()->whereNull('closed_at'));
         $money = $filters->booked()->whereNotNull('shipments.merchant_id')->toBase()->selectRaw('shipments.merchant_id AS m, currency, SUM(total_amount) AS amount')->groupBy('m', 'currency')->orderBy('currency')->get()->groupBy('m');

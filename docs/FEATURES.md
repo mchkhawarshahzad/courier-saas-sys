@@ -12,8 +12,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | 6 | 26 | 27 |
 | 7 | 64 | 69 |
 | 8 | 58 | 62 |
-| 9 | 0 | 39 |
-| **All** | **548** | **597** |
+| 9 | 40 | 41 |
+| **All** | **588** | **599** |
 
 ## 2. Multi-tenant architecture
 
@@ -66,39 +66,39 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Branch limits — P2
 - [x] API usage limits — P7
 - [x] Global notification settings — P7
-- [ ] Automated recurring billing — P9
-- [ ] Invoice and payment history — P9
-- [ ] Coupons and discounts — P9
-- [ ] Platform revenue dashboard (cash received) — P9
-- [ ] Full tenant usage analytics — P9
-- [ ] Platform support tickets — P9
-- [ ] Tax by country on platform invoices — P9
+- [x] Automated recurring billing — P9
+- [x] Invoice and payment history — P9
+- [x] Coupons and discounts — P9
+- [x] Platform revenue dashboard (cash received) — P9
+- [x] Full tenant usage analytics — P9
+- [x] Platform support tickets — P9
+- [x] Tax by country on platform invoices — P9
 - [ ] Card payments through Stripe: tried on a real Stripe account — P9
 
 ## 3b. Add-ons, credits and platform profit
 
 - [x] Premium carrier connectors: activation and expiry switch — P7
-- [ ] Unlimited add-ons — P9
-- [ ] Add-on pricing in several currencies — P9
-- [ ] One-time, monthly, annual and usage prices — P9
-- [ ] Add-on discounts and coupons — P9
-- [ ] Bundle add-ons with plans — P9
-- [ ] Complimentary add-ons — P9
-- [ ] Provider costs and profit margins — P9
-- [ ] Activation and expiration — P9
-- [ ] Automatic invoices — P9
-- [ ] Payment history — P9
-- [ ] Revenue per tenant — P9
-- [ ] Revenue per add-on — P9
-- [ ] Recurring and one-time revenue — P9
-- [ ] Platform profit and loss — P9
-- [ ] Paid carrier connectors with individual pricing — P9
-- [ ] Monthly or per-transaction connector billing — P9
-- [ ] Additional shipment credits — P9
-- [ ] Automatic credit usage tracking — P9
-- [ ] Per-shipment charges — P9
-- [ ] Prepaid and postpaid packages — P9
-- [ ] Automatic overage billing — P9
+- [x] Unlimited add-ons — P9
+- [x] Add-on pricing in several currencies — P9
+- [x] One-time, monthly, annual and usage prices — P9
+- [x] Add-on discounts and coupons — P9
+- [x] Bundle add-ons with plans — P9
+- [x] Complimentary add-ons — P9
+- [x] Provider costs and profit margins — P9
+- [x] Activation and expiration — P9
+- [x] Automatic invoices — P9
+- [x] Payment history — P9
+- [x] Revenue per tenant — P9
+- [x] Revenue per add-on — P9
+- [x] Recurring and one-time revenue — P9
+- [x] Platform profit and loss — P9
+- [x] Paid carrier connectors with individual pricing — P9
+- [x] Monthly or per-transaction connector billing — P9
+- [x] Additional shipment credits — P9
+- [x] Automatic credit usage tracking — P9
+- [x] Per-shipment charges — P9
+- [x] Prepaid and postpaid packages — P9
+- [x] Automatic overage billing — P9
 
 ## 4. Company dashboard
 
@@ -670,15 +670,15 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Queued report generation — P2
 - [x] Dashboard caching — P2
 - [x] Duplicate financial request prevention — P5
-- [ ] Database backups — P9
-- [ ] File backups — P9
-- [ ] Restore documentation with tested restore — P9
-- [ ] Error monitoring — P9
-- [ ] Performance monitoring — P9
-- [ ] Configurable data retention — P9
-- [ ] Privacy controls (export, erasure) — P9
-- [ ] Two-factor sign-in — P9
-- [ ] Load testing — P9
+- [x] Database backups — P9
+- [x] File backups — P9
+- [x] Restore documentation with tested restore — P9
+- [x] Error monitoring — P9
+- [x] Performance monitoring — P9
+- [x] Configurable data retention — P9
+- [x] Privacy controls (export, erasure) — P9
+- [x] Two-factor sign-in — P9
+- [x] Load testing — P9
 
 ## 31–32. Delivery
 
@@ -700,6 +700,6 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Ledger balance tests — P5
 - [x] Mobile sync tests — P6
 - [x] API response tests — P7
-- [ ] Tenant onboarding wizard extensions (data import, sample shipment) — P9
-- [ ] Deployment automation — P9
-- [ ] Production readiness review — P9
+- [x] Tenant onboarding wizard extensions (data import, sample shipment) — P9
+- [x] Deployment automation — P9
+- [x] Production readiness review — P9

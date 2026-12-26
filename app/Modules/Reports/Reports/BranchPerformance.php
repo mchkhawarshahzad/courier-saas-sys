@@ -67,7 +67,7 @@ class BranchPerformance extends Report
         $booked = $per($filters->booked(), 'origin_branch_id');
         $done = $per($delivered(), 'destination_branch_id');
         $punctual = $per($delivered()->whereColumn('delivered_at', '<=', 'expected_delivery_at'), 'destination_branch_id');
-        $failed = $per($filters->during($filters->shipments()->join('shipment_events as e', 'e.shipment_id', '=', 'shipments.id')->where('e.category', 'failed')->where('e.kind', 'status'), 'e.occurred_at'), 'destination_branch_id');
+        $failed = $per($filters->during($filters->shipments()->join('shipment_events as e', fn ($j) => $j->on('e.shipment_id', '=', 'shipments.id')->on('e.tenant_id', '=', 'shipments.tenant_id'))->where('e.category', 'failed')->where('e.kind', 'status'), 'e.occurred_at'), 'destination_branch_id');
         $returned = $per($filters->during($filters->shipments()->where('category', 'returned'), 'shipments.closed_at'), 'origin_branch_id');
         $stock = $per($filters->shipments()->whereNull('closed_at'), 'current_branch_id');
         $delayed = $per($filters->shipments()->delayed(), 'destination_branch_id');
