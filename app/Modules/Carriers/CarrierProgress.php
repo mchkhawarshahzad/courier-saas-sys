@@ -43,6 +43,9 @@ class CarrierProgress
             $at = Carbon::parse($e['at'])->utc();
             $print = hash('sha256', implode('|', [$at->getTimestamp(), $e['group'], $e['words'], $e['place'] ?? '']));
 
+            // Some carriers send local times without a zone. Nothing has happened later than now.
+            $at = $at->min(now());
+
             $handover = DB::transaction(function () use ($handover, $e, $at, $print, $typed) {
                 // The shipment first, as everywhere, so that two changes never wait for each other.
                 $shipment = Shipment::query()->lockForUpdate()->findOrFail($handover->shipment_id);

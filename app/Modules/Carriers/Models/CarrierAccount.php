@@ -44,4 +44,10 @@ class CarrierAccount extends Model
     {
         return CarrierCatalogue::adapter($this->carrier);
     }
+
+    /** Nothing that is booked with it is really carried. */
+    public function isTest(): bool
+    {
+        return ($this->credentials['system'] ?? null) === 'test';
+    }
 }

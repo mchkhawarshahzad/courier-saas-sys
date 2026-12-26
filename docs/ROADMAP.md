@@ -170,7 +170,7 @@ Carriers
 - [x] Local companies without an API can be used by hand: number, price and status are typed in and marked as such.
 - [x] A carrier's invoice is compared line by line with what was agreed. Unknown, repeated and dearer lines wait for a decision, and only what was accepted is posted.
 - [x] Cash that a partner collected for us, its commission and its charges end in one statement that agrees with the ledger.
-- [ ] Each live carrier is tested against its official sandbox before its box in the checklist is ticked: DHL, FedEx, UPS and Aramex. **Open:** the adapters are not written yet; they need the documents and a sandbox account of each carrier.
+- [ ] Each live carrier is tested against its official sandbox before its box in the checklist is ticked: DHL, FedEx, UPS and Aramex. **Open:** the adapters are written and their requests agree with the official descriptions, but none has spoken to the carrier itself. That needs a sandbox account of each.
 
 Support and claims
 - [x] Merchants, customers and visitors open tickets; each sees only their own, and never an internal note.

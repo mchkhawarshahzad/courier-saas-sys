@@ -89,6 +89,10 @@ class Handovers
                 throw new DomainRuleViolation(__('The receiver pays at the door. Link this account to a partner first, so there is somebody who settles the cash with you.'));
             }
 
+            if (! $this->money->due($locked, false)['total']->isZero() && ! $account->adapter()::CASH) {
+                throw new DomainRuleViolation(__('The receiver pays at the door, and :name does not collect money for you.', ['name' => $account->name]));
+            }
+
             if ($byHand && CarrierShipment::query()->where('account_id', $account->id)->where('number', $data['number'])->exists()) {
                 throw new DomainRuleViolation(__('Another shipment has this number already.'));
             }
@@ -139,10 +143,15 @@ class Handovers
             return $handover->label;
         }
 
+        return $this->keep($handover, $handover->account->adapter()->label($handover->account, (string) $handover->number));
+    }
+
+    private function keep(CarrierShipment $handover, string $label): StoredFile
+    {
         $path = (string) tempnam(sys_get_temp_dir(), 'label');
 
         try {
-            file_put_contents($path, $handover->account->adapter()->label($handover->account, (string) $handover->number));
+            file_put_contents($path, $label);
             $file = $this->storage->storeGenerated($path, 'pdf', 'carrier-labels', "{$handover->number}.pdf", 'application/pdf');
         } finally {
             @unlink($path);
@@ -226,8 +235,9 @@ class Handovers
         }
 
         try {
-            $numbers = CarrierShipment::query()->where('account_id', $account->id)->where('branch_id', $branch->id)->where('state', 'booked')->whereNull('left_at')->limit(200)->pluck('number')->all();
-            $answer = $account->adapter()->pickup($account, ['date' => $day, 'parcels' => $parcels, 'shipments' => $numbers, 'from' => $this->sender($branch)], $operationId);
+            $waiting = CarrierShipment::query()->with('shipment.pieces')->where('account_id', $account->id)->where('branch_id', $branch->id)->where('state', 'booked')->whereNull('left_at')->limit(200)->get();
+            $lots = $waiting->groupBy(fn ($h) => "{$h->service}|{$h->shipment->receiver_country}")->map(fn ($g) => ['service' => (string) $g[0]->service, 'country' => $g[0]->shipment->receiver_country, 'shipments' => $g->count(), 'parcels' => (int) $g->sum(fn ($h) => $h->shipment->piece_count), 'weight' => (float) $g->sum(fn ($h) => (float) $h->shipment->actual_weight)])->values()->all();
+            $answer = $account->adapter()->pickup($account, ['date' => $day, 'parcels' => $parcels, 'shipments' => $waiting->pluck('number')->all(), 'lots' => $lots, 'waiting' => $waiting->map(fn ($h) => ['number' => (string) $h->number, 'service' => (string) $h->service, 'country' => $h->shipment->receiver_country, 'pieces' => $this->pieces($h->shipment)])->values()->all(), 'from' => $this->sender($branch)], $operationId);
             $pickup->update(['state' => 'asked', 'answer' => mb_substr($answer, 0, 300)]);
             $this->audit->record('carrier.pickup', "Ordered a pickup from {$account->name}", $branch, [], ['day' => $day, 'parcels' => $parcels]);
         } catch (CarrierError $e) {
@@ -249,13 +259,19 @@ class Handovers
             ...($service === null ? [] : ['service' => $service]), 'order_ref' => $shipment->tracking_no, 'instructions' => $shipment->instructions, 'currency' => $shipment->currency,
             'sender' => $this->sender($branch ?? $shipment->origin),
             'receiver' => collect(['name', 'company', 'phone', 'email', 'line1', 'line2', 'city', 'state', 'postal_code', 'country'])->mapWithKeys(fn ($k) => [$k => $shipment->getAttribute("receiver_{$k}")])->filter(filled(...))->all(),
-            'pieces' => $shipment->pieces->map(fn (ShipmentPiece $p) => array_filter($p->only(['weight', 'length', 'width', 'height', 'contents']), filled(...)))->values()->all(),
+            'pieces' => $this->pieces($shipment),
             ...($due->isZero() ? [] : ['cod_amount' => $due->amount()]), ...($value->isZero() ? [] : ['declared_value' => $value->amount()]),
             ...($declaration ? ['customs' => [
                 ...$declaration->only('incoterm', 'reason', 'currency', 'invoice_number', 'sender_tax_number', 'receiver_tax_number', 'note'), 'invoice_date' => $declaration->invoice_date->toDateString(),
                 'items' => $declaration->items->map(fn ($i) => $i->only('description', 'hs_code', 'origin', 'quantity', 'weight', 'unit_value'))->all(),
             ]] : []),
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function pieces(Shipment $shipment): array
+    {
+        return $shipment->pieces->map(fn (ShipmentPiece $p) => array_filter($p->only(['weight', 'length', 'width', 'height', 'contents']), filled(...)))->values()->all();
     }
 
     public function from(Shipment $shipment): ?Branch
@@ -296,7 +312,7 @@ class Handovers
 
         if ($account->can('label')) {
             try {
-                $this->label($handover);
+                isset($answer['label']) ? $this->keep($handover, $answer['label']) : $this->label($handover);
             } catch (Throwable $e) {
                 // It can be fetched again from the page.
                 $e instanceof CarrierError || report($e);

@@ -9,7 +9,7 @@
 | 5. Financial management | **Complete** | 110 of 110 |
 | 6. Mobile application | **Built.** Push waits for a Firebase project | 26 of 27 |
 | 7. Integrations | **Built.** Five services wait for accounts to try them with | 64 of 69 |
-| 8. Advanced logistics | **Built, except four carriers** that wait for sandbox accounts | 58 of 62 |
+| 8. Advanced logistics | **Built. Four carriers are still to be tried** with sandbox accounts | 58 of 62 |
 | 9. Commercial SaaS | Not started | 0 of 39 |
 
 ## Phase 1
@@ -326,6 +326,7 @@ These are written and tested against recorded or stand-in answers, but have neve
 | Franchises: agreements, commissions once, taken back by reversal, statements equal to the ledger | `PartnerTest`; `MoneyRaceTest` with parallel processes |
 | A parcel leaves the country only with complete papers; restricted goods; estimates called estimates; several currencies | `CustomsTest` |
 | Handed to a carrier once; prices from real answers; label, tracking, cancellation, pickup; invoice line by line | `CarrierTest`, against the real API of a second company on the platform; `MoneyRaceTest` |
+| DHL, FedEx, UPS, Aramex: prices, booking, label, tracking, pickup; a refusal, an outage and a failed sign-in told apart | `WorldwideCarriersTest`, with answers written after the descriptions, not recorded from the carriers |
 | Tickets: each sees only their own and never a note; due times in working hours; one warning per step | `SupportTest`, `WorkingTimeTest` |
 | Claims: limited, decided by one and paid by another, paid once | `SupportTest`, `MoneyRaceTest` |
 | Order of stops never longer, windows kept, impossible ones named | `RouteOrderTest` compares with every possible order; `RouteTest` |
@@ -341,7 +342,7 @@ These are written and tested against recorded or stand-in answers, but have neve
 
 ### Not finished: needs something from outside
 
-- **DHL, FedEx, UPS and Aramex** are not built. They cannot be chosen on any screen. Each needs its official documents and a sandbox account; the rest of carrier handling is finished and waits for them.
+- **DHL, FedEx, UPS and Aramex** are written but have never spoken to the carriers. Their boxes in the checklist stay open until the test system of each has booked, labelled, tracked and cancelled a parcel. All requests were compared with the official descriptions of FedEx, UPS and Aramex, and for DHL with a client made from its description of March 2023. The form for an account says that they are untried.
 - **A routing server** was tested with recorded answers in the format of OSRM, not with a running one.
 
 ### Known limits

@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
 /** A partner that runs this same platform, by its API. We are a merchant there. */
 class Partner extends CarrierAdapter
 {
+    public const CASH = true;
+
     public const LABEL = 'Partner on this platform';
 
     public const FIELDS = ['address' => ['Address of the partner', false, true, 'For example https://partner.example'], 'key' => ['API key', true, true, 'The partner makes you a merchant. You make the key in their portal.']];

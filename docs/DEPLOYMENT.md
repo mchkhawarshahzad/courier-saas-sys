@@ -141,6 +141,12 @@ Each company enters its own accounts under Notifications and Carriers, and each 
 | Shopify | An app in Shopify's Dev Dashboard, in the organization of the store, with access to customer data approved |
 | Magento / Adobe Commerce | An integration in the shop's admin |
 | WooCommerce, OpenCart | A key made in the shop; our extension, downloaded from the portal |
+| DHL Express | Account number, and user name and password of the MyDHL API from developer.dhl.com |
+| FedEx | Account number, and API key and secret key of a project on developer.fedex.com with Ship, Rate, Track and Pickup |
+| UPS | Account number, and client ID and secret of an app on developer.ups.com with Rating, Shipping, Tracking and Pickup |
+| Aramex | Account number, PIN, entity and country, and the user name and password of aramex.com with access to the web services |
+
+Begin each carrier with its test system. The server must reach `express.api.dhl.com`, `apis.fedex.com`, `apis-sandbox.fedex.com`, `onlinetools.ups.com`, `wwwcie.ups.com`, `ws.aramex.net` and `ws.dev.aramex.net`.
 
 The addresses at which Twilio, Meta and the shops report must be reachable from the internet, with a valid certificate.
 

@@ -407,7 +407,22 @@ An order becomes one row, unique for shop and order number, before anything is b
 
 ### Carriers (Phase 7, used in Phase 8)
 
-`CarrierAdapter` describes what a carrier can do: rates, booking, label, tracking, cancellation, pickup. Each carrier is one class that names its credentials and abilities. A company sets up accounts under Carriers, and only an account whose credentials the carrier has accepted can be used. Phase 7 contains the framework and one adapter for partners that run this same platform, tested between two companies. DHL, FedEx, UPS and Aramex follow in Phase 8 with their sandbox accounts.
+`CarrierAdapter` describes what a carrier can do: rates, booking, label, tracking, cancellation, pickup. Each carrier is one class that names its credentials and abilities. A company sets up accounts under Carriers, and only an account whose credentials the carrier has accepted can be used. Phase 7 contains the framework and one adapter for partners that run this same platform, tested between two companies. Phase 8 adds DHL Express, FedEx, UPS and Aramex.
+
+| | Prices | Booking and label | Tracking | Cancellation | Pickup | Collects cash |
+|---|---|---|---|---|---|---|
+| DHL Express | yes | yes | yes | not offered by its API | yes | no |
+| FedEx | yes | yes | yes | yes | yes | no |
+| UPS | yes | yes | yes | yes | yes | no |
+| Aramex | yes | yes | yes | not offered by its API | yes | yes |
+
+- **State of these four:** written after the official descriptions, and never yet tried with a real account. The form says so. The constant `UNTRIED` is removed from a carrier once its test system has booked, labelled, tracked and cancelled a parcel.
+- **Test or live:** each account says which system its key belongs to.
+- **Cash at the door** is refused for carriers that do not collect it, before anything is booked.
+- **An outage while booking** leaves the handover open, because the parcel may be booked. None of the four promises that a repeated request books once, so a person looks at the carrier's site and says what is there. A failed sign-in comes before the booking and is a clear no.
+- **Labels** are given only once by DHL, FedEx and UPS, so they are stored at booking. FedEx and UPS send pictures, which become one PDF with a page per piece.
+- **Tracking of several pieces:** for FedEx and UPS a shipment is delivered only when all pieces are. A delivery after the way back has begun counts as returned.
+- **Aramex** gives its list of tracking codes only to customers, and the public ones contradict each other. So its plain words are used, such as "Delivered" or "Out for delivery". All other words are shown and move nothing.
 
 ### Franchises and partners (Phase 8)
 
