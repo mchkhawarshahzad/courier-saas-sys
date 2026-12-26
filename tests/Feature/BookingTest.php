@@ -8,9 +8,11 @@ use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\MerchantManager;
 use App\Modules\Shipments\Models\Import;
 use App\Modules\Shipments\Models\Shipment;
+use App\Modules\Shipments\ShipmentFilters;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\Operations;
@@ -198,6 +200,26 @@ class BookingTest extends TestCase
         $s = $this->book($this->tenant, $this->lahore, ['pieces' => [['weight' => '1'], ['weight' => '2']]]);
         $this->call_('get', $this->url($this->tenant, "/app/shipments/print/labels?s[]={$s->ulid}"))->assertOk()->assertSee("{$s->tracking_no}-01")->assertSee("{$s->tracking_no}-02");
         $this->call_('get', $this->url($this->tenant, "/app/shipments/print/airway-bills?s[]={$s->ulid}"))->assertOk()->assertSee($s->awb_no);
+    }
+
+    public function test_numbers_are_found_by_their_beginning_whether_few_or_many_match(): void
+    {
+        $one = $this->book($this->tenant, $this->lahore, ['order_ref' => 'WEB-77']);
+        $two = $this->book($this->tenant, $this->lahore, ['order_ref' => 'WEB-78']);
+        $find = fn (string $term) => $this->in($this->tenant, fn () => ShipmentFilters::query(['q' => $term], $this->owner($this->tenant))->orderBy('id')->pluck('id')->all());
+        $this->assertSame([$one->id], $find($one->tracking_no));
+        $this->assertSame([$two->id], $find($two->awb_no));
+        $this->assertSame([$one->id], $find(' web-77 '));
+        $this->assertSame([$one->id, $two->id], $find('WEB-7'));
+        $this->assertSame([$one->id], $find($one->tracking_no.'-01'));
+        $this->assertSame([], $find('WEB-9'));
+        $this->assertSame([], $find('%7'));
+
+        // More than are looked up one by one.
+        $row = (array) DB::table('shipments')->find($one->id);
+        unset($row['id']);
+        DB::table('shipments')->insert(array_map(fn ($i) => [...$row, 'ulid' => (string) Str::ulid(), 'tracking_no' => "ZZ{$i}", 'awb_no' => "ZZA{$i}", 'order_ref' => "MANY-1-{$i}"], range(1, 1005)));
+        $this->assertCount(1005, $find('MANY-1'));
     }
 
     public function test_filters_can_be_saved_per_person(): void

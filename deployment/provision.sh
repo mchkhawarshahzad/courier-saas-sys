@@ -33,7 +33,8 @@ fi
 
 say 'Folders and code'
 install -d -o www-data -g www-data -m 750 "$base" "$base/releases" "$base/shared" /var/www/.npm /var/www/.cache /var/www/.config
-for d in app/private app/public app/backups framework/cache/data framework/sessions framework/views logs; do install -d -o www-data -g www-data -m 750 "$base/shared/storage/$d"; done
+# Parents too: "install" gives those it makes on the way to root.
+for d in . app framework framework/cache app/private app/public app/backups framework/cache/data framework/sessions framework/views logs; do install -d -o www-data -g www-data -m 750 "$base/shared/storage/$d"; done
 install -d /var/www/acme /etc/courier/domains
 if [[ ! -d $base/repo ]]; then sudo -u www-data git clone --quiet --bare "$REPO" "$base/repo"; fi
 sudo -u www-data git -C "$base/repo" fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'

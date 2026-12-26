@@ -57,13 +57,15 @@ trap fail EXIT
 fail() {
     trap - EXIT
     set +e
+    cd "$base"
     echo "== The release failed while $state." >&2
     if [[ $state == checking || $state == switching ]]; then
         if [[ -n $previous ]]; then switch "$previous"; restart; echo "== Back on $previous." >&2; fi
     fi
     if [[ $state != building && -n $previous ]]; then (cd "releases/$previous" && $php artisan up >/dev/null); fi
     if [[ $state == migrating || $state == preparing ]]; then echo '== The database may be changed in part. The copy that was made just before is on the backup disk.' >&2; fi
-    [[ $state == checking ]] || rm -rf "$new"
+    # So that "--back" never chooses it.
+    [[ $(readlink current) == "releases/$name" ]] || rm -rf "$new"
     exit 1
 }
 

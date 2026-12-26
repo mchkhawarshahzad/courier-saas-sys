@@ -23,5 +23,5 @@ See [progress](docs/PROGRESS.md) for how each part was checked.
 | [Modules and workflows](docs/MODULES.md) | What each part does, and how shipments and money move |
 | [Database](docs/DATABASE.md) | Every table and relationship |
 | [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, what the product owner must supply |
-| [Feature checklist](docs/FEATURES.md) | All 597 requested features with phase and state |
+| [Feature checklist](docs/FEATURES.md) | All 599 requested features with phase and state |
 | [Progress](docs/PROGRESS.md) | What is done, how it was checked, known limits |

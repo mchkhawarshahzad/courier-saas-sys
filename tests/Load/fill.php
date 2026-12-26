@@ -36,6 +36,8 @@ if (! DB::table('load_templates')->exists()) {
 
 $templates = DB::table('load_templates')->count();
 $rounds = (int) ceil($wanted / $templates);
+// Parcels of two years ago are not under way any more. Without this, a third of all would be open.
+$old = fn (string $id, string $then, string $else) => "IF(MOD({$id}, 730) > 45 AND x.closed_at IS NULL, {$then}, {$else})";
 $columns = function (string $table, array $changed) use ($database): array {
     $names = array_map(fn ($c) => $c->COLUMN_NAME, DB::select("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND EXTRA NOT LIKE '%GENERATED%' ORDER BY ORDINAL_POSITION", [$database, $table]));
     $names = array_values(array_filter($names, fn ($n) => ! array_key_exists($n, $changed) || $changed[$n] !== null));
@@ -51,7 +53,8 @@ $spread = "INTERVAL MOD({$id}, 730) DAY";
 [$to, $from] = $columns('shipments', [
     'id' => $id, 'ulid' => "CONCAT('01', LPAD({$id}, 24, '0'))", 'tracking_no' => "CONCAT('LD', LPAD({$id}, 10, '0'))", 'awb_no' => "CONCAT('AW', LPAD({$id}, 10, '0'))",
     'parent_id' => 'NULL', 'relation' => 'NULL', 'created_at' => "x.created_at - {$spread}", 'updated_at' => "x.updated_at - {$spread}", 'status_changed_at' => "x.status_changed_at - {$spread}",
-    'delivered_at' => "x.delivered_at - {$spread}", 'closed_at' => "x.closed_at - {$spread}", 'expected_delivery_at' => "x.expected_delivery_at - {$spread}",
+    'delivered_at' => $old($id, "x.created_at + INTERVAL 3 DAY - {$spread}", "x.delivered_at - {$spread}"), 'closed_at' => $old($id, "x.created_at + INTERVAL 3 DAY - {$spread}", "x.closed_at - {$spread}"),
+    'status' => $old($id, "'delivered'", 'x.status'), 'category' => $old($id, "'delivered'", 'x.category'), 'expected_delivery_at' => "x.expected_delivery_at - {$spread}",
 ]);
 [$eventTo, $eventFrom] = $columns('shipment_events', ['id' => null, 'shipment_id' => $id, 'operation_id' => "CONCAT('load-', LPAD({$id}, 14, '0'), '-', x.id)", 'occurred_at' => "x.occurred_at - {$spread}", 'created_at' => "x.created_at - {$spread}"]);
 [$pieceTo, $pieceFrom] = $columns('shipment_pieces', ['id' => null, 'shipment_id' => $id, 'barcode' => "CONCAT('LD', LPAD({$id}, 10, '0'), '-', x.piece_no)"]);

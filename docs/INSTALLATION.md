@@ -121,6 +121,8 @@ GRANT ALL PRIVILEGES ON `courier\_%`.* TO 'courier'@'localhost';
 php artisan test --parallel
 ```
 
+The tests of backups call `mysqldump` and `mysql`, from the package `mysql-client`.
+
 Browser tests start their own servers on ports 8100 and 8180 and rebuild `courier_e2e` on every run. They read printed barcodes with `zbarimg`, from the package `zbar-tools`:
 
 ```bash
@@ -140,6 +142,18 @@ composer test:mobile
 ```
 
 `mobile/rider_app/tool/on_android.sh` runs the app on a connected emulator, with the real keystore, database, location and camera. The CI does all of this for every push.
+
+Load test, on a database that nobody needs. Filling it with 10 million shipments takes about an hour and 25 GB; the scripts say how to call them:
+
+```bash
+DB_DATABASE=courier_load php tests/Load/fill.php 10000000
+```
+```bash
+DB_DATABASE=courier_load php tests/Load/numbers.php 5000 > numbers.txt
+```
+```bash
+node tests/Load/track.mjs numbers.txt http://127.0.0.1:8300
+```
 
 Style and static analysis:
 

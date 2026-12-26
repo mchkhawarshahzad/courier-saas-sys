@@ -15,6 +15,11 @@ use Illuminate\Validation\Rule;
 /** The filters of the shipment list. Dashboard counters, alerts and saved filters link to the same ones. */
 class ShipmentFilters
 {
+    private const NUMBERS = ['tracking_no', 'awb_no', 'order_ref', 'receiver_phone'];
+
+    /** As many matches are looked up one by one. */
+    private const FEW = 1000;
+
     public const ALERTS = [
         'delayed' => 'Past the expected delivery date',
         'not_received' => 'Booked over a day ago, not yet with you',
@@ -87,7 +92,23 @@ class ShipmentFilters
 
         if (preg_match('/\d/', $term)) {
             $piece = Shipment::query()->whereHas('pieces', fn ($q) => $q->where('barcode', trim($term)))->value('id');
-            $query->where(fn ($q) => $q->whereAny(['tracking_no', 'awb_no', 'order_ref', 'receiver_phone'], 'like', $like)->when($piece, fn ($q) => $q->orWhere('shipments.id', $piece)));
+            $ids = $piece ? [$piece] : [];
+
+            // Each column has its own index, but one query with "or" between them reads all shipments of the company.
+            foreach (self::NUMBERS as $column) {
+                $found = Shipment::query()->where($column, 'like', $like)->limit(self::FEW)->pluck('id')->all();
+
+                if (count($found) === self::FEW) {
+                    // Many match, so the newest of them are found soon without a list.
+                    $query->where(fn ($q) => $q->whereAny(self::NUMBERS, 'like', $like)->when($piece, fn ($q) => $q->orWhere('shipments.id', $piece)));
+
+                    return;
+                }
+
+                array_push($ids, ...$found);
+            }
+
+            $query->whereIn('shipments.id', array_unique($ids));
         } else {
             $query->whereAny(['receiver_name', 'sender_name', 'receiver_company', 'sender_company', 'receiver_city', 'order_ref'], 'like', '%'.$like);
         }
