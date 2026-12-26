@@ -150,6 +150,7 @@ const Map<String, (String ar, String ur)> texts = {
   'Pickups: {n}': ('عمليات الاستلام: {n}', 'پک اپ: {n}'),
   'Pieces': ('القطع', 'عدد'),
   'Planned': ('مقررة', 'طے شدہ'),
+  'Planned at about': ('المقرر نحو الساعة', 'تقریباً متوقع وقت'),
   'Planned: {from} to {to}': ('المقرر: من {from} إلى {to}', 'طے شدہ: {from} سے {to} تک'),
   'Priority': ('أولوية', 'ترجیحی'),
   'Read': ('قراءة', 'پڑھیں'),

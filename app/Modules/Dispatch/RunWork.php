@@ -157,6 +157,7 @@ class RunWork
 
         $proof = $this->recorder->deliver($stop->shipment, $actor, $data, $stop);
         RiderManager::seen($run->rider, $data['position'] ?? null);
+        app(Routes::class)->refreshLater($run->id);
 
         return $proof;
     }
@@ -214,6 +215,7 @@ class RunWork
         // Brought back without a visit: the stop ends without counting as an attempt.
         if ($stop && ! ShipmentPiece::query()->where('shipment_id', $shipment->id)->where('holder_type', 'person')->exists()) {
             $stop->update(['status' => 'dropped', 'closed_at' => now(), 'note' => __('Brought back without a visit')]);
+            app(Routes::class)->refreshLater($stop->run_id);
         } elseif (! $stop) {
             // Only some pieces had been loaded.
             RunStop::query()->where('open_shipment', $shipment->id)->where('status', 'assigned')->where('kind', '!=', 'pickup')
@@ -267,6 +269,7 @@ class RunWork
         ]);
         $stop->update(['status' => $status, 'closed_at' => Moment::now()]);
         RiderManager::seen($run->rider, $data['position'] ?? null);
+        app(Routes::class)->refreshLater($run->id);
     }
 
     /** A merchant's pickup request ends when nothing of it is open any more. */

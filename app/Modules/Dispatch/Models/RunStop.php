@@ -16,6 +16,9 @@ use Illuminate\Support\Carbon;
 /**
  * @property Carbon|null $loaded_at
  * @property Carbon|null $closed_at
+ * @property Carbon|null $arrives_at
+ * @property Carbon|null $must_by
+ * @property Carbon|null $late_told_at
  */
 class RunStop extends Model
 {
@@ -23,7 +26,7 @@ class RunStop extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['loaded_at' => 'datetime', 'closed_at' => 'datetime'];
+    protected $casts = ['loaded_at' => 'datetime', 'closed_at' => 'datetime', 'arrives_at' => 'datetime', 'must_by' => 'datetime', 'late_told_at' => 'datetime'];
 
     public const KINDS = ['delivery' => 'Delivery', 'pickup' => 'Pickup', 'return' => 'Return to sender'];
 
@@ -57,6 +60,26 @@ class RunStop extends Model
     public function scopeVisibleTo(Builder $query, User $user): void
     {
         $query->whereHas('run', fn ($q) => $q->visibleTo($user));
+    }
+
+    /** What the receiver is told: a span and not a minute, because roads differ. Null when nothing useful is known. */
+    public static function expectedAt(int $shipment, string $timezone): ?string
+    {
+        $stop = self::query()->where('shipment_id', $shipment)->whereIn('kind', ['delivery', 'return'])->whereIn('status', ['assigned', 'loaded'])->whereHas('run', fn ($q) => $q->where('status', 'started')->where('routed_at', '>', now()->subMinutes(30)))->latest('id')->first();
+
+        if ($stop?->arrives_at === null) {
+            return null;
+        }
+
+        $from = $stop->arrives_at->copy()->subMinutes(30)->max(now())->setTimezone($timezone)->floorMinutes(15);
+
+        return $from->format('H:i').'–'.$stop->arrives_at->copy()->setTimezone($timezone)->addMinutes(30)->ceilMinutes(15)->format('H:i');
+    }
+
+    /** It is late already, or will be. */
+    public function willBeLate(): bool
+    {
+        return $this->isOpen() && $this->must_by !== null && $this->arrives_at?->greaterThan($this->must_by);
     }
 
     public function isOpen(): bool

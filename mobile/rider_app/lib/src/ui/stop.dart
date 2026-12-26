@@ -217,6 +217,7 @@ class _Facts extends StatelessWidget {
     final facts = [
       if (stop.number != null) (context.t('Number'), stop.number!, true),
       if (stop.phone != null) (context.t('Phone'), stop.phone!, true),
+      if (stop.isOpen && j['arrives_at'] != null) (context.t('Planned at about'), clock(context, j['arrives_at'] as String), true),
       if (j['window'] != null) (context.t('Wanted between'), j['window'] as String, true),
       if (j['service'] != null) (context.t('Service'), j['service'] as String, false),
       if (j['weight'] != null) (context.t('Weight'), '${double.parse('${j['weight']}')} kg', true),

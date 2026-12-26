@@ -213,7 +213,7 @@ The prepaid wallet has no table of its own: it is the ledger balance "Merchant c
 | tickets, ticket_messages, ticket_events **T** | P8 | number, opener, shipment, subject, priority, state, assignee, due times, paused minutes; author, body, is_internal, files; what changed | |
 | ticket_policies **T** | P8 | priority, hours to answer and to solve, escalation steps | unique (tenant, priority) |
 | claims **T** | P8 | number, ticket, shipment, kind, claimed, approved, state, decided by, paid by | one open claim per shipment and kind |
-| sla_policies, sla_breaches **T** | P8 | service, from and to country, hours, what does not count; shipment, breach time | unique (shipment, kind) |
+| sla_policies, shipment_slas **T** | P8 | kind, service, merchant, from and to country, start, hours, what does not count; the promise of each shipment with due, held, end and breach time | unique (shipment, kind) |
 | saved_reports, report_exports **T** | P2 → P8 | definition; status, file, expires_at | |
 
 ## Growth

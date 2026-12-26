@@ -235,7 +235,7 @@ class DispatchTest extends TestCase
         $this->assertTrue($plan[$multan->id]['rider']->is($far));
         $this->assertTrue($plan[$karachi[0]->id]['rider']->is($small));
         $this->assertTrue($plan[$karachi[1]->id]['rider']->is($small));
-        $this->assertSame([null, 'Every vehicle is full'], array_values($plan[$karachi[2]->id]));
+        $this->assertSame([null, 'Every vehicle is full'], [$plan[$karachi[2]->id]['rider'], $plan[$karachi[2]->id]['reason']]);
         $this->assertFalse(collect($plan)->contains(fn ($p) => $p['rider']?->is($off)));
         $this->refused('Too much for the vehicle', $this->a, fn () => $this->assignTo($this->a, $small, ...$karachi));
         $this->in($this->a, fn () => app(Dispatcher::class)->assign($this->owner($this->a), $small, now('Asia/Karachi')->toDateString(), array_map(fn ($s) => $s->ulid, $karachi), [], true));

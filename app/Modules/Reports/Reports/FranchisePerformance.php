@@ -35,6 +35,11 @@ class FranchisePerformance extends ListReport
         return 'partners.view';
     }
 
+    public function advanced(): bool
+    {
+        return true;
+    }
+
     public function narrows(): array
     {
         return ['branch'];

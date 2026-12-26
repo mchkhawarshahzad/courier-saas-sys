@@ -2,6 +2,7 @@
 
 namespace App\Modules\Reports;
 
+use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
@@ -35,14 +36,16 @@ use App\Modules\Reports\Reports\ReturnReport;
 use App\Modules\Reports\Reports\RiderPerformance;
 use App\Modules\Reports\Reports\RoutePerformance;
 use App\Modules\Reports\Reports\ShipmentReport;
+use App\Modules\Reports\Reports\SlaCompliance;
 use App\Modules\Reports\Reports\Undelivered;
+use App\Tenancy\TenantContext;
 
 class ReportCatalogue
 {
     /** @return array<string, Report> */
     public static function all(): array
     {
-        $reports = [new Booking, new Delivery, new DeliverySuccess, new Undelivered, new Ageing, new Delayed, new ReturnReport, new LostDamaged, new BranchPerformance, new HubPerformance, new FranchisePerformance, new RiderPerformance, new RoutePerformance, new MerchantPerformance,
+        $reports = [new Booking, new Delivery, new DeliverySuccess, new SlaCompliance, new Undelivered, new Ageing, new Delayed, new ReturnReport, new LostDamaged, new BranchPerformance, new HubPerformance, new FranchisePerformance, new RiderPerformance, new RoutePerformance, new MerchantPerformance,
             new CodCollection, new CodOutstanding, new CodSettlements, new RiderCash, new BranchCash, new CashBook, new RevenueByBranch, new RevenueByService, new Expenses, new ProfitAndLoss, new Invoices, new Tax, new Outstanding, new TrialBalance, new FinancialAudit];
 
         return array_combine(array_map(fn (Report $r) => $r->key(), $reports), $reports);
@@ -56,8 +59,9 @@ class ReportCatalogue
         }
 
         $everywhere = app(BranchAccess::class)->ids($user) === null;
+        $advanced = app(Entitlements::class)->allows(app(TenantContext::class)->tenantOrFail(), 'advanced_reports');
 
-        return array_filter(self::all(), fn (Report $r) => ($r->permission() === null || $user->hasPermission($r->permission())) && ($everywhere || ! $r->companyWide()));
+        return array_filter(self::all(), fn (Report $r) => ($r->permission() === null || $user->hasPermission($r->permission())) && ($everywhere || ! $r->companyWide()) && ($advanced || ! $r->advanced()));
     }
 
     public static function find(string $key, User $user): ?Report

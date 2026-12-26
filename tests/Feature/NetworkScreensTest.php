@@ -173,7 +173,7 @@ class NetworkScreensTest extends TestCase
     public function test_a_rider_works_with_a_code_and_records_what_went_wrong(): void
     {
         $this->signIn($this->tenant, $this->owner);
-        $this->send('/app/dispatch/settings', ['max_attempts' => 1, 'max_stops' => 2, 'needs_code' => 1], 'put')->assertSessionHas('status');
+        $this->send('/app/dispatch/settings', ['max_attempts' => 1, 'max_stops' => 2, 'speed_kmh' => 25, 'stop_minutes' => 6, 'starts_at' => '09:00', 'needs_code' => 1], 'put')->assertSessionHas('status');
         [$one, $two, $three] = [$this->ready($this->tenant, $this->lahore), $this->ready($this->tenant, $this->lahore), $this->ready($this->tenant, $this->lahore)];
         $this->send('/app/dispatch', ['date' => now('Asia/Karachi')->toDateString(), 'pick' => [$one->ulid, $two->ulid, $three->ulid], 'all' => $this->rider->ulid])->assertSessionHas('error'); // two at most
         $run = $this->sendOut($this->tenant, $this->rider, $one, $two);

@@ -70,6 +70,7 @@ class WorkPicture
 
         return [
             'id' => $stop->ulid, 'kind' => $stop->kind, 'status' => $stop->status, ...$stop->place(), 'priority' => (bool) $s?->is_priority, 'instructions' => $s?->instructions,
+            'arrives_at' => $stop->isOpen() ? $this->time($stop->arrives_at) : null, 'late' => $stop->willBeLate(),
             'number' => $s?->tracking_no, 'service' => $s?->service->name, 'weight' => $s?->actual_weight, 'cod' => $s !== null && $stop->kind === 'delivery' && ! $s->money('cod_amount')->isZero(),
             'exchange' => $s?->relation === 'exchange', 'code_by_email' => (bool) $s?->receiver_email,
             'merchant' => $stop->request?->merchant?->business_name, 'expected_parcels' => $stop->request?->parcels, 'note' => $stop->request?->reason,

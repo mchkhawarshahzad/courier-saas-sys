@@ -28,7 +28,7 @@ class Claim extends Model
 
     public const KINDS = ['loss' => 'Missing parcel', 'damage' => 'Damaged parcel', 'delay' => 'Late delivery'];
 
-    public const STATES = ['submitted' => ['Waiting for a decision', 'warn'], 'approved' => ['Accepted', 'info'], 'declined' => ['Declined', 'muted'], 'paid' => ['Paid', 'good'], 'withdrawn' => ['Withdrawn', 'muted']];
+    public const STATES = ['submitted' => ['Waiting for a decision', 'warn'], 'approved' => ['Accepted', 'info'], 'declined' => ['Declined', 'mute'], 'paid' => ['Paid', 'good'], 'withdrawn' => ['Withdrawn', 'muted']];
 
     protected $casts = ['claimed' => 'decimal:4', 'approved' => 'decimal:4', 'decided_at' => 'datetime', 'paid_at' => 'datetime'];
 

@@ -473,8 +473,8 @@ A claim belongs to a ticket and a shipment: loss, damage or delay. It goes from 
 
 ### Routes and arrival times (Phase 8)
 
-Order: nearest next stop, improved by exchanging and moving stops until nothing gets shorter, with lateness weighed far above distance. Up to 200 stops, in the request. The distance table comes from the straight line with a factor for roads, or from an OSRM server that the company names. Arrival times are written to the stops and counted again after each result.
+Order: nearest next stop, improved by exchanging and moving stops until nothing gets shorter, with lateness weighed far above distance. Up to 200 stops, in the request. Up to seven doors, every order is tried; beyond that the search stops after 1.5 seconds. Stops at the same door count as one. The distance table comes from the straight line with a factor for roads, or from an OSRM server that the company names. Arrival times are written to the stops and counted again after each result.
 
 ### SLA (Phase 8)
 
-A policy names service and route, the hours allowed, and what does not count: time on hold, closed days. A shipment keeps the promise it was booked with. Breaches are recorded once by a scheduled check and by delivery itself; the report reads shipments, not the alerts, so that both can be compared.
+A policy names service and route, the hours allowed, and what does not count: time on hold, closed days. A shipment keeps the promise it was booked with. Breaches are recorded once by a scheduled check and by delivery itself; the report compares the end with the due time and does not use the alerts, so a missed alert cannot improve it.

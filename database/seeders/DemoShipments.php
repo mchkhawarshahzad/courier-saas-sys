@@ -42,7 +42,7 @@ class DemoShipments
 
     public function __construct(
         private readonly TenantContext $context, private readonly BranchManager $branches, private readonly MerchantManager $merchants,
-        private readonly RateCards $cards, private readonly ShipmentBooker $booker, private readonly CounterDesk $desk, private readonly DemoNetwork $network, private readonly DemoFinance $finance,
+        private readonly RateCards $cards, private readonly ShipmentBooker $booker, private readonly CounterDesk $desk, private readonly DemoNetwork $network, private readonly DemoFinance $finance, private readonly DemoAdvanced $advanced,
     ) {}
 
     public function build(Tenant $tenant, Carbon $real): void
@@ -68,6 +68,7 @@ class DemoShipments
             }
 
             app(BranchAccess::class)->assign($owner, User::query()->where('name', 'Peter Novak')->firstOrFail(), [$branches[0]->ulid => 'branch']);
+            ServiceType::query()->where('code', 'EXP')->update(['scope' => 'both']);
             $services = ServiceType::query()->get()->keyBy('code');
 
             $money = fn (float $n) => number_format($n * $factor, 2, '.', '');
@@ -79,6 +80,7 @@ class DemoShipments
                 ]];
             }
 
+            $rules[] = ['service' => $services['EXP']->ulid, 'scope' => 'international', 'extra_piece' => $money(4), 'slabs' => [['weight_to' => '1', 'amount' => $money(22)], ['weight_to' => null, 'amount' => $money(22), 'step' => '0.5', 'per_step' => $money(5)]]];
             $prices = $this->cards->draft(RateCard::query()->firstOrFail());
             $this->cards->save($prices, ['weight_step' => '0.500', 'note' => null, 'rules' => $rules, 'surcharges' => [
                 ['kind' => 'fuel', 'name' => 'Fuel surcharge', 'basis' => 'freight', 'value' => '8'], ['kind' => 'cod', 'name' => 'Cash on delivery fee', 'basis' => 'cod', 'value' => '1.5', 'minimum' => $money(1)],
@@ -97,6 +99,7 @@ class DemoShipments
             $this->network->hire($branches, self::RIDERS[$tenant->slug], $owner, $this->random, $tenant->slug);
             Auth::guard('web')->setUser($owner);
             $this->finance->open($owner, $merchants, $factor);
+            $this->advanced->agree($tenant, $owner, $branches, $services, $factor);
             $today = $real->copy()->setTimezone($tenant->timezone)->startOfDay();
             $days = [];
 

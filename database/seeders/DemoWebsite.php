@@ -48,7 +48,7 @@ class DemoWebsite
 
     public function __construct(
         private readonly TenantContext $context, private readonly SiteSettings $settings, private readonly PageEditor $pages, private readonly MerchantRequests $requests,
-        private readonly AddressBook $book, private readonly ShipmentBooker $booker, private readonly MerchantTeam $team,
+        private readonly AddressBook $book, private readonly ShipmentBooker $booker, private readonly MerchantTeam $team, private readonly DemoAdvanced $advanced,
     ) {}
 
     public function build(Tenant $tenant, Carbon $real): void
@@ -83,6 +83,8 @@ class DemoWebsite
 
             $this->portal($tenant);
             $this->customer($tenant);
+
+            $this->advanced->lately($tenant, $real);
 
             if (isset(self::LANGUAGE[$tenant->slug])) {
                 $this->translate(self::LANGUAGE[$tenant->slug]);

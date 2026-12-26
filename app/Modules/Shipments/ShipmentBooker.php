@@ -20,6 +20,7 @@ use App\Modules\Pricing\Route;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentStatus;
+use App\Modules\Sla\Slas;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -42,6 +43,7 @@ class ShipmentBooker
         private readonly ShipmentMoney $money,
         private readonly Happenings $happenings,
         private readonly Customs $customs,
+        private readonly Slas $slas,
     ) {}
 
     /** @param  array<string, mixed>  $input  validated by BookingRules */
@@ -273,6 +275,7 @@ class ShipmentBooker
         $this->custody->start($models->pluck('id')->all(), $actor->user?->id, $actor->name);
         $this->entitlements->useShipments($tenant, $count);
         $this->money->booked($result, $source === 'return');
+        $this->slas->booked($result);
         $this->happenings->addMany('shipment.booked', array_values(array_map(fn (Shipment $s) => [$s->merchant_id, $s->id, ['status' => $s->status, 'group' => $status->category->value, 'at' => $now->timestamp, 'many' => $source === 'return' ? 2 : $count]], $result)));
 
         return $result;

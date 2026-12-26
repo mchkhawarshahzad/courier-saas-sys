@@ -10,6 +10,7 @@ use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\DeliverySettings;
 use App\Modules\Dispatch\Models\Run;
 use App\Modules\Dispatch\Models\RunStop;
+use App\Modules\Dispatch\Routes;
 use App\Modules\Dispatch\RunWork;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Merchants\Models\ShipmentRequest;
@@ -69,7 +70,11 @@ class RunController
     {
         $run->load(['rider.user', 'rider.duty', 'branch', 'vehicle', 'stops.shipment.pieces', 'stops.shipment.service', 'stops.request.address', 'stops.request.merchant', 'stops.attempts']);
 
+        $places = $run->stops->filter(fn (RunStop $s) => $s->isOpen() && $s->place()['position'])->map(fn (RunStop $s) => ['at' => $s->place()['position'], 'name' => $s->place()['name'], 'done' => ! $s->willBeLate()])->values()->all();
+        $start = $run->branch->latitude === null || $run->status !== 'planned' ? [] : [[(float) $run->branch->latitude, (float) $run->branch->longitude]];
+
         return view($request->user()->type === UserType::Rider ? 'rider.run' : 'tenant.runs.show', [
+            'way' => ['places' => $places, 'points' => [...$start, ...array_column($places, 'at')]],
             'run' => $run, 'load' => $this->dispatcher->load($run), 'carried' => $this->dispatcher->carried($run),
             'open' => $run->stops->filter(fn (RunStop $s) => $s->isOpen())->values(), 'closed' => $run->stops->filter(fn (RunStop $s) => in_array($s->status, ['done', 'failed'], true))->sortByDesc('closed_at')->values(),
         ]);
@@ -160,15 +165,16 @@ class RunController
     }
 
     /** One step up or down, or a full order from dragging. */
-    public function reorder(Request $request, Run $run): RedirectResponse
+    public function reorder(Request $request, Run $run, Routes $routes): RedirectResponse
     {
         $data = $request->validate(['stop' => ['nullable', 'string', 'size:26'], 'by' => ['required_with:stop', Rule::in(['-1', '1'])], 'nearest' => ['nullable', 'boolean']]);
         $this->dispatcher->authorize($request->user(), $run);
 
         if ($data['nearest'] ?? false) {
-            $this->dispatcher->arrange($run);
+            $plan = $routes->plan($run);
+            $said = $plan['minutes'] > 0 ? trans_choice('{1} The new order saves about 1 minute of driving.|[2,*] The new order saves about :count minutes of driving.', $plan['minutes']) : __('No shorter order was found than this one.');
 
-            return back()->with('status', __('Sorted by priority, time window and distance.'));
+            return back()->with('status', $said.($plan['late'] ? ' '.trans_choice('{1} 1 stop cannot be reached in time.|[2,*] :count stops cannot be reached in time.', $plan['late']) : ''));
         }
 
         $order = $run->stops()->whereIn('status', ['assigned', 'loaded'])->pluck('ulid')->all();

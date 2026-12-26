@@ -11,9 +11,9 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 | 5 | 110 | 110 |
 | 6 | 26 | 27 |
 | 7 | 64 | 69 |
-| 8 | 0 | 62 |
+| 8 | 58 | 62 |
 | 9 | 0 | 39 |
-| **All** | **490** | **597** |
+| **All** | **548** | **597** |
 
 ## 2. Multi-tenant architecture
 
@@ -39,7 +39,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Multiple currencies per tenant — P5
 - [x] Independent notification templates — P7
 - [x] Isolation of APIs — P7
-- [ ] Independent franchises — P8
+- [x] Independent franchises — P8
 
 ## 3. SaaS super admin
 
@@ -199,16 +199,16 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Branch reports — P2
 - [x] Assigned riders — P4
 - [x] Branch cash accounts — P5
-- [ ] Franchise registration — P8
-- [ ] Agreement records — P8
-- [ ] Commission rules — P8
-- [ ] Revenue sharing — P8
-- [ ] Booking commissions — P8
-- [ ] Delivery commissions — P8
-- [ ] Franchise balances — P8
-- [ ] Franchise cash collection — P8
-- [ ] Settlement statements — P8
-- [ ] Franchise dashboard — P8
+- [x] Franchise registration — P8
+- [x] Agreement records — P8
+- [x] Commission rules — P8
+- [x] Revenue sharing — P8
+- [x] Booking commissions — P8
+- [x] Delivery commissions — P8
+- [x] Franchise balances — P8
+- [x] Franchise cash collection — P8
+- [x] Settlement statements — P8
+- [x] Franchise dashboard — P8
 
 ## 9. Hub, bagging and manifests
 
@@ -295,7 +295,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] API credentials — P7
 - [x] Webhook configuration — P7
 - [x] Notifications — P7
-- [ ] Support tickets — P8
+- [x] Support tickets — P8
 
 ## 12. Rider management
 
@@ -452,10 +452,10 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Route history — P4
 - [x] Map of shipment locations — P4
 - [x] Rule-based automatic assignment — P4
-- [ ] Route optimisation — P8
-- [ ] Estimated delivery time — P8
-- [ ] Route progress — P8
-- [ ] Delayed delivery alerts — P8
+- [x] Route optimisation — P8
+- [x] Estimated delivery time — P8
+- [x] Route progress — P8
+- [x] Delayed delivery alerts — P8
 
 ## 19. Notifications
 
@@ -477,20 +477,20 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 ## 20. International
 
 - [x] Countries and international destinations on bookings — P2
-- [ ] International zones — P8
-- [ ] Customs declaration — P8
-- [ ] Commercial invoice — P8
-- [ ] HS codes — P8
-- [ ] Country of origin — P8
-- [ ] Declared commodity value — P8
-- [ ] Customs documents — P8
-- [ ] Duties and taxes — P8
-- [ ] Incoterms — P8
-- [ ] Restricted commodity rules — P8
-- [ ] Carrier handover — P8
-- [ ] International tracking events — P8
-- [ ] Multi-currency billing — P8
-- [ ] Exchange rate history — P8
+- [x] International zones — P8
+- [x] Customs declaration — P8
+- [x] Commercial invoice — P8
+- [x] HS codes — P8
+- [x] Country of origin — P8
+- [x] Declared commodity value — P8
+- [x] Customs documents — P8
+- [x] Duties and taxes — P8
+- [x] Incoterms — P8
+- [x] Restricted commodity rules — P8
+- [x] Carrier handover — P8
+- [x] International tracking events — P8
+- [x] Multi-currency billing — P8
+- [x] Exchange rate history — P8
 
 ## 21. Carriers and partners
 
@@ -500,18 +500,18 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [ ] FedEx — P8
 - [ ] UPS — P8
 - [ ] Aramex — P8
-- [ ] Local couriers — P8
-- [ ] Third-party logistics — P8
-- [ ] Regional partners — P8
-- [ ] Rate comparison — P8
-- [ ] Carrier booking — P8
-- [ ] Label generation — P8
-- [ ] Tracking sync — P8
-- [ ] Cancellation — P8
-- [ ] Pickup scheduling — P8
-- [ ] Carrier invoice reconciliation — P8
-- [ ] Partner commission — P8
-- [ ] Partner settlement — P8
+- [x] Local couriers — P8
+- [x] Third-party logistics — P8
+- [x] Regional partners — P8
+- [x] Rate comparison — P8
+- [x] Carrier booking — P8
+- [x] Label generation — P8
+- [x] Tracking sync — P8
+- [x] Cancellation — P8
+- [x] Pickup scheduling — P8
+- [x] Carrier invoice reconciliation — P8
+- [x] Partner commission — P8
+- [x] Partner settlement — P8
 
 ## 22. E-commerce
 
@@ -598,24 +598,24 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Invoices — P5
 - [x] Tax — P5
 - [x] Customer outstanding — P5
-- [ ] Franchise performance — P8
-- [ ] SLA compliance — P8
+- [x] Franchise performance — P8
+- [x] SLA compliance — P8
 
 ## 26. Support and claims
 
-- [ ] Customer tickets — P8
-- [ ] Shipment complaints — P8
-- [ ] Missing parcel claims — P8
-- [ ] Damage claims — P8
-- [ ] Compensation requests — P8
-- [ ] Internal notes — P8
-- [ ] Communication history — P8
-- [ ] Attachments — P8
-- [ ] Assignment — P8
-- [ ] Priorities — P8
-- [ ] SLA tracking — P8
-- [ ] Escalation rules — P8
-- [ ] Resolution history — P8
+- [x] Customer tickets — P8
+- [x] Shipment complaints — P8
+- [x] Missing parcel claims — P8
+- [x] Damage claims — P8
+- [x] Compensation requests — P8
+- [x] Internal notes — P8
+- [x] Communication history — P8
+- [x] Attachments — P8
+- [x] Assignment — P8
+- [x] Priorities — P8
+- [x] SLA tracking — P8
+- [x] Escalation rules — P8
+- [x] Resolution history — P8
 
 ## 27. Interface
 
@@ -652,7 +652,7 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [x] Enforced: riders — P4
 - [x] Enforced: mobile applications — P6
 - [x] Enforced: API requests, e-commerce integrations — P7
-- [ ] Enforced: advanced reports, international shipping — P8
+- [x] Enforced: advanced reports, international shipping — P8
 
 ## 30. Reliability
 

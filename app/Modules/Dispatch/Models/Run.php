@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $date
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at
+ * @property Carbon|null $back_at
+ * @property Carbon|null $routed_at
  */
 class Run extends Model
 {
@@ -27,7 +29,7 @@ class Run extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['date' => 'date', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
+    protected $casts = ['date' => 'date', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'back_at' => 'datetime', 'routed_at' => 'datetime'];
 
     public const STATES = ['planned' => ['Planned', 'mute'], 'started' => ['On the road', 'info'], 'finished' => ['Finished', 'good']];
 

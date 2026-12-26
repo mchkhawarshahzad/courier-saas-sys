@@ -149,41 +149,41 @@ Outside services
 Franchises and partners with commissions, international shipping, carriers, support and claims, route optimisation and arrival times, SLA monitoring, and the reports that belong to them. Built in this order, each part finished with its screens, permissions and tests before the next begins.
 
 Franchises and partners
-- [ ] A franchise has its branches, an owner who signs in and sees only those branches, and agreements with a beginning and an end. An expired agreement earns nothing new.
-- [ ] Commissions for booking, for delivery, and as a share of revenue are earned once per shipment and rule, also when two people act at the same moment, and are taken back by reversal when the shipment is corrected or cancelled.
-- [ ] The rule in force on the day of the event counts. A later change does not touch what was earned.
-- [ ] A statement holds each commission once. Preparer and approver differ. What is paid out, or kept from the cash of the branch, equals the ledger to the cent.
-- [ ] The franchise dashboard, statement and performance report show equal figures.
+- [x] A franchise has its branches, an owner who signs in and sees only those branches, and agreements with a beginning and an end. An expired agreement earns nothing new.
+- [x] Commissions for booking, for delivery, and as a share of revenue are earned once per shipment and rule, also when two people act at the same moment, and are taken back by reversal when the shipment is corrected or cancelled.
+- [x] The rule in force on the day of the event counts. A later change does not touch what was earned.
+- [x] A statement holds each commission once. Preparer and approver differ. What is paid out, or kept from the cash of the branch, equals the ledger to the cent.
+- [x] The franchise dashboard, statement and performance report show equal figures.
 
 International
-- [ ] A shipment to another country cannot leave its first branch without a complete declaration: goods, HS code, origin, quantity, weight, value, Incoterm.
-- [ ] Restricted goods are refused or need a document, by country and HS code or word, when booking and again when leaving. The refusal says which rule.
-- [ ] The commercial invoice and the customs declaration are PDFs whose totals equal the declared goods.
-- [ ] Duties and taxes are an estimate from rates the company enters, and are called an estimate wherever they are shown.
-- [ ] Charges, invoices and the ledger stay correct in several currencies, with the rate of the day kept.
-- [ ] A plan without international shipping can neither quote nor book it.
+- [x] A shipment to another country cannot leave its first branch without a complete declaration: goods, HS code, origin, quantity, weight, value, Incoterm.
+- [x] Restricted goods are refused or need a document, by country and HS code or word, when booking and again when leaving. The refusal says which rule.
+- [x] The commercial invoice and the customs declaration are PDFs whose totals equal the declared goods.
+- [x] Duties and taxes are an estimate from rates the company enters, and are called an estimate wherever they are shown.
+- [x] Charges, invoices and the ledger stay correct in several currencies, with the rate of the day kept.
+- [x] A plan without international shipping can neither quote nor book it.
 
 Carriers
-- [ ] A shipment is handed to a carrier once, also when the button is pressed twice or the answer is lost.
-- [ ] Rates of several accounts are compared from real answers. One that does not answer is shown as such and never with a made-up price.
-- [ ] Label, tracking, cancellation and pickup come from the carrier. Its events move our status by the same rules as staff, and appear in public tracking.
-- [ ] Local companies without an API can be used by hand: number, price and status are typed in and marked as such.
-- [ ] A carrier's invoice is compared line by line with what was agreed. Unknown, repeated and dearer lines wait for a decision, and only what was accepted is posted.
-- [ ] Cash that a partner collected for us, its commission and its charges end in one statement that agrees with the ledger.
-- [ ] Each live carrier is tested against its official sandbox before its box in the checklist is ticked: DHL, FedEx, UPS and Aramex.
+- [x] A shipment is handed to a carrier once, also when the button is pressed twice or the answer is lost.
+- [x] Rates of several accounts are compared from real answers. One that does not answer is shown as such and never with a made-up price.
+- [x] Label, tracking, cancellation and pickup come from the carrier. Its events move our status by the same rules as staff, and appear in public tracking.
+- [x] Local companies without an API can be used by hand: number, price and status are typed in and marked as such.
+- [x] A carrier's invoice is compared line by line with what was agreed. Unknown, repeated and dearer lines wait for a decision, and only what was accepted is posted.
+- [x] Cash that a partner collected for us, its commission and its charges end in one statement that agrees with the ledger.
+- [ ] Each live carrier is tested against its official sandbox before its box in the checklist is ticked: DHL, FedEx, UPS and Aramex. **Open:** the adapters are not written yet; they need the documents and a sandbox account of each carrier.
 
 Support and claims
-- [ ] Merchants, customers and visitors open tickets; each sees only their own, and never an internal note.
-- [ ] First answer and solution have due times by priority, counted in the opening hours of the company. Waiting for the customer stops the clock.
-- [ ] A ticket that is due escalates once per step, to the person or role that the rule names.
-- [ ] A claim for loss or damage names shipment and amount, is decided by somebody with that right, and is paid once, through the ledger. It cannot exceed the liability set by the company without a further right.
+- [x] Merchants, customers and visitors open tickets; each sees only their own, and never an internal note.
+- [x] First answer and solution have due times by priority, counted in the opening hours of the company. Waiting for the customer stops the clock.
+- [x] A ticket that is due escalates once per step, to the person or role that the rule names.
+- [x] A claim for loss or damage names shipment and amount, is decided by somebody with that right, and is paid once, through the ledger. It cannot exceed the liability set by the company without a further right.
 
 Routes and SLA
-- [ ] The order of stops is never longer than the one it replaces, keeps time windows where that is possible, and names the stops it could not keep.
-- [ ] Arrival times come from distance, speed and time per stop, and are corrected as the rider works. With a routing service set up, real roads are used; without one, or when it fails, straight lines, and the screen says which.
-- [ ] A stop that will be late raises one alert, before it is late.
-- [ ] Automatic assignment respects capacity, area, workload and time window, and explains its choice.
-- [ ] SLA and first-attempt figures match samples checked by hand, with holidays and time on hold taken out as the policy says.
+- [x] The order of stops is never longer than the one it replaces, keeps time windows where that is possible, and names the stops it could not keep.
+- [x] Arrival times come from distance, speed and time per stop, and are corrected as the rider works. With a routing service set up, real roads are used; without one, or when it fails, straight lines, and the screen says which.
+- [x] A stop that will be late raises one alert, before it is late.
+- [x] Automatic assignment respects capacity, area, workload and time window, and explains its choice.
+- [x] SLA and first-attempt figures match samples checked by hand, with holidays and time on hold taken out as the policy says.
 
 ## Phase 9 — Commercialisation
 

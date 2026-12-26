@@ -49,6 +49,10 @@ class EventCatalogue
                 'merchant' => $to([], '{number} is out for delivery', 'The parcel to {receiver} in {city} is with the rider.'),
                 'receiver' => $to(['email', 'sms', 'whatsapp'], 'Your parcel {number} arrives today', '{company} brings your parcel {number} from {sender} today. To pay on delivery: {amount}. Follow it here: {link}'),
             ]],
+            'shipment.late' => ['label' => 'Delivery later than planned', 'fields' => [...self::SHIPMENT, 'time'], 'to' => [
+                'merchant' => $to(['inbox'], '{number} will be late', 'The rider reaches {receiver} in {city} at about {time}, later than planned.'),
+                'receiver' => $to(['email', 'sms', 'whatsapp'], 'Your parcel {number} comes later', '{company} is sorry: your parcel {number} from {sender} arrives at about {time}, later than planned. Follow it here: {link}'),
+            ]],
             'delivery.code' => ['label' => 'Delivery code', 'fields' => ['name', 'number', 'sender', 'company', 'code'], 'to' => [
                 'receiver' => $to(['email', 'sms', 'whatsapp'], 'Delivery code for {number}', '{code} is the code for your parcel {number} from {company}. Give it to the rider only when you have the parcel in your hands. Nobody will ask you for it by phone or message.'),
             ]],

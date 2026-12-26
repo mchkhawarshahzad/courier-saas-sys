@@ -36,7 +36,7 @@ class PartnerTest extends TestCase
     {
         parent::setUp();
         $this->platformReady();
-        $this->tenant = $this->tenant();
+        $this->tenant = $this->tenant(plan: 'Business');
         $this->branch = $this->branch($this->tenant, 'LHE');
         $this->rates($this->tenant);
         $this->rider = $this->rider($this->tenant, $this->branch);
@@ -71,7 +71,7 @@ class PartnerTest extends TestCase
         // The page of the franchise, its report and the ledger say the same.
         $report = $this->in($this->tenant, fn () => (new FranchisePerformance)->rows(ReportFilters::make($this->owner($this->tenant), [])));
         $this->assertSame([1, 1, 'PKR 376.25', 'PKR 155.25'], [$report[0]['booked'], $report[0]['delivered'], $report[0]['revenue'], $report[0]['commission']]);
-        $this->signIn($this->tenant, $this->owner($this->tenant))->get($this->url($this->tenant, "/app/partners/{$f->ulid}"))->assertOk()->assertSee('PKR 155.25')->assertSee('PKR 376.25')->assertSee($shipment->tracking_no);
+        $this->signIn($this->tenant, $this->owner($this->tenant))->get($this->url($this->tenant, "/app/partners/{$f->ulid}"))->assertOk()->assertSee('We owe')->assertDontSee('PKR -')->assertSee('PKR 155.25')->assertSee('PKR 376.25')->assertSee($shipment->tracking_no);
         $this->get($this->url($this->tenant, '/app/reports/franchises'))->assertOk()->assertSee('PKR 155.25');
     }
 

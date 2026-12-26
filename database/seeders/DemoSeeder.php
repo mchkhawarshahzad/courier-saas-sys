@@ -48,7 +48,7 @@ class DemoSeeder extends Seeder
 
             // name, slug, country, city, owner, plan, interval, days since sign-up, colours, end state
             $companies = [
-                ['Karakoram Express', 'karakoram', 'PK', 'Lahore', 'Bilal Ahmed', 'Professional', 'annual', 77, ['#1d5c3a', '#f2b233'], 'paid'],
+                ['Karakoram Express', 'karakoram', 'PK', 'Lahore', 'Bilal Ahmed', 'Business', 'annual', 77, ['#1d5c3a', '#f2b233'], 'paid'],
                 ['Delta Parcel Service', 'delta-parcel', 'EG', 'Alexandria', 'Mona Hassan', 'Starter', 'monthly', 70, null, 'paid'],
                 ['Baltica Kurier', 'baltica', 'PL', 'Gdynia', 'Piotr Zielinski', 'Business', 'monthly', 58, ['#24408e', '#ff8a3d'], 'paid'],
                 ['Harbour City Couriers', 'harbour-city', 'AU', 'Newcastle', 'Grace Nguyen', 'Starter', 'monthly', 51, null, 'suspended'],

@@ -46,6 +46,7 @@ use App\Modules\Shipments\Http\BookingController;
 use App\Modules\Shipments\Http\ImportController;
 use App\Modules\Shipments\Http\OperationsController;
 use App\Modules\Shipments\Http\ShipmentController;
+use App\Modules\Sla\Http\SlaController;
 use App\Modules\Support\Http\ClaimController;
 use App\Modules\Support\Http\CustomerTicketController;
 use App\Modules\Support\Http\SupportRulesController;
@@ -382,6 +383,16 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                         Route::put('/{entry}', 'update')->name('update');
                         Route::delete('/{entry}', 'destroy')->name('destroy');
                     });
+                });
+            });
+            Route::controller(SlaController::class)->prefix('promises')->name('sla.')->group(function () {
+                Route::get('/', 'index')->middleware('can:shipments.view')->name('index');
+                Route::get('/rules', 'policies')->middleware('can:operations.view')->name('policies');
+                Route::middleware('can:operations.manage')->group(function () {
+                    Route::get('/rules/new', 'form')->name('create');
+                    Route::post('/rules', 'save')->name('store');
+                    Route::get('/rules/{policy}', 'form')->name('edit');
+                    Route::put('/rules/{policy}', 'save')->name('update');
                 });
             });
             Route::controller(BorderRulesController::class)->prefix('operations/customs')->name('operations.')->group(function () {

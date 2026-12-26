@@ -306,6 +306,8 @@ class StopTile extends StatelessWidget {
                       if (stop.isOpen) ...[
                         Tag(kindLabel(context, stop.kind)),
                         if (due != null) Tag(due.total.format(), tone: Tone.care),
+                        if (stop.json['arrives_at'] != null)
+                          Tag(clock(context, stop.json['arrives_at'] as String), tone: stop.json['late'] == true ? Tone.bad : Tone.plain),
                         if (stop.json['window'] != null) Tag(stop.json['window'] as String),
                         if (stop.json['priority'] == true) Tag(context.t('Priority'), tone: Tone.bad),
                         if (stop.kind != 'pickup' && stop.status == 'assigned') Tag(context.t('Not scanned yet')),

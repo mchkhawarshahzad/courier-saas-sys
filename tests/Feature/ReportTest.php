@@ -31,7 +31,7 @@ class ReportTest extends TestCase
         config(['queue.default' => 'sync', 'queue.connections.redis-long' => ['driver' => 'sync']]);
         $this->platformReady();
         $this->travelTo('2026-06-01 06:00:00');
-        $this->tenant = $this->tenant();
+        $this->tenant = $this->tenant(plan: 'Business');
         $this->lahore = $this->branch($this->tenant, 'LHE');
         $this->karachi = $this->branch($this->tenant, 'KHI', 'Karachi');
         $this->rates($this->tenant);

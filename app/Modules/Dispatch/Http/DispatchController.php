@@ -4,10 +4,12 @@ namespace App\Modules\Dispatch\Http;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Core\Http\PublicAddress;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Dispatch\Dispatcher;
 use App\Modules\Dispatch\Models\DeliverySettings;
 use App\Modules\Dispatch\Models\Run;
+use App\Modules\Dispatch\Models\RunStop;
 use App\Modules\Dispatch\Models\Zone;
 use App\Modules\Dispatch\OperationsChanged;
 use App\Modules\Dispatch\Planner;
@@ -53,6 +55,7 @@ class DispatchController
             'plan' => ($data['propose'] ?? false) ? $planner->propose($shipments->toBase(), $date, $kind) : null,
             'requests' => $kind === 'pickup' ? RunController::openPickups($request) : collect(),
             'riders' => Rider::query()->visibleTo($user)->active()->with(['user.roles.permissions', 'vehicle', 'duty', 'branch'])->when($branch, fn ($q) => $q->where('branch_id', $branch->id))->orderBy('branch_id')->orderBy('id')->get()->filter(fn (Rider $r) => $r->may($kind))->values(),
+            'late' => RunStop::query()->visibleTo($user)->whereIn('status', ['assigned', 'loaded'])->whereColumn('arrives_at', '>', 'must_by')->whereHas('run', fn ($q) => $q->where('status', 'started')->when($branch, fn ($q) => $q->where('branch_id', $branch->id)))->with(['run.rider.user', 'shipment', 'request.address'])->orderBy('must_by')->limit(20)->get(),
             'runs' => Run::query()->visibleTo($user)->whereDate('date', $date)->when($branch, fn ($q) => $q->where('branch_id', $branch->id))->with(['rider.user', 'rider.duty', 'vehicle'])
                 ->withCount(['stops as total' => fn ($q) => $q->where('status', '!=', 'dropped'), 'stops as done' => fn ($q) => $q->where('status', 'done'), 'stops as failed' => fn ($q) => $q->where('status', 'failed')])->orderBy('status')->orderBy('id')->get(),
         ]);
@@ -123,13 +126,15 @@ class DispatchController
 
     public function saveSettings(Request $request, AuditLogger $audit): RedirectResponse
     {
-        $data = $request->validate(['max_attempts' => ['required', 'integer', 'between:1,10'], 'max_stops' => ['required', 'integer', 'between:1,300']] + array_fill_keys(array_map(fn ($p) => "needs_{$p}", DeliverySettings::PROOFS), ['nullable', 'boolean']));
+        $data = $request->validate(['max_attempts' => ['required', 'integer', 'between:1,10'], 'max_stops' => ['required', 'integer', 'between:1,300'],
+            'speed_kmh' => ['required', 'integer', 'between:5,120'], 'stop_minutes' => ['required', 'integer', 'between:1,120'], 'starts_at' => ['required', 'date_format:H:i'], 'router_url' => ['nullable', 'string', 'max:255', 'url']] + array_fill_keys(array_map(fn ($p) => "needs_{$p}", DeliverySettings::PROOFS), ['nullable', 'boolean']));
         $settings = DeliverySettings::current();
 
         foreach (DeliverySettings::PROOFS as $proof) {
             $data["needs_{$proof}"] = (bool) ($data["needs_{$proof}"] ?? false);
         }
 
+        blank($data['router_url'] ?? null) ?: PublicAddress::check($data['router_url']);
         $settings->update($data);
         $audit->recordChanges('dispatch.settings', 'Changed the delivery rules', $settings);
 

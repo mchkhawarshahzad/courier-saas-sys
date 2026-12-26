@@ -61,6 +61,7 @@ class MessageWriter
             // Whoever books many at once gets a list, not a message for each.
             'shipment.booked' => ($h->data['many'] ?? 1) === 1 && isset($shipments[$h->subject_id]) ? $this->shipment($h, 'booking.confirmed', $shipments[$h->subject_id]) : null,
             'shipment.status_changed' => ($h->data['event'] ?? null) !== null && isset($shipments[$h->subject_id]) ? $this->shipment($h, $h->data['event'], $shipments[$h->subject_id]) : null,
+            'shipment.late' => isset($shipments[$h->subject_id]) ? $this->shipment($h, 'shipment.late', $shipments[$h->subject_id], ['time' => $h->data['time'] ?? '–']) : null,
             'settlement.completed', 'invoice.issued', 'payment.received' => $this->finance($h),
             'ticket.received', 'ticket.answered' => $this->ticket($h, Ticket::query()->find($h->subject_id), ['text' => Str::limit((string) TicketMessage::query()->whereKey($h->data['message'] ?? 0)->where('is_internal', false)->value('body'), 1000)]),
             'claim.approved', 'claim.declined', 'claim.paid' => $this->claim($h),
@@ -85,9 +86,10 @@ class MessageWriter
         return $sent;
     }
 
-    private function shipment(Happening $h, string $event, Shipment $s): void
+    /** @param  array<string, string|null>  $more */
+    private function shipment(Happening $h, string $event, Shipment $s, array $more = []): void
     {
-        $values = $this->values($s);
+        $values = [...$this->values($s), ...$more];
         $link = '/track?n='.$s->tracking_no;
 
         if ($s->merchant_id !== null) {

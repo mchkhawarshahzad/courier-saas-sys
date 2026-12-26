@@ -38,6 +38,7 @@ class Dispatcher
         private readonly RiderManager $riders,
         private readonly DeliveryCodes $codes,
         private readonly RiderPush $push,
+        private readonly Routes $routes,
     ) {}
 
     /**
@@ -92,7 +93,8 @@ class Dispatcher
             }
 
             $this->assertRoom($run, $rider, $overload);
-            $this->arrange($run);
+            // After the commit: a routing server may be asked, and nobody should wait for it with locked rows.
+            DB::afterCommit(fn () => $this->routes->plan($run));
             OperationsChanged::announce('runs');
             $this->push->changed([$rider->user_id]);
 
@@ -112,6 +114,7 @@ class Dispatcher
             }
 
             $this->release($locked, $actor, $note);
+            $this->routes->refreshLater($locked->run_id);
             OperationsChanged::announce('runs');
             $this->push->changed([$locked->run->rider->user_id]);
         }, attempts: 3);
@@ -132,38 +135,11 @@ class Dispatcher
                 $stops[$ulid]->update(['sequence' => 100 + $i]);
             }
 
+            $this->routes->refreshLater($run->id);
+
             OperationsChanged::announce('runs');
             $this->push->changed([$run->rider->user_id]);
         });
-    }
-
-    /** Priority and early windows first; then always the nearest stop whose position is known. */
-    public function arrange(Run $run): void
-    {
-        $open = RunStop::query()->with('shipment', 'request.address', 'run.branch')->where('run_id', $run->id)->whereIn('status', ['assigned', 'loaded'])->orderBy('sequence')->orderBy('id')->get();
-        $branch = $run->branch;
-        $at = $branch->latitude === null ? null : [(float) $branch->latitude, (float) $branch->longitude];
-        $order = [];
-
-        foreach ($open->groupBy(fn (RunStop $s) => ($s->shipment?->is_priority ? '0' : '1').($s->place()['window'] ?? '~'))->sortKeys() as $group) {
-            while ($group->isNotEmpty()) {
-                $next = $at === null ? $group->first() : $group->sortBy(fn (RunStop $s) => ($p = $s->place()['position']) ? Geo::km($at, $p) : INF)->first();
-                $at = $next->place()['position'] ?? $at;
-                $order[] = $next;
-                $group = $group->reject(fn (RunStop $s) => $s->is($next));
-            }
-        }
-
-        // The old parcel of an exchange is collected where the new one is delivered.
-        foreach ($order as $i => $stop) {
-            $stop->update(['sequence' => 100 + $i * 2]);
-        }
-
-        foreach ($open as $stop) {
-            if ($stop->kind === 'pickup' && $stop->shipment?->relation === 'reverse' && ($twin = $open->first(fn (RunStop $o) => $o->shipment?->relation === 'exchange' && $o->shipment->parent_id === $stop->shipment->parent_id))) {
-                $stop->update(['sequence' => $twin->refresh()->sequence + 1]);
-            }
-        }
     }
 
     /** @param  list<string>|null  $known  ulids of the stops the rider's phone had when it started without a connection */
@@ -197,6 +173,7 @@ class Dispatcher
 
             $this->riders->checkIn($locked->rider);
             $locked->update(['status' => 'started', 'started_at' => Moment::now()]);
+            $this->routes->refreshLater($locked->id);
             $run->setRawAttributes($locked->getAttributes(), true);
 
             foreach ($stops->where('kind', '!=', 'pickup') as $stop) {
@@ -310,6 +287,7 @@ class Dispatcher
 
             // Reassigned: the old stop stays in the history of the other run.
             $open->update(['status' => 'dropped', 'closed_at' => now(), 'note' => __('Moved to :run', ['run' => $run->number])]);
+            $this->routes->refreshLater($open->run_id);
         }
 
         Engagements::assertFree($shipment);

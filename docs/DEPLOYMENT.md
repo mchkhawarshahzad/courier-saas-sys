@@ -96,6 +96,8 @@ When coming from Phase 5, nothing has to be done by hand: the release adds empty
 
 When coming from Phase 7: parcels to another country need a customs declaration before they leave their first branch, including those already booked. Each shipment page says what is missing. The plan must include "International shipping" for new bookings to other countries.
 
+Also when coming from Phase 7: messages of the contact form become tickets with a number that begins with `WEB-`, and nothing is lost. Set working hours and closed days under Tickets, Rules. Promises under Promises, Rules count for parcels booked after they are saved.
+
 The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, once per period in each company's time zone).
 
 ## 5. Watching it
@@ -109,6 +111,8 @@ The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, 
 - `messages:sweep` runs every minute and finds messages, webhooks and calls to shops whose job got lost. `shops:poll` asks the shops for new orders every five minutes. Both need the scheduler.
 - Kept for 30 days: the logs of the API, webhooks and shops. For 90 days: messages, and the content of shop orders. Every night the rest is deleted.
 - A provider or shop that is down is not a fault of the server: it shows in the log of the company or merchant, not in `failed_jobs`.
+- Every five minutes: `tickets:watch` warns of late tickets, `routes:watch` counts arrival times again and warns of late stops, `sla:watch` writes down missed promises.
+- Distances along roads need an [OSRM](https://project-osrm.org) server with an https address on the internet. Each company enters its own under Dispatch, Delivery rules. It gets positions only.
 - Exports are deleted after 7 days by the scheduler.
 - Logs: `storage/logs`.
 

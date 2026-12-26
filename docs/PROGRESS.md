@@ -9,7 +9,7 @@
 | 5. Financial management | **Complete** | 110 of 110 |
 | 6. Mobile application | **Built.** Push waits for a Firebase project | 26 of 27 |
 | 7. Integrations | **Built.** Five services wait for accounts to try them with | 64 of 69 |
-| 8. Advanced logistics | In progress: designed, franchises first | 0 of 62 |
+| 8. Advanced logistics | **Built, except four carriers** that wait for sandbox accounts | 58 of 62 |
 | 9. Commercial SaaS | Not started | 0 of 39 |
 
 ## Phase 1
@@ -314,10 +314,43 @@ These are written and tested against recorded or stand-in answers, but have neve
 - Messages are sent at least once: a crash at the wrong moment can repeat one.
 - Error texts that come from a shop, a carrier or a provider are shown as they are, in English.
 - The documentation of the API is in English.
-- Carriers can be connected and tried, but not yet chosen for a shipment. That is Phase 8, with DHL, FedEx, UPS and Aramex.
 - The OpenCart extension is for version 4.1.
 - The new Arabic and Urdu texts need a native reader, like the earlier ones.
 
-## Next: Phase 8
+## Phase 8
 
-International shipping, partner carriers, route optimisation, franchise commissions, support and claims, SLA monitoring. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).
+### How each criterion was checked
+
+| Criterion | Evidence |
+|---|---|
+| Franchises: agreements, commissions once, taken back by reversal, statements equal to the ledger | `PartnerTest`; `MoneyRaceTest` with parallel processes |
+| A parcel leaves the country only with complete papers; restricted goods; estimates called estimates; several currencies | `CustomsTest` |
+| Handed to a carrier once; prices from real answers; label, tracking, cancellation, pickup; invoice line by line | `CarrierTest`, against the real API of a second company on the platform; `MoneyRaceTest` |
+| Tickets: each sees only their own and never a note; due times in working hours; one warning per step | `SupportTest`, `WorkingTimeTest` |
+| Claims: limited, decided by one and paid by another, paid once | `SupportTest`, `MoneyRaceTest` |
+| Order of stops never longer, windows kept, impossible ones named | `RouteOrderTest` compares with every possible order; `RouteTest` |
+| Arrival times follow the work; roads or straight lines are named; one warning before it is late | `RouteTest`, with times worked out by hand |
+| Proposal of riders respects area, duty, load and window, and says why | `DispatchTest`, `RouteTest` |
+| Promises and their report, with a holiday and time on hold | `SlaTest`, compared with samples worked out by hand |
+
+### Defects found by these checks and fixed
+
+- The pages of partners showed what the company owes them with a minus sign. The ledger and the statements were right.
+- Arrival times were not counted again after a delivery, only after a failed attempt.
+- On a phone the stops of a run were squeezed into a narrow column.
+
+### Not finished: needs something from outside
+
+- **DHL, FedEx, UPS and Aramex** are not built. They cannot be chosen on any screen. Each needs its official documents and a sandbox account; the rest of carrier handling is finished and waits for them.
+- **A routing server** was tested with recorded answers in the format of OSRM, not with a running one.
+
+### Known limits
+
+- Without a routing server, distances are straight lines with a third added. No source knows the traffic.
+- The address of a pickup has no position on the map, so ten minutes are counted for it.
+- Duty rates and exchange rates are typed in. Nothing fetches them.
+- The new Arabic and Urdu texts need a native reader, like the earlier ones.
+
+## Next: Phase 9
+
+Commercialisation: online payment, invoices of the platform, add-ons, coupons, shipment credits, backups and load tests. What is needed from the product owner is listed in [ROADMAP.md](ROADMAP.md).

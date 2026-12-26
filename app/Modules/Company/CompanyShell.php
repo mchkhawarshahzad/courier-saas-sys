@@ -64,6 +64,7 @@ class CompanyShell
                     'count' => $can('returns.authorise') ? ShipmentReturn::query()->visibleTo($user)->where('status', 'requested')->count() : 0],
             ],
             'Support' => [
+                ['label' => 'Promises', 'route' => 'tenant.sla.index', 'match' => 'tenant.sla.*', 'icon' => 'stopwatch', 'can' => 'shipments.view', 'lapsed' => false],
                 ['label' => 'Tickets', 'route' => 'tenant.support.index', 'match' => 'tenant.support.*', 'icon' => 'chat-left-text', 'can' => 'tickets.view', 'lapsed' => false,
                     'count' => $can('tickets.answer') ? Ticket::query()->visibleTo($user)->where('state', 'open')->where(fn ($q) => $q->whereNull('assignee_id')->orWhere('assignee_id', $user->id))->count() : 0],
                 ['label' => 'Claims', 'route' => 'tenant.claims.index', 'icon' => 'shield-exclamation', 'can' => 'tickets.view', 'lapsed' => false,

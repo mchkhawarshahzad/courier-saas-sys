@@ -9,7 +9,7 @@ class DeliverySettings extends Model
 {
     use BelongsToTenant;
 
-    public const DEFAULTS = ['needs_signature' => false, 'needs_photo' => false, 'needs_code' => false, 'needs_position' => false, 'max_attempts' => 3, 'max_stops' => 60];
+    public const DEFAULTS = ['needs_signature' => false, 'needs_photo' => false, 'needs_code' => false, 'needs_position' => false, 'max_attempts' => 3, 'max_stops' => 60, 'speed_kmh' => 25, 'stop_minutes' => 6, 'starts_at' => '09:00'];
 
     public const PROOFS = ['signature', 'photo', 'code', 'position'];
 

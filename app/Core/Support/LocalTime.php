@@ -12,6 +12,11 @@ class LocalTime
         return app(TenantContext::class)->tenant()->timezone ?? 'UTC';
     }
 
+    public static function format(?CarbonInterface $time, string $format): string
+    {
+        return $time === null ? '–' : $time->copy()->setTimezone(self::timezone())->translatedFormat($format);
+    }
+
     /** A <time> element in the viewer's company time zone. */
     public static function html(?CarbonInterface $time, string $format = 'j M Y, H:i', string $empty = '–'): string
     {

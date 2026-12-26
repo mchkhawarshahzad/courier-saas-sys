@@ -33,6 +33,12 @@ abstract class Report
         return false;
     }
 
+    /** True when the plan must include advanced reports. */
+    public function advanced(): bool
+    {
+        return false;
+    }
+
     /** Needed besides access to reports. */
     public function permission(): ?string
     {

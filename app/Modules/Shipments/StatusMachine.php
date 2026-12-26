@@ -17,6 +17,7 @@ use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentEvent;
 use App\Modules\Shipments\Models\ShipmentStatus;
 use App\Modules\Shipments\Models\ShipmentStatusRule;
+use App\Modules\Sla\Slas;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -32,7 +33,7 @@ class StatusMachine
     /** @var array<int, Collection<string, Collection<int, ShipmentStatusRule>>> by company */
     private array $rules = [];
 
-    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns, private readonly ShipmentMoney $money, private readonly Commissions $commissions, private readonly Customs $customs, private readonly Happenings $happenings) {}
+    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns, private readonly ShipmentMoney $money, private readonly Commissions $commissions, private readonly Customs $customs, private readonly Happenings $happenings, private readonly Slas $slas) {}
 
     /** @return Collection<string, ShipmentStatus> by code, in the company's order */
     public function statuses(): Collection
@@ -340,6 +341,7 @@ class StatusMachine
 
         $this->money->moved($shipment, $before, $event, $user, $details);
         $this->commissions->moved($shipment, $before, $event);
+        $this->slas->moved($shipment);
         $this->happenings->moved($shipment, $before, $kind, $branch?->city);
 
         $original->setRawAttributes($shipment->getAttributes(), true)->unsetRelations();

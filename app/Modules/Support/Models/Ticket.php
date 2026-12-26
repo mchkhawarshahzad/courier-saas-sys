@@ -37,9 +37,9 @@ class Ticket extends Model
 
     public const TOPICS = ['shipment' => 'A shipment', 'complaint' => 'A complaint', 'price' => 'Prices and services', 'money' => 'Invoices and payments', 'business' => 'Shipping for my business', 'other' => 'Something else'];
 
-    public const PRIORITIES = ['urgent' => ['Urgent', 'bad'], 'high' => ['High', 'warn'], 'normal' => ['Normal', 'info'], 'low' => ['Low', 'muted']];
+    public const PRIORITIES = ['urgent' => ['Urgent', 'bad'], 'high' => ['High', 'warn'], 'normal' => ['Normal', 'info'], 'low' => ['Low', 'mute']];
 
-    public const STATES = ['open' => ['Open', 'info'], 'waiting' => ['Waiting for the customer', 'warn'], 'solved' => ['Solved', 'good'], 'closed' => ['Closed', 'muted']];
+    public const STATES = ['open' => ['Open', 'info'], 'waiting' => ['Waiting for the customer', 'warn'], 'solved' => ['Solved', 'good'], 'closed' => ['Closed', 'mute']];
 
     protected $casts = [
         'visitor_key' => 'encrypted', 'answer_due_at' => 'datetime', 'answered_at' => 'datetime', 'solve_due_at' => 'datetime', 'solved_at' => 'datetime', 'paused_at' => 'datetime', 'closed_at' => 'datetime', 'last_message_at' => 'datetime',

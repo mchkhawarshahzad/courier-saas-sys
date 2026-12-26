@@ -16,7 +16,7 @@ details[open] > summary.panel-head .bi-chevron-down { transform: rotate(180deg);
 }
 .proof-files { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; a { width: 150px; font-size: .875rem; } img { display: block; width: 100%; height: 100px; object-fit: contain; background: #fff; border: 1px solid var(--line); margin-bottom: .25rem; } }
 
-.map { height: min(620px, 68vh); background: var(--surface-sunken); z-index: 0; }
+.map { height: min(620px, 68vh); background: var(--surface-sunken); z-index: 0; &.low { height: 300px; } }
 .pin-branch { background: var(--ink); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
 .leaflet-container .pin-rider { display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: #1c7a4c; color: #fff; font-weight: 600; font-size: .8125rem; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); &.break { background: #8a5a00; border-radius: 6px; } &.off, &.old { background: #52636d; } }
 .pin-stop { fill: #fff; fill-opacity: 1; stroke: #1f62a8; stroke-width: 2; &.failed { stroke: #8a5a00; } }
@@ -36,3 +36,5 @@ details[open] > summary.panel-head .bi-chevron-down { transform: rotate(180deg);
 
 // The way back points to where the page begins.
 [dir="rtl"] .back .bi-arrow-left { transform: scaleX(-1); }
+.stop-actions { display: flex; align-items: flex-start; gap: .25rem; }
+@media (max-width: 575.98px) { .stops li:has(> .stop-actions) { flex-wrap: wrap; > .flex-grow-1 { flex-basis: 70%; min-width: 0; } > .stop-actions { flex-basis: 100%; align-items: center; justify-content: flex-end; > .tag { margin-inline-end: auto; } } } }

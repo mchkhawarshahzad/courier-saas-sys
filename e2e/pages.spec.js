@@ -20,10 +20,11 @@ const pages = {
         '/app/cash', '/app/cash/transfers', 'a cash transfer', '/app/settlements', '/app/settlements?view=open', '/app/settlements?view=done', 'a settlement', 'a new settlement', '/app/payouts', '/app/settlements/banks', '/app/invoices', 'an invoice', 'the account of a merchant',
         '/app/accounts', '/app/accounts/journal', 'a journal entry', '/app/accounts/new', '/app/accounts/expenses', '/app/accounts/banks', '/app/accounts/check',
         ...['cod-collection', 'cod-outstanding', 'cod-settlements', 'rider-cash', 'branch-cash', 'cash-book', 'revenue-branches', 'revenue-services', 'expenses', 'profit', 'invoices', 'tax', 'outstanding', 'trial-balance', 'financial-audit'].map((r) => `/app/reports/${r}`),
-        '/app/carriers', '/app/notifications', 'the text of a message', '/app/notifications/channels', '/app/notifications/log', '/app/requests', '/app/requests?status=all', '/app/website/pages', 'a website page', '/app/website/banners', '/app/website/banners/new', '/app/website/testimonials', '/app/website/faqs', '/app/website/images', '/app/website/menus', '/app/website/settings', '/app/website/domains', '/app/support', 'a ticket', '/app/support/new', '/app/support/rules', '/app/claims'],
+        '/app/carriers', '/app/carriers/invoices', 'a parcel with a carrier', '/app/partners', 'a franchise', '/app/reports/franchises', '/app/reports/sla', '/app/operations/customs', '/app/promises', '/app/promises?view=missed', '/app/promises/rules', '/app/promises/rules/new', 'a promise rule', '/app/dispatch?propose=1',
+        '/app/notifications', 'the text of a message', '/app/notifications/channels', '/app/notifications/log', '/app/requests', '/app/requests?status=all', '/app/website/pages', 'a website page', '/app/website/banners', '/app/website/banners/new', '/app/website/testimonials', '/app/website/faqs', '/app/website/images', '/app/website/menus', '/app/website/settings', '/app/website/domains', '/app/support', 'a ticket', '/app/support/new', '/app/support/rules', '/app/claims'],
     rider: ['/rider', '/rider/cash', 'my run', 'my stop', '/rider/history', '/rider/profile'],
-    merchant: ['/merchant', '/merchant/money', '/merchant/settlements', 'my settlement', '/merchant/invoices', 'my invoice', '/merchant/prices', '/merchant/bank', '/merchant/returns', '/merchant/reports/returns', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/shops', '/merchant/shops?add=opencart', 'my shop', 'an order', 'the settings of my shop', '/merchant/api', '/merchant/api/log', 'a webhook', '/merchant/messages', '/merchant/messages/settings', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile'],
-    customer: ['/account', 'a customer shipment', '/book', '/account/places', '/account/recipients', '/account/recipients/new', '/account/messages', '/account/messages/settings', '/account/profile'],
+    merchant: ['/merchant', '/merchant/money', '/merchant/settlements', 'my settlement', '/merchant/invoices', 'my invoice', '/merchant/prices', '/merchant/bank', '/merchant/returns', '/merchant/reports/returns', '/merchant/shipments', 'a merchant shipment', '/merchant/book', '/merchant/bulk', '/merchant/imports', '/merchant/requests', '/merchant/requests/new/pickup', '/merchant/recipients', '/merchant/recipients/new', '/merchant/places', '/merchant/places/new', '/merchant/team', '/merchant/business', '/merchant/shops', '/merchant/shops?add=opencart', 'my shop', 'an order', 'the settings of my shop', '/merchant/api', '/merchant/api/log', 'a webhook', '/merchant/messages', '/merchant/messages/settings', '/merchant/reports', '/merchant/reports/booking', '/merchant/profile', '/merchant/support', 'my ticket', '/merchant/support/new'],
+    customer: ['/account', 'a customer shipment', '/account/support', '/account/support/new', '/book', '/account/places', '/account/recipients', '/account/recipients/new', '/account/messages', '/account/messages/settings', '/account/profile'],
 };
 /** Pages whose address contains an id: open the list and follow a link. */
 const viaList = {
@@ -71,6 +72,11 @@ const viaList = {
     'a webhook': ['/merchant/api', 'main a[href*="/api/webhooks/0"]'],
     'the text of a message': ['/app/notifications', 'main td a'],
     'my invoice': ['/merchant/invoices', 'td a.main'],
+    'a ticket': ['/app/support', 'td a.main, td.main a'],
+    'my ticket': ['/merchant/support', 'main a[href*="/support/0"]'],
+    'a franchise': ['/app/partners', 'main a[href*="/partners/0"]'],
+    'a parcel with a carrier': ['/app/carriers', 'main a[href*="/shipments/0"]'],
+    'a promise rule': ['/app/promises/rules', 'td a.main'],
     'a role': ['/app/roles', 'main a[href*="/app/roles/0"]'],
 };
 
