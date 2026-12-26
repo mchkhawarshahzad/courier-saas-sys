@@ -3,9 +3,16 @@
 namespace App\Modules\Api\Http;
 
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Modules\Customs\Customs;
+use App\Modules\Customs\CustomsRules;
+use App\Modules\Customs\Http\CustomsController;
+use App\Modules\Customs\Models\CustomsDeclaration;
+use App\Modules\Customs\Models\CustomsItem;
 use App\Modules\Dispatch\Http\ProofController;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
+use App\Modules\Finance\Document;
 use App\Modules\Merchants\MerchantRequests;
+use App\Modules\Pricing\PriceBook;
 use App\Modules\Shipments\Booker;
 use App\Modules\Shipments\BookingCatalogue;
 use App\Modules\Shipments\Models\Shipment;
@@ -132,6 +139,54 @@ class ShipmentApiController
         $proof = $this->proofOf($shipment)->ulid;
 
         return $file === 'pdf' ? $proofs->pdf($shipment, $proof, $context) : $proofs->file($shipment, $proof, $file);
+    }
+
+    public function customs(Request $request, string $number, Customs $customs, PriceBook $book): JsonResponse
+    {
+        return $this->declared($this->abroad($request, $number), $customs, $book);
+    }
+
+    /** Replaces the declaration as a whole, so sending the same one twice changes nothing. */
+    public function declare(Request $request, string $number, Customs $customs, PriceBook $book, BookingInput $input): JsonResponse
+    {
+        $shipment = $this->abroad($request, $number);
+        $given = $input->tidy($request->json()->all());
+        $given['items'] = is_array($given['items'] ?? null) ? CustomsRules::tidy($given['items']) : null;
+
+        if ($unknown = array_diff(array_keys($given), CustomsRules::FIELDS)) {
+            throw ValidationException::withMessages(array_fill_keys(array_map(strval(...), $unknown), ['This field is not known.']));
+        }
+
+        $customs->declare($shipment, $request->user(), Validator::make($given, CustomsRules::rules($book), CustomsRules::messages(), CustomsRules::names())->validate());
+
+        return $this->declared($shipment, $customs, $book);
+    }
+
+    public function customsPaper(Request $request, string $number, string $paper, Document $document): Response
+    {
+        return CustomsController::pdf($this->abroad($request, $number), $paper, $document);
+    }
+
+    private function declared(Shipment $shipment, Customs $customs, PriceBook $book): JsonResponse
+    {
+        $declaration = CustomsDeclaration::query()->where('shipment_id', $shipment->id)->with('items', 'shipment')->first();
+        $estimate = $declaration ? $customs->estimate($declaration, $book) : null;
+
+        return response()->json(['data' => [
+            'missing' => $customs->missing($shipment),
+            'declaration' => $declaration ? [
+                ...$declaration->only('incoterm', 'reason', 'currency', 'invoice_number', 'sender_tax_number', 'receiver_tax_number', 'note'), 'invoice_date' => $declaration->invoice_date->toDateString(),
+                'items' => $declaration->items->map(fn (CustomsItem $i) => $i->only('description', 'hs_code', 'origin', 'quantity', 'weight', 'unit_value'))->all(), 'total' => Shape::money($declaration->total()),
+            ] : null,
+            'estimate' => $estimate ? ['duty' => Shape::money($estimate['duty']), 'tax' => Shape::money($estimate['tax']), 'payer' => $estimate['payer'], 'without_rate' => $estimate['unknown']] : null,
+        ]]);
+    }
+
+    private function abroad(Request $request, string $number): Shipment
+    {
+        $shipment = $this->find($request, $number);
+
+        return Customs::needed($shipment) ? $shipment : throw new DomainRuleViolation(__('This shipment stays in its country and needs no customs declaration.'));
     }
 
     private function proofOf(Shipment $shipment): ProofOfDelivery

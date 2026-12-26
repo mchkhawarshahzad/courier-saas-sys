@@ -8,6 +8,8 @@ use App\Modules\Finance\Models\Settlement;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\ShipmentRequest;
+use App\Modules\Partners\Models\Partner;
+use App\Modules\Partners\Models\PartnerStatement;
 use App\Modules\Platform\Models\Announcement;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Modules\Returns\Models\ShipmentReturn;
@@ -64,6 +66,8 @@ class CompanyShell
                 ['label' => 'Merchant requests', 'route' => 'tenant.requests.index', 'icon' => 'arrow-left-right', 'can' => 'shipments.view', 'any' => array_column(ShipmentRequest::KINDS, 1), 'lapsed' => false,
                     'count' => $this->requests($user)],
                 ['label' => 'Branches', 'route' => 'tenant.branches.index', 'match' => 'tenant.branches.*', 'icon' => 'building', 'can' => 'branches.view', 'lapsed' => false],
+                ['label' => 'Partners', 'route' => 'tenant.partners.index', 'match' => 'tenant.partners.*', 'icon' => 'diagram-3', 'can' => 'partners.view', 'lapsed' => false,
+                    'count' => $can('settlements.approve') && $can('partners.view') ? PartnerStatement::query()->where('status', 'prepared')->where('prepared_by', '!=', $user->id)->whereIn('partner_id', Partner::query()->visibleTo($user)->select('id'))->count() : 0],
                 ['label' => 'Merchants', 'route' => 'tenant.merchants.index', 'match' => 'tenant.merchants.*', 'icon' => 'shop', 'can' => 'merchants.view', 'lapsed' => false,
                     'count' => $can('merchants.approve') ? Merchant::query()->visibleTo($user)->where('status', 'pending')->count() : 0],
                 ['label' => 'Services', 'route' => 'tenant.operations.services', 'match' => 'tenant.operations.*', 'icon' => 'sliders', 'can' => 'operations.view', 'lapsed' => false],

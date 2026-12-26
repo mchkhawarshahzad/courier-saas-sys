@@ -207,7 +207,7 @@ The prepaid wallet has no table of its own: it is the ledger balance "Merchant c
 | carrier_shipments **T** | P8 | shipment, account, key, number, service, agreed price, state, label file, last asked, error | one open handover per shipment |
 | carrier_events **T** | P8 | handover, their code and text, place, time, our status | unique (handover, fingerprint) |
 | carrier_invoices, carrier_invoice_lines **T** | P8 | account, number, date, file; number, charged, agreed, result, decision | unique (account, number); a handover is accepted for payment once |
-| customs_declarations, customs_items **T** | P8 | shipment, Incoterm, reason, invoice number, currency, duty estimate; description, HS code, origin, quantity, weight, value | one declaration per shipment |
+| customs_declarations, customs_items **T** | P8 | shipment, Incoterm, reason, invoice number, currency (duties are estimated when shown, never stored); description, HS code, origin, quantity, weight, value | one declaration per shipment |
 | duty_rates **T** | P8 | country, HS prefix, duty, tax, allowance | unique (country, prefix) |
 | restricted_commodities **T** | P8 | country, HS prefix or keyword, action | |
 | tickets, ticket_messages, ticket_events **T** | P8 | number, opener, shipment, subject, priority, state, assignee, due times, paused minutes; author, body, is_internal, files; what changed | |

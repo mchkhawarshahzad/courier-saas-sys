@@ -76,6 +76,11 @@ class PermissionCatalogue
                 'finance.post' => ['label' => 'Post entries', 'description' => 'Record expenses, supplier bills and manual entries, and reverse them'],
                 'finance.close' => ['label' => 'Close periods', 'description' => 'Set up accounts and stop postings before a day'],
             ],
+            'Partners' => [
+                'partners.view' => ['label' => 'View franchises and partners', 'description' => 'Agreements, commissions and statements. Without "See every branch", only a franchise whose branches they all see'],
+                'partners.manage' => ['label' => 'Manage franchises and partners', 'description' => 'Add partners, their branches, agreements and commission rules'],
+                'partners.settle' => ['label' => 'Prepare partner statements', 'description' => 'Put commissions together for payment. Approving and paying need the rights for settlements'],
+            ],
             'Website' => [
                 'website.view' => ['label' => 'View the website panel', 'description' => 'Pages, menus, banners and settings of the website'],
                 'website.manage' => ['label' => 'Edit the website', 'description' => 'Pages, menus, banners, languages and settings'],
@@ -209,17 +214,17 @@ class PermissionCatalogue
         $floor = [...$look, 'shipments.handle', 'shipments.exceptions', 'hub.view', 'returns.view'];
         $dispatch = ['dispatch.view', 'dispatch.manage', 'riders.view'];
         $branch = [...$desk, 'shipments.import', 'shipments.price', 'shipments.handle', 'shipments.deliver', 'shipments.exceptions', 'shipments.cancel', 'merchants.manage', 'operations.view', 'reports.view', 'reports.export', ...$dispatch, 'riders.manage', 'hub.view', 'hub.settle', 'returns.view', 'returns.create', 'returns.authorise', 'pricing.view', 'cash.view', 'cash.handle', 'payments.record', 'invoices.view'];
-        $money = [...array_keys(self::modules()['Prices']), ...array_keys(self::modules()['Cash']), ...array_keys(self::modules()['Finance'])];
+        $money = ['partners.view', 'partners.settle', ...array_keys(self::modules()['Prices']), ...array_keys(self::modules()['Cash']), ...array_keys(self::modules()['Finance'])];
         $shipping = [...array_keys(self::modules()['Shipments']), ...array_keys(self::modules()['Network']), ...array_keys(self::modules()['Dispatch']), ...array_keys(self::modules()['Hub']), ...array_keys(self::modules()['Returns']), ...array_keys(self::modules()['Reports'])];
         $role = fn (string $name, string $description, array $permissions = [], string $audience = 'staff') => compact('name', 'audience', 'description', 'permissions');
 
         return [
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
-                ...$shipping, ...$money, ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), ...array_keys(self::modules()['Carriers']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
+                ...$shipping, ...$money, 'partners.manage', ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), ...array_keys(self::modules()['Carriers']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
                 'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
             ]),
-            'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'pricing.view', 'cash.view', 'settings.view', ...$team]),
+            'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'partners.view', 'pricing.view', 'cash.view', 'settings.view', ...$team]),
             'regional_manager' => $role('Regional manager', 'Oversees the branches of one region', [...$branch, ...$team]),
             'branch_manager' => $role('Branch manager', 'Runs one branch and its staff', [...$branch, ...$team]),
             'booking_officer' => $role('Booking officer', 'Books shipments at the counter', $desk),
@@ -229,7 +234,7 @@ class PermissionCatalogue
             'finance_manager' => $role('Finance manager', 'Approves settlements and closes periods', ['settings.view', 'subscription.view', 'audit.view', ...$everywhere, ...$look, ...$money, 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
             'accountant' => $role('Accountant', 'Posts entries, invoices and settlements', ['subscription.view', ...$everywhere, ...$look, ...array_values(array_diff($money, ['pricing.publish', 'settlements.approve', 'finance.close', 'cash.settle'])), 'merchants.view', 'operations.view', 'reports.view', 'reports.export']),
             'cashier' => $role('Cashier', 'Receives and counts cash', [...$look, 'cash.view', 'cash.handle', 'payments.record', 'invoices.view', 'merchants.view', 'reports.view']),
-            'franchise_owner' => $role('Franchise owner', 'Runs a franchise office', $branch),
+            'franchise_owner' => $role('Franchise owner', 'Runs a franchise office', [...$branch, 'partners.view']),
             'pickup_rider' => $role('Pickup rider', 'Collects parcels from senders', ['rider.pickups'], 'rider'),
             'delivery_rider' => $role('Delivery rider', 'Delivers parcels and collects cash', ['rider.deliveries'], 'rider'),
             'support_agent' => $role('Customer support agent', 'Answers customers and handles claims', [...$everywhere, ...$look, 'merchants.view', 'shipments.update', 'website.messages', 'notifications.view', 'dispatch.view', 'returns.view', 'returns.create', 'pricing.view', 'invoices.view', 'settlements.view']),

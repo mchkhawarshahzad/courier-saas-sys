@@ -134,6 +134,7 @@ async function submit() {
                                 <Field :id="`piece-${i}-contents`" v-model="piece.contents" class="contents" :label="t('Contents')" :required="false" :error="errors[`pieces.${i}.contents`]" />
                             </div>
                         </fieldset>
+                        <p v-if="form.sender.country !== form.receiver.country" class="soft small mb-0">{{ t('After booking, declare the goods for customs. The parcel cannot leave without it.') }}</p>
                     </div>
                 </section>
             </div>

@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Api\Models\ApiKey;
+use App\Modules\Customs\Http\CustomsController;
+use App\Modules\Customs\Models\CustomsDeclaration;
 use App\Modules\Messaging\Models\Happening;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
@@ -58,6 +60,12 @@ return static function (string $server, string $company): array {
     $status = ['status' => $text('Code of the status; companies can add their own', 'in_transit'), 'status_label' => $text('', 'In transit'), 'status_group' => $text('Fixed groups for programs: '.implode(', ', array_column(StatusCategory::cases(), 'value')), 'transit')];
     $newParcel = $input(['weight' => ['type' => ['string', 'number'], 'description' => 'Kilograms', 'example' => '1.2'], 'length' => $size, 'width' => $size, 'height' => $size, 'contents' => $maybe('', 'Books')], ['weight']);
 
+    $declaration = [
+        'incoterm' => ['type' => 'string', 'enum' => array_keys(CustomsDeclaration::INCOTERMS), 'description' => 'DDP: the sender pays duties; otherwise the receiver'], 'reason' => ['type' => 'string', 'enum' => array_keys(CustomsDeclaration::REASONS)], 'currency' => $text('', 'PKR'),
+        'invoice_number' => $maybe(), 'invoice_date' => $maybe('Today when left out', '2026-06-16'), 'sender_tax_number' => $maybe(), 'receiver_tax_number' => $maybe(), 'note' => $maybe(),
+        'items' => $list($input(['description' => $text('', 'Cotton T-shirts for men'), 'hs_code' => $text('6 to 10 digits', '610910'), 'origin' => $text('Country where it was made', 'PK'), 'quantity' => ['type' => 'integer', 'minimum' => 1], 'weight' => ['type' => ['string', 'number'], 'description' => 'Kilograms of the whole line without packing', 'example' => '1.2'], 'unit_value' => ['type' => ['string', 'number'], 'description' => 'Value of one', 'example' => '900']], ['description', 'hs_code', 'origin', 'quantity', 'weight', 'unit_value'])),
+    ];
+
     return [
         'openapi' => '3.1.0',
         'info' => ['title' => "{$company} API", 'version' => '1.0.0', 'description' => 'Book and track shipments from your own program. Every request needs a key: `Authorization: Bearer ck_…`. Times are in UTC, amounts are text with four decimals. Within version 1 fields and addresses are only added, so ignore what you do not know.'],
@@ -77,6 +85,11 @@ return static function (string $server, string $company): array {
             '/shipments/{number}/label' => ['get' => $operation('Shipments', 'Get the label', 'shipments.read', [200 => $file('application/pdf', 'text/html')], ['parameters' => [$number, $query('format', ['type' => 'string', 'enum' => ['pdf', 'html'], 'default' => 'pdf'])], 'about' => '100 × 150 mm, one page for each piece. Use `html` and print it from a browser when names are in Arabic script.'])],
             '/shipments/{number}/proof' => ['get' => $operation('Shipments', 'Proof of delivery', 'shipments.read', [200 => $one('Proof')], ['parameters' => [$number]])],
             '/shipments/{number}/proof/{file}' => ['get' => $operation('Shipments', 'Download a proof', 'shipments.read', [200 => $file('application/pdf', 'image/png', 'image/jpeg')], ['parameters' => [$number, [...$path('file', 'Which one'), 'schema' => ['type' => 'string', 'enum' => ['pdf', 'signature', 'photo']]]]])],
+            '/shipments/{number}/customs' => [
+                'get' => $operation('Shipments', 'Show the customs declaration', 'shipments.read', [200 => $one('Customs')], ['parameters' => [$number], 'about' => 'Only for shipments to another country. `missing` names what the parcel needs before it may leave.']),
+                'put' => $operation('Shipments', 'Declare the goods', 'shipments.write', [200 => $one('Customs')], ['parameters' => [$number], 'body' => $ref('NewCustoms'), 'about' => 'Replaces the declaration as a whole. Possible until the parcel has left the first branch.']),
+            ],
+            '/shipments/{number}/customs/{paper}' => ['get' => $operation('Shipments', 'Download a paper for customs', 'shipments.read', [200 => $file('application/pdf')], ['parameters' => [$number, [...$path('paper', 'Which one'), 'schema' => ['type' => 'string', 'enum' => CustomsController::PAPERS]]]])],
             '/addresses' => ['get' => $operation('Pickups', 'Places where we collect from you', 'requests.write', [200 => $many('Address')])],
             '/pickups' => ['post' => $operation('Pickups', 'Ask for a pickup', 'requests.write', [201 => $one('Request')], ['idempotent' => true, 'needs' => false, 'body' => $input([
                 'address' => $maybe('Id of one of your places; the default one when left out'), 'date' => $maybe('', '2026-06-16'), 'window' => ['type' => ['string', 'null'], 'enum' => [...Shipment::PICKUP_WINDOWS, null]],
@@ -121,10 +134,16 @@ return static function (string $server, string $company): array {
                 'Contact' => $object($contact),
                 'NewContact' => $input($contact, ['name', 'phone', 'line1', 'city']),
                 'Place' => $input(['city' => $text('', 'Lahore'), 'postal_code' => $maybe(), 'country' => $maybe('The country of the company when left out', 'PK')], ['city']),
+                'NewCustoms' => $input($declaration, ['incoterm', 'reason', 'currency', 'items']),
+                'Customs' => $object([
+                    'missing' => $list(['type' => 'string']), 'declaration' => ['anyOf' => [$object([...$declaration, 'total' => $ref('Money')]), ['type' => 'null']]],
+                    'estimate' => ['description' => 'Only an estimate; customs decides', 'anyOf' => [$object(['duty' => $ref('Money'), 'tax' => $ref('Money'), 'payer' => ['type' => 'string', 'enum' => ['sender', 'receiver']], 'without_rate' => $list(['type' => 'string'])]), ['type' => 'null']]],
+                ]),
                 'NewShipment' => $input([
                     'order_ref' => $maybe('Your own reference', 'ORDER-1001'), 'service' => $text('Code from /services', 'STD'), 'address' => $maybe('Id from /addresses, instead of `sender`'), 'sender' => $ref('NewContact'), 'receiver' => $ref('NewContact'),
                     'pieces' => [...$list($newParcel), 'minItems' => 1, 'maxItems' => 200], 'payment_method' => ['type' => ['string', 'null'], 'enum' => [...array_keys(Shipment::PAYMENT), null], 'description' => 'Your account when you have one, otherwise the sender pays'],
                     'cod_amount' => $amount, 'declared_value' => $amount, 'insured' => ['type' => 'boolean'], 'promo_code' => $maybe(), 'instructions' => $maybe('For the rider'), 'pickup_date' => $maybe('', '2026-06-16'), 'pickup_window' => ['type' => ['string', 'null'], 'enum' => [...Shipment::PICKUP_WINDOWS, null]],
+                    'customs' => ['description' => 'For another country; can also be sent later', ...$ref('NewCustoms')],
                 ], ['service', 'receiver', 'pieces']),
                 'Me' => $object(['merchant' => $object(['code' => $text(), 'name' => $text()]), 'key' => $object(['name' => $text(), 'scopes' => $list(['type' => 'string']), 'expires_at' => $noTime])]),
                 'Shipment' => $object([

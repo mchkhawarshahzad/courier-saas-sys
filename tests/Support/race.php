@@ -28,6 +28,9 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
 use App\Modules\Merchants\MerchantManager;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Partners\Models\Partner;
+use App\Modules\Partners\Models\PartnerStatement;
+use App\Modules\Partners\PartnerStatements;
 use App\Modules\RiderApp\ActionInbox;
 use App\Modules\RiderApp\Models\RiderDevice;
 use App\Modules\Riders\Models\Rider;
@@ -127,6 +130,8 @@ $action = match ($scenario) {
             'invoice' => fn () => $app->make(Invoicing::class)->issue($merchant, 'PKR', $actor, ['operation_id' => $id]) ?? throw new DomainRuleViolation('Nothing left.'),
             'schedule' => fn () => $app->make(BillingRun::class)->run(),
             'payment' => fn () => $app->make(Payments::class)->record($actor, $merchant, Money::of('1000', 'PKR'), $branch, [], $id),
+            'partner-prepare' => fn () => $app->make(PartnerStatements::class)->prepare($actor, Partner::query()->firstOrFail(), 'PKR', date('Y-m-d', time() + 86400), ['amount' => null, 'note' => null], $id),
+            'partner-pay' => fn () => $app->make(PartnerStatements::class)->pay($actor, PartnerStatement::query()->firstOrFail(), $branch, null),
             'refund' => fn () => $app->make(Payouts::class)->refund($actor, $merchant, Money::of('1000', 'PKR'), $branch, null, $id),
         };
     },

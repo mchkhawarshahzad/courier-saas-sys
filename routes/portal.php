@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Api\Http\PortalApiController;
+use App\Modules\Customs\Http\CustomsController;
 use App\Modules\Dispatch\Http\ProofController;
 use App\Modules\Dispatch\Http\RiderAreaController;
 use App\Modules\Dispatch\Http\RunController;
@@ -113,6 +114,7 @@ Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':pers
             Route::get('/shipments', [PortalController::class, 'shipments'])->name('shipments.index');
             Route::get('/shipments/print/{document}', [ShipmentController::class, 'print'])->whereIn('document', ['labels', 'airway-bills'])->name('shipments.print');
             Route::get('/shipments/{shipment}', [PortalController::class, 'show'])->name('shipments.show');
+            Route::controller(CustomsController::class)->prefix('shipments/{shipment}/customs')->name('shipments.customs.')->group(CustomsController::routes(...));
         });
 
         Route::middleware('can:portal.book')->group(function () {
@@ -229,6 +231,7 @@ Route::prefix('account')->name('account.')->middleware(UseLanguage::class.':pers
         Route::controller(InboxController::class)->prefix('messages')->name('messages.')->group($messages);
         Route::get('/shipments/print/{document}', [ShipmentController::class, 'print'])->whereIn('document', ['labels'])->name('shipments.print');
         Route::get('/shipments/{shipment}', [AccountController::class, 'show'])->name('shipments.show');
+        Route::controller(CustomsController::class)->prefix('shipments/{shipment}/customs')->name('shipments.customs.')->group(CustomsController::routes(...));
         Route::controller(AddressController::class)->group(function () use ($addresses) {
             Route::get('/recipients/search', 'search')->name('recipients.search');
             Route::prefix('places')->name('places.')->group($addresses);

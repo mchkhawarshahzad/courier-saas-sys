@@ -7,6 +7,7 @@ use App\Core\Settings\PlatformSettings;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Company\Brand;
 use App\Modules\Company\CompanyShell;
+use App\Modules\Customs\Customs;
 use App\Modules\Finance\Accounts;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\PortalShell;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PlatformSettings::class);
         $this->app->scoped(BranchAccess::class);
         $this->app->scoped(StatusMachine::class);
+        $this->app->scoped(Customs::class);
         $this->app->scoped(Site::class);
         $this->app->scoped(Accounts::class);
         $this->app->singleton(FrameworkStartSession::class, fn ($app) => new StartSession($app->make(SessionManager::class)));

@@ -109,6 +109,10 @@ class LedgerAudit
             // What riders and counters collected, less what approved settlements and payouts took.
             'cod_payable' => ['merchant', $by($on('cash_collections')->where('state', '!=', 'reversed')->whereNotNull('merchant_id')
                 ->whereNotExists(fn ($q) => $q->from('settlement_items as i')->join('settlements as s', 's.id', '=', 'i.settlement_id')->whereColumn('i.live_cash_collection', 'cash_collections.id')->whereIn('s.status', ['approved', 'part_paid', 'completed'])), 'merchant_id', '-SUM(cod_amount)')],
+            // Everything earned and not taken back, and what was added by hand, less what was paid.
+            'partner_payable' => ['partner', $by(DB::query()->fromSub($on('commission_entries')->select('partner_id', 'currency')->selectRaw('-amount as v')
+                ->unionAll($on('partner_statements')->where('status', 'approved')->select('partner_id', 'currency')->selectRaw('-adjustment as v'))
+                ->unionAll($on('partner_statements')->where('status', 'paid')->select('partner_id', 'currency')->selectRaw('net - adjustment as v')), 'x'), 'partner_id', 'SUM(v)')],
             'suppliers' => ['supplier', $by($on('expenses')->where('paid_from', 'unpaid')->whereNull('paid_on')->where('is_reversed', false), 'supplier_id', '-SUM(amount)')],
         ];
         $problems = [];

@@ -1,0 +1,1 @@
+@include('customs._paper', ['title' => __('Commercial invoice'), 'date' => __('Date').' '.$d->invoice_date->isoFormat('LL'), 'closing' => __('I declare that the values and descriptions on this invoice are true and correct.')])

@@ -6,6 +6,7 @@ use App\Core\Support\HasPublicId;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Enums\BranchType;
 use App\Modules\Identity\Models\User;
+use App\Modules\Partners\Models\Partner;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +40,12 @@ class Branch extends Model
     public function manager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'manager_id');
+    }
+
+    /** @return BelongsTo<Partner, $this> the franchise that runs it */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
     }
 
     /** @return BelongsToMany<User, $this> */

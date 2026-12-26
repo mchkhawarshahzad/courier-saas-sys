@@ -3,6 +3,7 @@
 namespace App\Modules\Api\Http;
 
 use App\Core\Exceptions\DomainRuleViolation;
+use App\Modules\Customs\CustomsRules;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Models\Address;
 use App\Modules\Shipments\BookingCatalogue;
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 /** A booking as programs send it: codes instead of ids, and numbers or text for amounts and weights. */
 class BookingInput
 {
-    private const FIELDS = ['order_ref', 'service', 'payment_method', 'cod_amount', 'declared_value', 'insured', 'promo_code', 'instructions', 'pickup_date', 'pickup_window', 'pieces', 'sender', 'receiver', 'address'];
+    private const FIELDS = ['order_ref', 'service', 'payment_method', 'cod_amount', 'declared_value', 'insured', 'promo_code', 'instructions', 'pickup_date', 'pickup_window', 'pieces', 'sender', 'receiver', 'address', 'customs'];
 
     /**
      * @param  array<array-key, mixed>  $given
@@ -47,7 +48,13 @@ class BookingInput
         $input['payment_method'] ??= in_array($user->merchant->billing_type, ['account', 'prepaid'], true) ? 'account' : 'sender_cash';
         $keep = isset($input['address_id']) ? ['address_id' => $input['address_id']] : [];
 
-        return [...Validator::make($input, BookingRules::online(), BookingRules::messages(), BookingRules::names())->validate(), ...$keep];
+        $more = isset($input['customs']) ? ['customs' => ['array:'.implode(',', CustomsRules::FIELDS)], ...CustomsRules::rules($catalogue->prices, 'customs.')] : [];
+
+        if (is_array($input['customs']['items'] ?? null)) {
+            $input['customs']['items'] = CustomsRules::tidy($input['customs']['items']);
+        }
+
+        return [...Validator::make($input, [...BookingRules::online(), ...$more], [...BookingRules::messages(), ...CustomsRules::messages('customs.')], [...BookingRules::names(), ...CustomsRules::names('customs.')])->validate(), ...$keep];
     }
 
     public function service(BookingCatalogue $catalogue, string $code): string

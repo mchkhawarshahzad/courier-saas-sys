@@ -9,6 +9,10 @@ use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\Payout;
 use App\Modules\Finance\Models\Settlement;
 use App\Modules\Finance\Settlements;
+use App\Modules\Partners\Models\Partner;
+use App\Modules\Partners\Models\PartnerStatement;
+use App\Modules\Partners\Partners;
+use App\Modules\Partners\PartnerStatements;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\Models\Shipment;
 use App\Tenancy\Models\Tenant;
@@ -70,6 +74,21 @@ class MoneyRaceTest extends TestCase
         $this->assertSame(['ok' => 1, 'refused' => 3], $this->together('pay-out'));
         $this->assertSame(1, $this->count_(Payout::class));
         $this->assertHolds(['settlements_payable' => '0.00', 'cod_payable' => '0.00', 'uninvoiced' => '0.00', 'receivables' => '0.00'], $t);
+    }
+
+    public function test_commissions_go_into_one_statement_that_is_paid_once(): void
+    {
+        $t = $this->tenant;
+        $this->in($t, function () use ($t) {
+            $partner = app(Partners::class)->save(new Partner(['kind' => 'franchise']), ['code' => 'FR', 'name' => 'Franchise', 'is_active' => true], [$this->branch->ulid]);
+            app(Partners::class)->agree($this->owner($t), $partner, ['number' => 'A-1', 'starts_on' => '2020-01-01', 'ends_on' => null, 'note' => null], [['event' => 'delivery', 'service_type_id' => null, 'type' => 'fixed', 'value' => '45']], null);
+        });
+        $this->delivered($t, $this->branch, $this->rider);
+        $this->assertSame(['ok' => 1, 'refused' => 3], $this->together('partner-prepare'));
+        $this->assertSame(1, $this->count_(PartnerStatement::class));
+        $this->in($t, fn () => app(PartnerStatements::class)->approve($this->staff($t, 'finance_manager'), PartnerStatement::query()->sole()));
+        $this->assertSame(['ok' => 1, 'refused' => 3], $this->together('partner-pay'));
+        $this->assertBooksRight($t);
     }
 
     public function test_one_submission_sent_four_times_posts_once(): void

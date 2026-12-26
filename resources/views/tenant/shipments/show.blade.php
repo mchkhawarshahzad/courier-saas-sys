@@ -35,6 +35,7 @@
         </div>
         <div class="stack">
             <section class="panel"><div class="panel-body"><div class="parties">@foreach (['sender' => 'Sender', 'receiver' => 'Receiver'] as $p => $l)<div><h2 class="h3">{{ __($l) }}</h2><div class="fw-medium">{{ $s->{$p.'_name'} }}</div>@if ($s->{$p.'_company'})<div>{{ $s->{$p.'_company'} }}</div>@endif @foreach ($s->addressLines($p) as $line)<div>{{ $line }}</div>@endforeach<div class="num">{{ $s->{$p.'_phone'} }}</div>@if ($s->{$p.'_email'})<div class="text-break">{{ $s->{$p.'_email'} }}</div>@endif</div>@endforeach</div></div></section>
+            @include('customs._panel')
             <section class="panel"><div class="panel-head"><h2>{{ __('Details') }}</h2></div><div class="panel-body"><dl class="facts">
                 <dt>{{ __('Airway bill') }}</dt><dd class="mono">{{ $s->awb_no }}</dd><dt>{{ __('Service') }}</dt><dd>{{ $s->service->name }}</dd>@if ($s->parcelCategory)<dt>{{ __('Category') }}</dt><dd>{{ $s->parcelCategory->name }}</dd>@endif
                 @if ($s->merchant)<dt>{{ __('Merchant') }}</dt><dd>@can('merchants.view')<a href="{{ route('tenant.merchants.show', $s->merchant) }}">{{ $s->merchant->business_name }}</a>@else{{ $s->merchant->business_name }}@endcan</dd>@endif @if ($s->order_ref)<dt>{{ __('Order reference') }}</dt><dd>{{ $s->order_ref }}</dd>@endif

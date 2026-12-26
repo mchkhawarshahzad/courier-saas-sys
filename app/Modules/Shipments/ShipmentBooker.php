@@ -5,6 +5,7 @@ namespace App\Modules\Shipments;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Customs\Customs;
 use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\Enums\MerchantStatus;
@@ -40,6 +41,7 @@ class ShipmentBooker
         private readonly Custody $custody,
         private readonly ShipmentMoney $money,
         private readonly Happenings $happenings,
+        private readonly Customs $customs,
     ) {}
 
     /** @param  array<string, mixed>  $input  validated by BookingRules */
@@ -69,6 +71,10 @@ class ShipmentBooker
             throw new DomainRuleViolation(__(':service is not available for :scope shipments.', ['service' => __($service->name), 'scope' => __($scope)]));
         }
 
+        if ($scope === 'international') {
+            $this->customs->assertAllowed();
+        }
+
         // A typed freight of zero is a price too; a discount of zero is not a discount.
         $priced = filled($input['freight'] ?? null) || trim((string) ($input['discount'] ?? ''), '0.') !== '';
 
@@ -85,7 +91,7 @@ class ShipmentBooker
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}
+     * @return array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote, customs: array<string, mixed>|null}
      */
     public function prepare(array $input, User|Booker $actor, BookingCatalogue $catalogue): array
     {
@@ -113,6 +119,14 @@ class ShipmentBooker
 
         if ($input['payment_method'] === 'account' && ! in_array($merchant?->billing_type, ['account', 'prepaid'], true)) {
             throw new DomainRuleViolation(__('This merchant pays per shipment and has no account to charge.'));
+        }
+
+        $abroad = $input['sender']['country'] !== $receiver['country'];
+
+        if ($abroad) {
+            $this->customs->check($receiver['country'], [...array_map(fn ($p) => [(string) ($p['contents'] ?? ''), null], $input['pieces']), [$category->name ?? '', null], ...array_map(fn ($i) => [$i['description'], $i['hs_code']], $input['customs']['items'] ?? [])]);
+        } elseif ($input['customs'] ?? null) {
+            throw new DomainRuleViolation(__('This shipment stays in its country and needs no customs declaration.'));
         }
 
         $zone = $catalogue->tenant->timezone;
@@ -150,14 +164,14 @@ class ShipmentBooker
             }
         }
 
-        return ['shipment' => $row, 'origin' => $origin, 'pieces' => array_values($input['pieces']), 'quote' => $quote];
+        return ['shipment' => $row, 'origin' => $origin, 'pieces' => array_values($input['pieces']), 'quote' => $quote, 'customs' => $abroad ? ($input['customs'] ?? null) : null];
     }
 
     /**
      * Writes prepared bookings together. A key that was booked before returns the
      * shipment from that time, so sending the same request twice is harmless.
      *
-     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared  operation id => booking
+     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote, customs: array<string, mixed>|null}>  $prepared  operation id => booking
      * @return array<string, Shipment>
      */
     public function persist(array $prepared, User|Booker $actor, string $source, BookingCatalogue $catalogue): array
@@ -182,7 +196,7 @@ class ShipmentBooker
     }
 
     /**
-     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared
+     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote, customs: array<string, mixed>|null}>  $prepared
      * @return array<string, Shipment>
      */
     private function write(array $prepared, User|Booker $actor, string $source, BookingCatalogue $catalogue): array
@@ -250,6 +264,12 @@ class ShipmentBooker
             }
         }
 
+        foreach ($prepared as $operation => $booking) {
+            if ($booking['customs'] ?? null) {
+                $this->customs->declare($result[$operation], $actor->user, $booking['customs']);
+            }
+        }
+
         $this->custody->start($models->pluck('id')->all(), $actor->user?->id, $actor->name);
         $this->entitlements->useShipments($tenant, $count);
         $this->money->booked($result, $source === 'return');
@@ -306,7 +326,7 @@ class ShipmentBooker
     /**
      * Before anything is read, so bookings of one merchant see each other when the credit is checked.
      *
-     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared
+     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote, customs: array<string, mixed>|null}>  $prepared
      */
     private function holdMerchants(array $prepared): void
     {
@@ -320,7 +340,7 @@ class ShipmentBooker
     /**
      * Counts each use. The condition in the statement holds the limit when many book at once.
      *
-     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote}>  $prepared
+     * @param  array<string, array{shipment: array<string, mixed>, origin: Branch, pieces: list<array<string, mixed>>, quote: Quote, customs: array<string, mixed>|null}>  $prepared
      */
     private function usePromotions(array $prepared): void
     {

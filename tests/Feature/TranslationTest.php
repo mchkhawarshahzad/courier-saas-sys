@@ -6,6 +6,7 @@ use App\Modules\Api\Models\ApiKey;
 use App\Modules\Api\Models\WebhookDelivery;
 use App\Modules\Api\Webhooks;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Customs\Models\CustomsDeclaration;
 use App\Modules\Dispatch\Models\DeliveryAttempt;
 use App\Modules\Dispatch\Models\ProofOfDelivery;
 use App\Modules\Dispatch\Models\Run;
@@ -70,6 +71,7 @@ class TranslationTest extends TestCase
         'app/Modules/Identity/Http/PasswordController.php', 'app/Modules/Identity/Http/ProfileController.php', 'app/Modules/Identity/Http/SignInController.php', 'app/Modules/Identity/Notifications/PasswordResetLink.php',
         'app/Modules/Pricing/Quoter.php', 'app/Modules/Reports', 'app/Modules/Shipments/Import', 'app/Modules/Shipments/BookingRules.php', 'app/Modules/Shipments/ShipmentBooker.php', 'app/Modules/Shipments/StatusMachine.php',
         'app/Modules/Shipments/Http/BookingForm.php', 'app/Modules/Shipments/Http/ImportController.php', 'app/Modules/Shipments/Http/TrackingController.php', 'app/Core/Mail',
+        'resources/views/customs', 'app/Modules/Customs/Customs.php', 'app/Modules/Customs/CustomsRules.php', 'app/Modules/Customs/Http/CustomsController.php', 'app/Modules/Customs/Models',
         'app/Modules/Shops', 'app/Modules/Api/Webhooks.php', 'app/Modules/Api/ApiKeys.php', 'app/Modules/Api/Http/PortalApiController.php', 'app/Modules/Api/Http/DocsController.php', 'app/Modules/Api/Notifications', 'app/Modules/Messaging/Http/InboxController.php', 'app/Modules/Messaging/Http/HookController.php', 'app/Core/Http/PublicAddress.php',
     ];
 
@@ -133,7 +135,7 @@ class TranslationTest extends TestCase
             app(SiteSettings::class)->addLanguage($locale);
             app()->setLocale($locale);
             collect([ShipmentStatus::query()->pluck('label'), ServiceType::query()->pluck('name'), ParcelCategory::query()->pluck('name'), Role::query()->where('audience', 'merchant')->pluck('name'),
-                array_column(PermissionCatalogue::portalModules()['Merchant portal'], 'label'), array_values(Address::PLACES), Shipment::PAYMENT, ['Fuel surcharge', 'Insurance', 'Cash on delivery fee', 'Discount'], Merchant::VOLUMES, MerchantDocument::TYPES,
+                array_column(PermissionCatalogue::portalModules()['Merchant portal'], 'label'), array_values(Address::PLACES), CustomsDeclaration::INCOTERMS, CustomsDeclaration::REASONS, Shipment::PAYMENT, ['Fuel surcharge', 'Insurance', 'Cash on delivery fee', 'Discount'], Merchant::VOLUMES, MerchantDocument::TYPES,
                 array_column(MerchantDocument::STATES, 0), array_column(ShipmentRequest::KINDS, 0), array_column(ShipmentRequest::STATES, 0),
                 array_column([...Run::STATES, ...RunStop::STATES, ...ShipmentReturn::STATES, ...ShipmentReturn::ANSWERS, ...Rider::AVAILABILITY], 0), RunStop::KINDS, ShipmentReturn::KINDS, ShipmentReturn::REASONS, ProofOfDelivery::RELATIONS, array_map(fn ($r) => array_column($r, 0), DeliveryAttempt::REASONS),
                 ApiKey::SCOPES, Happening::KINDS, EventCatalogue::CHANNELS, array_column([...Message::STATES, ...WebhookDelivery::STATES, ...IntegrationOrder::STATES, ...IntegrationOrder::TOLD], 0),

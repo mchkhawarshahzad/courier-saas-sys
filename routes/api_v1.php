@@ -5,6 +5,7 @@ use App\Modules\Api\Http\Idempotent;
 use App\Modules\Api\Http\RequireScope;
 use App\Modules\Api\Http\ShipmentApiController;
 use App\Modules\Api\Http\WebhookApiController;
+use App\Modules\Customs\Http\CustomsController;
 use App\Modules\Shops\Http\OrderApiController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,7 @@ Route::controller(ShipmentApiController::class)->prefix('shipments')->name('ship
         Route::post('/bulk', 'bulk')->name('bulk');
         Route::post('/{number}/cancel', 'cancel')->name('cancel');
     });
+    Route::put('/{number}/customs', 'declare')->middleware($scope('shipments.write'))->name('customs.update');
     Route::middleware($scope('shipments.read'))->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{number}', 'show')->name('show');
@@ -27,6 +29,8 @@ Route::controller(ShipmentApiController::class)->prefix('shipments')->name('ship
         Route::get('/{number}/label', 'label')->name('label');
         Route::get('/{number}/proof', 'proof')->name('proof');
         Route::get('/{number}/proof/{file}', 'proofFile')->whereIn('file', ['pdf', 'signature', 'photo'])->name('proof.file');
+        Route::get('/{number}/customs', 'customs')->name('customs');
+        Route::get('/{number}/customs/{paper}', 'customsPaper')->whereIn('paper', CustomsController::PAPERS)->name('customs.paper');
     });
 });
 

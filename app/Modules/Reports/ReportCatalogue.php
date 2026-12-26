@@ -11,6 +11,7 @@ use App\Modules\Reports\Reports\BranchPerformance;
 use App\Modules\Reports\Reports\Delayed;
 use App\Modules\Reports\Reports\Delivery;
 use App\Modules\Reports\Reports\DeliverySuccess;
+use App\Modules\Reports\Reports\FranchisePerformance;
 use App\Modules\Reports\Reports\HubPerformance;
 use App\Modules\Reports\Reports\LostDamaged;
 use App\Modules\Reports\Reports\MerchantPerformance;
@@ -41,7 +42,7 @@ class ReportCatalogue
     /** @return array<string, Report> */
     public static function all(): array
     {
-        $reports = [new Booking, new Delivery, new DeliverySuccess, new Undelivered, new Ageing, new Delayed, new ReturnReport, new LostDamaged, new BranchPerformance, new HubPerformance, new RiderPerformance, new RoutePerformance, new MerchantPerformance,
+        $reports = [new Booking, new Delivery, new DeliverySuccess, new Undelivered, new Ageing, new Delayed, new ReturnReport, new LostDamaged, new BranchPerformance, new HubPerformance, new FranchisePerformance, new RiderPerformance, new RoutePerformance, new MerchantPerformance,
             new CodCollection, new CodOutstanding, new CodSettlements, new RiderCash, new BranchCash, new CashBook, new RevenueByBranch, new RevenueByService, new Expenses, new ProfitAndLoss, new Invoices, new Tax, new Outstanding, new TrialBalance, new FinancialAudit];
 
         return array_combine(array_map(fn (Report $r) => $r->key(), $reports), $reports);

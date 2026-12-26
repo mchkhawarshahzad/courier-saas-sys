@@ -94,6 +94,8 @@ When coming from Phase 4, the migration turns the rates of every company into ve
 
 When coming from Phase 5, nothing has to be done by hand: the release adds empty tables. The rider app works as soon as it is installed on a phone; riders can go on using `/rider` in the browser. Copy `RIDER_APP_MIN_VERSION` and `FCM_CREDENTIALS` from `.env.example`.
 
+When coming from Phase 7: parcels to another country need a customs declaration before they leave their first branch, including those already booked. Each shipment page says what is missing. The plan must include "International shipping" for new bookings to other countries.
+
 The scheduler makes weekly and monthly invoices (`finance:invoice`, every hour, once per period in each company's time zone).
 
 ## 5. Watching it

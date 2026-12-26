@@ -7,9 +7,11 @@ use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Support\Moment;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Customs\Customs;
 use App\Modules\Finance\ShipmentMoney;
 use App\Modules\Identity\Models\User;
 use App\Modules\Messaging\Happenings;
+use App\Modules\Partners\Commissions;
 use App\Modules\Shipments\Enums\StatusCategory;
 use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\Models\ShipmentEvent;
@@ -29,7 +31,7 @@ class StatusMachine
     /** @var array<int, Collection<string, Collection<int, ShipmentStatusRule>>> by company */
     private array $rules = [];
 
-    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns, private readonly ShipmentMoney $money, private readonly Happenings $happenings) {}
+    public function __construct(private readonly BranchAccess $access, private readonly AuditLogger $audit, private readonly TenantContext $context, private readonly Custody $custody, private readonly ReturnRecords $returns, private readonly ShipmentMoney $money, private readonly Commissions $commissions, private readonly Customs $customs, private readonly Happenings $happenings) {}
 
     /** @return Collection<string, ShipmentStatus> by code, in the company's order */
     public function statuses(): Collection
@@ -291,6 +293,11 @@ class StatusMachine
         $now = Moment::now();
         $category = $status->category;
         $before = $shipment->category;
+
+        if ($kind === 'status') {
+            $this->customs->assertMayLeave($shipment, $category);
+        }
+
         $event = ShipmentEvent::create([
             'shipment_id' => $shipment->id, 'kind' => $kind, 'from_status' => $shipment->status, 'to_status' => $status->code, 'category' => $category,
             'branch_id' => $branch?->id, 'user_id' => $user->id, 'actor_name' => $user->name, 'remarks' => $details['remarks'] ?? null,
@@ -325,6 +332,7 @@ class StatusMachine
         }
 
         $this->money->moved($shipment, $before, $event, $user, $details);
+        $this->commissions->moved($shipment, $before, $event);
         $this->happenings->moved($shipment, $before, $kind, $branch?->city);
 
         $original->setRawAttributes($shipment->getAttributes(), true)->unsetRelations();

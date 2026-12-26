@@ -11,6 +11,8 @@ use App\Modules\Company\Http\EnsureStaffAccess;
 use App\Modules\Company\Http\SearchController;
 use App\Modules\Company\Http\SettingsController;
 use App\Modules\Company\Http\SupportEntryController;
+use App\Modules\Customs\Http\BorderRulesController;
+use App\Modules\Customs\Http\CustomsController;
 use App\Modules\Dispatch\Http\DispatchController;
 use App\Modules\Dispatch\Http\ProofController;
 use App\Modules\Dispatch\Http\RunController;
@@ -31,6 +33,7 @@ use App\Modules\Merchants\Http\RequestController;
 use App\Modules\Messaging\Channels;
 use App\Modules\Messaging\Http\HookController;
 use App\Modules\Messaging\Http\NotificationController;
+use App\Modules\Partners\Http\PartnerController;
 use App\Modules\Pricing\Http\PricingController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
@@ -105,6 +108,27 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
             Route::put('/staff/{user}/active', [StaffController::class, 'active'])->middleware('can:users.deactivate')->name('staff.active');
             Route::post('/staff/{user}/invite', [StaffController::class, 'invite'])->middleware('can:users.create')->name('staff.invite');
 
+            Route::controller(PartnerController::class)->prefix('partners')->name('partners.')->middleware('can:partners.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::middleware('can:partners.manage')->group(function () {
+                    Route::get('/new', 'create')->name('create');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/{partner}/edit', 'edit')->name('edit');
+                    Route::put('/{partner}', 'update')->name('update');
+                    Route::get('/{partner}/agreements/new', 'agreement')->name('agreements.create');
+                    Route::post('/{partner}/agreements', 'agree')->name('agreements.store');
+                    Route::put('/{partner}/agreements/{agreement}/end', 'end')->name('agreements.end');
+                    Route::delete('/{partner}/agreements/{agreement}', 'remove')->name('agreements.destroy');
+                });
+                Route::get('/{partner}/agreements/{agreement}/file', 'file')->name('agreements.file');
+                Route::post('/{partner}/statements', 'prepare')->middleware('can:partners.settle')->name('statements.store');
+                Route::get('/{partner}/statements/{statement}', 'statement')->name('statements.show');
+                Route::get('/{partner}/statements/{statement}/pdf', 'pdf')->name('statements.pdf');
+                Route::post('/{partner}/statements/{statement}/approve', 'approve')->middleware('can:settlements.approve')->name('statements.approve');
+                Route::post('/{partner}/statements/{statement}/discard', 'discard')->middleware('can:partners.settle')->name('statements.discard');
+                Route::post('/{partner}/statements/{statement}/pay', 'pay')->middleware('can:settlements.pay')->name('statements.pay');
+                Route::get('/{partner}', 'show')->name('show');
+            });
             Route::controller(CarrierController::class)->prefix('carriers')->name('carriers.')->middleware('can:carriers.view')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::middleware('can:carriers.manage')->group(function () {
@@ -339,6 +363,16 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                     });
                 });
             });
+            Route::controller(BorderRulesController::class)->prefix('operations/customs')->name('operations.')->group(function () {
+                Route::get('/', 'index')->middleware('can:operations.view')->name('customs');
+                Route::name('customs.')->middleware('can:operations.manage')->group(function () {
+                    Route::post('/goods', 'restrict')->name('restrict');
+                    Route::delete('/goods/{rule}', 'allow')->name('allow');
+                    Route::post('/rates', 'rate')->name('rate');
+                    Route::delete('/rates/{rate}', 'dropRate')->name('drop-rate');
+                });
+            });
+            Route::controller(CustomsController::class)->prefix('shipments/{shipment}/customs')->name('shipments.customs.')->middleware('can:shipments.view')->group(CustomsController::routes(...));
             Route::controller(OperationsController::class)->prefix('operations')->name('operations.')->group(function () {
                 Route::middleware('can:operations.manage')->group(function () {
                     Route::get('/services/new', 'service')->name('service.create');
