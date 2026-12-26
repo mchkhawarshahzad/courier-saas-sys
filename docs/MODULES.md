@@ -408,3 +408,73 @@ An order becomes one row, unique for shop and order number, before anything is b
 ### Carriers (Phase 7, used in Phase 8)
 
 `CarrierAdapter` describes what a carrier can do: rates, booking, label, tracking, cancellation, pickup. Each carrier is one class that names its credentials and abilities. A company sets up accounts under Carriers, and only an account whose credentials the carrier has accepted can be used. Phase 7 contains the framework and one adapter for partners that run this same platform, tested between two companies. DHL, FedEx, UPS and Aramex follow in Phase 8 with their sandbox accounts.
+
+### Franchises and partners (Phase 8)
+
+A **partner** is any company we share money with: a franchise that runs branches of ours, or a delivery partner that carries parcels for us. Both have agreements, rules, commissions and statements, so there is one set of tables and one calculation.
+
+```mermaid
+flowchart LR
+  A[Parcel accepted] --> B{Agreement in force?}
+  C[Delivered] --> B
+  B -->|yes| D[Commission entry] --> E[Ledger: commission expense to partner payable]
+  F[Shipment corrected] --> G[Reversal of the entry]
+  D --> H[Statement: prepared] -->|another person| I[Approved]
+  I --> J[Paid by bank]
+  I --> K[Kept from branch cash]
+```
+
+| Event | Earned by | When | Counted on |
+|---|---|---|---|
+| Booking | the franchise of the sending branch | the parcel is accepted | a fixed amount, or a percentage of the freight without tax |
+| Delivery | the franchise of the delivering branch, or the partner that carried it | delivered | the same |
+| Revenue share | the franchise of the sending branch | delivered | a percentage of the charges without tax |
+
+- **Which rule:** of the agreement in force on that day, the rule for the service, otherwise the rule for all services. One rule per event.
+- **Same shipment, both ends in one franchise:** booking and delivery are both earned.
+- **Franchise cash:** the till of a franchise branch is the ordinary till. A statement shows what the till holds beside what is owed, and the company may let the franchise keep its commission from it.
+- **Owner:** holds the role Franchise owner, sees only the branches of the franchise, and cannot change rules or approve statements.
+
+### International shipping (Phase 8)
+
+A shipment is international when the countries of sender and receiver differ. Its declaration belongs to it from booking on and can be completed until it leaves.
+
+| Question | Decided by |
+|---|---|
+| May these goods go there? | restriction rules: country or all, HS prefix or word, refuse or need a document |
+| Is the declaration complete? | goods with HS code of 6 to 10 digits, origin, quantity, weight and value; Incoterm; reason for export |
+| What will it cost at the border? | duty rates by country and HS prefix, tax rate and free allowance, typed in by the company. An estimate |
+| Who pays it? | Incoterm: DDP the sender, otherwise the receiver |
+
+The check runs in the status machine, so no screen, scan, app or import can let a parcel leave without it.
+
+### Handing over to a carrier (Phase 8)
+
+```mermaid
+stateDiagram-v2
+  [*] --> booking: intent saved
+  booking --> booked: carrier answered
+  booking --> failed: carrier refused
+  booking --> unsure: no answer
+  unsure --> booked: asked again with the same key, or checked by a person
+  booked --> cancelled
+  booked --> done: delivered or returned
+```
+
+The intent is saved before the carrier is called, with one open handover per shipment. If the answer is lost, the state says so instead of guessing. Tracking is asked for on a schedule, and each event is stored once. Carrier words are translated to our statuses by a table per carrier; a word that is not in it is kept and shown but moves nothing.
+
+A carrier's invoice is a file. Each line is matched by number and gets one result: as agreed, dearer, cheaper, unknown or charged before. Accepting posts a supplier bill for the accepted lines only.
+
+### Support and claims (Phase 8)
+
+Tickets come from the portal, the customer account, the contact form or staff. States: open, waiting for the customer, solved, closed. An answer of the customer opens a solved ticket again; a closed one is followed by a new one.
+
+A claim belongs to a ticket and a shipment: loss, damage or delay. It goes from submitted to approved or declined, and from approved to paid. The amount is limited by the declared value and the liability of the company. Payment is a credit to the merchant's account or a payout, posted once.
+
+### Routes and arrival times (Phase 8)
+
+Order: nearest next stop, improved by exchanging and moving stops until nothing gets shorter, with lateness weighed far above distance. Up to 200 stops, in the request. The distance table comes from the straight line with a factor for roads, or from an OSRM server that the company names. Arrival times are written to the stops and counted again after each result.
+
+### SLA (Phase 8)
+
+A policy names service and route, the hours allowed, and what does not count: time on hold, closed days. A shipment keeps the promise it was booked with. Breaches are recorded once by a scheduled check and by delivery itself; the report reads shipments, not the alerts, so that both can be compared.

@@ -9,7 +9,7 @@
 | 5. Financial management | **Complete** | 110 of 110 |
 | 6. Mobile application | **Built.** Push waits for a Firebase project | 26 of 27 |
 | 7. Integrations | **Built.** Five services wait for accounts to try them with | 64 of 69 |
-| 8. Advanced logistics | Not started | 0 of 62 |
+| 8. Advanced logistics | In progress: designed, franchises first | 0 of 62 |
 | 9. Commercial SaaS | Not started | 0 of 39 |
 
 ## Phase 1

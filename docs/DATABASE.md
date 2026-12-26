@@ -96,8 +96,11 @@ erDiagram
 | branches **T** | P2 | code, name, type, parent_id, manager_id, address, lat/lng, operating_hours, is_active | unique (tenant, code) |
 | branch_user **T** | P2 | branch_id, user_id, scope (branch, region) | staff data scope; "region" adds every branch below this one |
 | branch_coverage **T** | P2 | branch_id, country, city, postal prefix, pickup, delivery | suggests the destination branch |
-| franchises **T** | P8 | branch_id, owner_user_id, agreement no., start/end, documents, status | |
-| commission_rules, commission_entries **T** | P8 | party type/id, event (booking, delivery), type, rate; amount, shipment_id, statement_id | entry unique (rule, shipment, event) |
+| partners **T** | P8 | ulid, code, name, kind (franchise, delivery partner), contact, currency, status, owner user | unique (tenant, code). A branch points to its franchise, a carrier account to its partner |
+| partner_agreements **T** | P8 | partner, number, starts_on, ends_on, file, ended_at | no two in force on the same day |
+| commission_rules **T** | P8 | agreement, event (booking, delivery, revenue), service or all, type (fixed, percent), value | unique (agreement, event, service) |
+| commission_entries **T** | P8 | partner, rule, shipment, event, base amount, amount, currency, statement, is_reversed | one live entry per partner, shipment and event, kept by a generated column |
+| partner_statements **T** | P8 | number, partner, currency, period, commissions, charges, cash held for us, net, state, preparer, approver, how paid, operation_id | an entry is in one statement |
 | merchants **T** | P2 | code, business name, contact, tax no., address, status, billing_type, home branch; P5 adds credit limit, settlement cycle and encrypted bank details | unique (tenant, code) |
 | users.merchant_id | P3 | on users | an account of type `merchant` belongs to exactly one merchant; checked by MySQL |
 | merchant_documents **T** | P3 | type, file, status, note, reviewed_by, reviewed_at | verification |
@@ -201,11 +204,16 @@ The prepaid wallet has no table of its own: it is the ledger balance "Merchant c
 | webhook_endpoints, webhook_deliveries **T** | P7 | merchant, url, secret (encrypted), events, is_active, failing_since; content, state, attempts, last answer, next try | unique (endpoint, happening); deliveries are deleted after 30 days |
 | integrations, integration_orders, integration_logs **T** | P7 | merchant, provider, address, credentials (encrypted), settings; order number of the shop, content, state, reason, shipment, what the shop was told; calls without content | unique (integration, external order id), and one shipment per order |
 | carrier_accounts **T** | P7 | carrier, credentials (encrypted), checked_at | |
-| carrier_shipments, carrier_invoices **T** | P8 | external number, label; reconciliation | |
-| customs_declarations, customs_items **T** | P8 | shipment, incoterm, invoice no.; HS code, origin, quantity, value | |
+| carrier_shipments **T** | P8 | shipment, account, key, number, service, agreed price, state, label file, last asked, error | one open handover per shipment |
+| carrier_events **T** | P8 | handover, their code and text, place, time, our status | unique (handover, fingerprint) |
+| carrier_invoices, carrier_invoice_lines **T** | P8 | account, number, date, file; number, charged, agreed, result, decision | unique (account, number); a handover is accepted for payment once |
+| customs_declarations, customs_items **T** | P8 | shipment, Incoterm, reason, invoice number, currency, duty estimate; description, HS code, origin, quantity, weight, value | one declaration per shipment |
+| duty_rates **T** | P8 | country, HS prefix, duty, tax, allowance | unique (country, prefix) |
 | restricted_commodities **T** | P8 | country, HS prefix or keyword, action | |
-| tickets, ticket_messages, claims, claim_events **T** | P8 | subject, priority, SLA due, assignee; type, amount, resolution | |
-| sla_policies, sla_breaches **T** | P8 | service, target; shipment, breach time | |
+| tickets, ticket_messages, ticket_events **T** | P8 | number, opener, shipment, subject, priority, state, assignee, due times, paused minutes; author, body, is_internal, files; what changed | |
+| ticket_policies **T** | P8 | priority, hours to answer and to solve, escalation steps | unique (tenant, priority) |
+| claims **T** | P8 | number, ticket, shipment, kind, claimed, approved, state, decided by, paid by | one open claim per shipment and kind |
+| sla_policies, sla_breaches **T** | P8 | service, from and to country, hours, what does not count; shipment, breach time | unique (shipment, kind) |
 | saved_reports, report_exports **T** | P2 → P8 | definition; status, file, expires_at | |
 
 ## Growth
