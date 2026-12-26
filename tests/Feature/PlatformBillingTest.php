@@ -97,6 +97,14 @@ class PlatformBillingTest extends TestCase
         $this->assertSame(2, PlatformInvoice::query()->count());
     }
 
+    public function test_one_run_invoices_every_company(): void
+    {
+        $companies = array_map(fn (string $slug) => $this->paidUp('Starter', $slug), ['alpha', 'beta', 'gamma']);
+        $before = PlatformInvoice::query()->count();
+        $this->at($this->sub($companies[0])->current_period_end->copy()->subDay()->toDateTimeString());
+        $this->assertSame($before + 3, PlatformInvoice::query()->count());
+    }
+
     public function test_the_same_payment_counts_once_and_too_much_becomes_credit(): void
     {
         $tenant = $this->paidUp();

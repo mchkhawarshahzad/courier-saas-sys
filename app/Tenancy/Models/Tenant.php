@@ -90,6 +90,7 @@ class Tenant extends Model
     {
         $base = parse_url((string) config('app.url'));
         $port = isset($base['port']) ? ':'.$base['port'] : '';
+        $this->loadMissing('primaryDomain'); // also for one of many
         $host = $this->primaryDomain ? $this->primaryDomain->host : $this->slug.'.'.config('platform.central_domain');
 
         return ($base['scheme'] ?? 'https').'://'.$host.$port.'/'.ltrim($path, '/');

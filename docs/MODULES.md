@@ -546,4 +546,24 @@ Prices: once, monthly, annually, per use, each per currency. Source: purchased, 
 
 Each company sets how long it keeps logs, messages, positions, proofs, closed tickets and personal data of finished shipments, within limits the platform sets. Every night the rest is removed. Erasing a person replaces names, addresses, telephone numbers and email with neutral values on finished shipments, and leaves amounts, dates and places. Open shipments and unpaid money stop an erasure, and the page says so.
 
-A closed company keeps its data for the days the platform sets. After that an admin can delete it: every row and file with its key, except the platform's own invoices and payments.
+A closed company keeps its data for the days the platform sets. After that an admin can delete it: every row and file with its key, except the platform's own invoices and payments. The platform's own reports keep amounts and dates without the name.
+
+Erasure leaves a mark, so an erased shipment is not shown as if its data were missing by mistake. Copies in backups live on until they expire; [DEPLOYMENT.md](DEPLOYMENT.md) says for how long.
+
+### Two-factor sign-in (Phase 9)
+
+Codes of an authenticator app, for every kind of account. After the password the person is not signed in yet: the session only remembers who is asked. A code counts once; ten recovery codes count once each and are stored as hashes. A reset link changes the password and then asks for the code as well. The platform can require it for its admins, and each company for its staff: whoever has not set it up sees nothing else until it is done.
+
+### Running the platform (Phase 9)
+
+`app/Modules/Operations` looks after the software itself, not after parcels.
+
+| Part | How |
+|---|---|
+| Backup | `mysqldump` in one transaction, compressed, encrypted in pieces with authentication, then sent to the backup disk with a description beside it: checksum, and what the ledger and other tables add up to. Files are copied once, because a stored file never changes |
+| Restore | Only into an empty database. The checksum is compared before the first statement runs. The description beside the copy is enough; the lost database is not needed |
+| Trial | Every week into a database of its own: totals, books of every company, every file. Then it is dropped |
+| Faults | One row per kind of fault, by class and place in our code. Messages are stored without quoted text, numbers, addresses and long words; queries without values |
+| Speed | Each page adds to counters in Redis after the answer went out; every five minutes they move to one row per page and hour. The 95th percentile is read from eight steps, so it is "at most", not exact |
+| Email | The same subject is not repeated for some hours. A fault that was marked as solved and returns is told again |
+| Release | A folder per version and one link. The link moves back if `/health` does not answer well |

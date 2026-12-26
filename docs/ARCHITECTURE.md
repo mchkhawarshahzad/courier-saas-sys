@@ -50,7 +50,9 @@ app/
 ├── Tenancy/        Tenant model, context, scopes, host resolution, queue and storage isolation.
 └── Modules/
     ├── Platform/   Super admin panel, tenant lifecycle, announcements, support access
-    ├── Billing/    Plans, features, limits, subscriptions (add-ons and invoices: Phase 9)
+    ├── Billing/    Plans, features, limits, subscriptions, add-ons, invoices, credits
+    ├── Privacy/    Retention, export, erasure, deletion of a company
+    ├── Operations/ Backups, faults, speed, system page
     ├── Identity/   Users, roles, permissions, sign-in
     ├── Onboarding/ Company sign-up and provisioning
     ├── Company/    A company's own panel: dashboard, first-run setup, settings, brand

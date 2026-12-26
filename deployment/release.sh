@@ -82,7 +82,10 @@ rm -rf node_modules
 $php artisan storage:link --force --quiet || true
 $php artisan optimize --quiet
 
-if [[ -z $previous ]] || $php artisan migrate:status --pending 2>/dev/null | grep -q Pending; then
+# Anything but a clear "nothing to do" counts as a change.
+pending=$($php artisan migrate:status --pending --no-ansi 2>&1 || true)
+
+if [[ -z $previous || $pending != *'No pending migrations'* ]]; then
     if [[ -n $previous ]]; then
         say 'Copying the database first'
         state=copying

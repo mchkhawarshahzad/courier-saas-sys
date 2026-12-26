@@ -79,14 +79,14 @@ erDiagram
 | tenant_usage_days **T** | P9 | day, shipments, API requests, staff, riders, branches, merchants, storage, people active | unique (tenant, day) |
 | platform_tickets **T**, platform_ticket_messages **T** | P9 | number, subject, topic, priority, state, admin; internal notes | |
 | retention_rules **T** | P9 | subject, days | unique (tenant, subject) |
-| backups | P9 | kind, state, path, size, checksum, contents, checked_at | |
+| backups | P9 | state, disk, path, size, checksum, is_encrypted, contents (totals), files, problem, checked_at, check_result | the copy itself carries the same, so a restore does not need this table |
 | system_issues, route_hours | P9 | error or slow query with fingerprint, count, first and last time; requests, time and spread per route and hour | unique fingerprint; unique (route, hour) |
 
 ## Identity
 
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
-| users **T** | **P1** | ulid, type (staff, support, merchant, customer), name, email, phone, job_title, password, is_active, platform_admin_id, last_login_at | unique (tenant, type, email) |
+| users **T** | **P1** | ulid, type (staff, support, merchant, customer), name, email, phone, job_title, password, is_active, platform_admin_id, last_login_at; P9: two_factor_secret (encrypted), two_factor_at, recovery code hashes, last code used | unique (tenant, type, email) |
 | account_tokens | **P1** | tenant_id (null = platform admin), account type/id, purpose (invite, password_reset), token_hash, expires_at, used_at | unique hash; single use; tenant checked on every lookup |
 | permissions | **P1** | key, module, label, description | synced from code |
 | roles **T** | **P1** | ulid, key, name, description, audience, is_system | unique (tenant, name), (tenant, key) |
@@ -126,6 +126,8 @@ erDiagram
 | rider_actions **T** | P6 | uuid, rider, device, kind, run, stop, payload, happened_at, received_at, status (done, refused, settled), message, who settled it and how | unique (tenant, uuid): each action once |
 
 ## Shipments and operations
+
+Phase 9 adds `erased_at` to shipments and tickets: names, numbers and addresses were replaced, amounts and dates were not.
 
 | Table | Phase | Main columns | Keys and rules |
 |---|---|---|---|
