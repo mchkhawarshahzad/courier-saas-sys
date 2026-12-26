@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:rider_app/src/core/api.dart';
+import 'package:rider_app/src/core/app_state.dart';
 import 'package:rider_app/src/core/money.dart';
 import 'package:rider_app/src/core/picture.dart';
 import 'package:rider_app/src/core/store.dart';
@@ -246,6 +247,21 @@ void main() {
       await store.clear('a');
       expect(await store.picture('a'), isNull);
       expect(await store.waiting('a'), 1);
+    });
+
+    test('what arrives after the screens are gone tells nobody and follows no position', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final device = TestDevice()..secrets['token'] = 't';
+      await store.remember('', 'address', 'https://a.example.com');
+      await store.remember('', 'account', 'a');
+      final offline = MockClient((_) async => throw const SocketException('No connection'));
+      final state = AppState(store: store, device: device, client: offline, version: '1', poll: const Duration(hours: 1));
+      await state.start();
+      await store.savePicture('a', day(), 'e', upTo: 0);
+      final late = state.sync!.onChange();
+      state.dispose();
+      await late;
+      expect(device.following, isFalse);
     });
 
     test('a sign-in page of a public Wi-Fi is no answer', () async {

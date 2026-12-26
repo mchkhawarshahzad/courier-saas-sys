@@ -34,6 +34,8 @@
 }
 .form-control.is-invalid, .form-select.is-invalid { border-color: var(--bad); }
 .invalid-feedback { color: var(--bad); display: block; font-size: .875rem; }
+/* The red of the framework is too dark on dark panels. */
+.text-danger { color: var(--bad) !important; }
 .form-label { font-weight: 500; margin-bottom: .3rem; }
 .form-text { color: var(--ink-soft); font-size: .875rem; }
 .optional { color: var(--ink-soft); font-weight: 400; }

@@ -182,8 +182,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final account = this.account;
     if (account == null) return;
     final picture = await store.picture(account);
-    actions = await store.actions(account);
-    if (this.account != account) return;
+    final actions = await store.actions(account);
+    if (_closed || this.account != account) return;
+    this.actions = actions;
     work = picture == null ? null : Work.from(picture, actions);
     if (trouble == Trouble.signedOut) {
       // Signed out by staff, or a new password. What waits stays for the next sign-in.
@@ -242,6 +243,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _followAgain() async {
     if (!await device.mayLocate()) return;
     await _way?.cancel();
+    if (_closed) return;
     _way = null;
     locationOff = false;
     _follow();
@@ -259,8 +261,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     watch: watch,
   );
 
+  /// Answers may still arrive after the screens are gone. They are kept, but nobody is told and no position is followed.
+  bool _closed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_closed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _closed = true;
     WidgetsBinding.instance.removeObserver(this);
     unawaited(sync?.close());
     _timer?.cancel();
