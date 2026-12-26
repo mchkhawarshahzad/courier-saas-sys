@@ -103,6 +103,9 @@ nginx -t -q
 systemctl enable --now nginx php8.3-fpm supervisor cron >/dev/null
 systemctl restart php8.3-fpm
 systemctl reload nginx
+# A reload returns before it is done, and one that comes right after the start can get lost.
+listens() { for _ in $(seq 10); do (exec 3<>/dev/tcp/127.0.0.1/443) 2>/dev/null && return; sleep 1; done; return 1; }
+listens || { systemctl restart nginx; listens; } || { echo 'NGINX does not listen on port 443.' >&2; journalctl -u nginx --no-pager -n 20 >&2; tail -n 20 /var/log/nginx/error.log >&2; exit 1; }
 
 say "First version ($ref)"
 first=$([[ -L $base/current ]] && echo no || echo yes)

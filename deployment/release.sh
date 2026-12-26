@@ -27,7 +27,7 @@ works() {
     local url host answer=
     read -r url host < <($php -r '$c = require "current/bootstrap/cache/config.php"; echo $c["app"]["url"], " ", $c["platform"]["central_domain"], "\n";')
     for _ in $(seq 1 "${COURIER_TRIES:-15}"); do
-        answer=$(curl --silent --insecure --max-time 10 --resolve "$host:443:127.0.0.1" --resolve "$host:80:127.0.0.1" "${COURIER_HEALTH:-${url%%://*}://$host/health}" || true)
+        answer=$(curl --silent --insecure --max-time 10 --resolve "$host:443:127.0.0.1" --resolve "$host:80:127.0.0.1" "${COURIER_HEALTH:-${url%%://*}://$host/health}" || echo "no answer, curl says $?")
         if $php -r '$c = json_decode($argv[1], true)["checks"] ?? []; exit(array_diff(["database", "cache", "storage"], array_keys(array_filter($c, fn ($s) => $s === "ok"))) === [] ? 0 : 1);' "$answer"; then return 0; fi
         sleep 2
     done
