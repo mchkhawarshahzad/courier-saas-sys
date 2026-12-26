@@ -4,6 +4,7 @@ use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\ProfileController;
 use App\Modules\Identity\Http\SignInController;
 use App\Modules\Identity\Http\TwoFactorController;
+use App\Modules\Operations\Http\SystemController;
 use App\Modules\Platform\Http\AddonController;
 use App\Modules\Platform\Http\AdminController;
 use App\Modules\Platform\Http\AnnouncementController;
@@ -92,6 +93,15 @@ Route::middleware(['auth:platform', 'auth.session', EnsureAdminActive::class])->
         Route::get('/costs', 'costs')->name('costs');
         Route::post('/costs', 'addCost')->name('costs.store');
         Route::post('/costs/{cost}/reverse', 'reverseCost')->name('costs.reverse');
+    });
+    Route::controller(SystemController::class)->prefix('system')->group(function () {
+        Route::get('/', 'show')->name('system');
+        Route::post('/backup', 'backup')->name('system.backup');
+        Route::get('/faults', 'faults')->name('system.faults');
+        Route::put('/faults/{issue}', 'solve')->name('system.faults.solve');
+        Route::get('/speed', 'speed')->name('system.speed');
+        Route::get('/jobs', 'jobs')->name('system.jobs');
+        Route::post('/jobs/{job}', 'job')->name('system.jobs.update');
     });
     Route::get('/usage', UsageController::class)->name('usage');
     Route::controller(PlatformTicketController::class)->prefix('tickets')->name('tickets.')->group(function () {

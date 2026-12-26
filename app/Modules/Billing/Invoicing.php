@@ -177,7 +177,8 @@ class Invoicing
     /** Numbers without gaps: the row stays locked until the invoice is written or given up. */
     public static function next(string $name): int
     {
-        DB::table('platform_counters')->insertOrIgnore(['name' => $name, 'last' => 0]);
+        // Not "insert ignore": that takes a shared lock first, and two of those wait for each other for ever.
+        DB::table('platform_counters')->upsert(['name' => $name, 'last' => 0], ['name'], ['last' => DB::raw('last')]);
         $last = (int) DB::table('platform_counters')->where('name', $name)->lockForUpdate()->value('last') + 1;
         DB::table('platform_counters')->where('name', $name)->update(['last' => $last]);
 

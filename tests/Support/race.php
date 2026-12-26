@@ -7,7 +7,12 @@
 
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
+use App\Modules\Billing\CompanyBilling;
+use App\Modules\Billing\Discounts;
+use App\Modules\Billing\Invoicing as PlatformInvoicing;
+use App\Modules\Billing\Models\PlatformInvoice;
 use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\ShipmentCredits;
 use App\Modules\Billing\SubscriptionManager;
 use App\Modules\Branches\BranchManager;
 use App\Modules\Branches\Models\Branch;
@@ -139,6 +144,21 @@ $action = match ($scenario) {
             'claim-pay' => fn () => $app->make(Claims::class)->pay(Claim::query()->firstOrFail(), $actor, null, null, null, $id),
             'partner-pay' => fn () => $app->make(PartnerStatements::class)->pay($actor, PartnerStatement::query()->firstOrFail(), $branch, null),
             'refund' => fn () => $app->make(Payouts::class)->refund($actor, $merchant, Money::of('1000', 'PKR'), $branch, null, $id),
+        };
+    },
+    // Money and codes of the platform. Workers take turns through the companies in RACE_COMPANIES.
+    'platform' => function () use ($app, $context, $tenant, $worker) {
+        $context->enterPlatform();
+        $invoice = PlatformInvoice::query()->where('tenant_id', $tenant->id)->firstOrFail();
+        $companies = json_decode((string) getenv('RACE_COMPANIES'), true) ?: [$tenant->id];
+        $company = Tenant::query()->findOrFail($companies[$worker % count($companies)]);
+
+        return match (getenv('RACE_DO')) {
+            // The webhook and the return page bring the same payment.
+            'report' => fn () => $app->make(PlatformInvoicing::class)->receive($invoice, 'card', 'stripe:pi_1', $invoice->due(), 'pi_1'),
+            'record' => fn () => $app->make(CompanyBilling::class)->record($invoice, 'bank', "T-{$worker}"),
+            'coupon' => fn () => $app->make(Discounts::class)->add($company, 'FEW', "W{$worker}", 'USD'),
+            'take' => fn () => $app->make(ShipmentCredits::class)->take($tenant, 2, 'Race'),
         };
     },
     // The same batch of the rider app, several times at once.

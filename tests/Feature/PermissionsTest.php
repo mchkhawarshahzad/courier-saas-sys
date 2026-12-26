@@ -61,7 +61,7 @@ class PermissionsTest extends TestCase
     {
         $open = ['dashboard', 'logout', 'search', 'announcements.dismiss', 'profile', 'profile.update', 'profile.password', 'subscription', 'portal.dashboard', 'live.auth']; // the live channel checks for itself
         // Everyone may do these; a customer account shows nothing but the person's own records, and a rider's area only their own runs.
-        $own = '/^((portal|account)\.(logout|profile(\..+)?|messages\..+)|account\..+|rider\..+)$/';
+        $own = '/^(two-factor(\..+)?|(portal|account)\.(logout|two-factor(\..+)?|profile(\..+)?|messages\..+)|account\..+|rider\..+)$/';
 
         foreach (Route::getRoutes() as $route) {
             if (! str_starts_with((string) $route->getName(), 'tenant.') || ! in_array('auth:web', $route->gatherMiddleware(), true)) {

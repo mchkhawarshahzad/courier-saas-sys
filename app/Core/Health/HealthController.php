@@ -2,6 +2,7 @@
 
 namespace App\Core\Health;
 
+use App\Modules\Operations\Models\Backup;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
@@ -22,7 +23,16 @@ class HealthController
 
     public function __invoke(): JsonResponse
     {
-        $checks = [
+        $checks = $this->checks();
+        $healthy = ! in_array('failed', $checks, true);
+
+        return response()->json(['status' => $healthy ? 'ok' : 'failed', 'checks' => $checks], $healthy ? 200 : 503);
+    }
+
+    /** @return array<string, string> */
+    public function checks(): array
+    {
+        return [
             'database' => $this->check(fn () => DB::select('select 1') !== []),
             'cache' => $this->check(function () {
                 $value = Str::random(8);
@@ -37,10 +47,8 @@ class HealthController
             }),
             'scheduler' => $this->check(fn () => Cache::get(self::SCHEDULER_KEY, 0) > now()->subMinutes(5)->timestamp),
             'queue' => $this->check(fn () => Cache::get(self::QUEUE_KEY, 0) > now()->subMinutes(10)->timestamp),
+            ...(app()->isProduction() ? ['backup' => $this->check(fn () => Backup::trouble() === null)] : []),
         ];
-        $healthy = ! in_array('failed', $checks, true);
-
-        return response()->json(['status' => $healthy ? 'ok' : 'failed', 'checks' => $checks], $healthy ? 200 : 503);
     }
 
     private function check(Closure $probe): string

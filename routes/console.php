@@ -16,6 +16,9 @@ Schedule::command('billing:costs')->dailyAt('01:20')->withoutOverlapping()->onOn
 Schedule::command('usage:record')->hourlyAt(20)->withoutOverlapping()->onOneServer();
 // Before the nightly backup, so what was erased is not kept by it for longer than needed.
 Schedule::command('data:prune')->dailyAt('01:40')->withoutOverlapping()->onOneServer();
+Schedule::command('backup:run')->dailyAt('02:10')->withoutOverlapping(600)->onOneServer();
+Schedule::command('backup:check')->weeklyOn(0, '04:30')->withoutOverlapping(600)->onOneServer();
+Schedule::command('system:watch')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('domains:check')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
 // Hourly, because midnight comes at another time in every company's time zone.
 Schedule::command('finance:invoice')->hourlyAt(10)->withoutOverlapping()->onOneServer();

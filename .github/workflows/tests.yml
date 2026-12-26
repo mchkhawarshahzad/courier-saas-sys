@@ -51,6 +51,21 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test --parallel
 
+  server:
+    name: A new server, releases and going back
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # The machine comes with MySQL and other tools of its own. They go, so that what is tried is a new server.
+      - name: Remove what a new server does not have
+        run: |
+          sudo systemctl stop mysql nginx apache2 2>/dev/null || true
+          sudo apt-get purge -y -qq 'mysql-*' 'nginx*' 'apache2*' 'php*' >/dev/null || true
+          sudo rm -rf /var/lib/mysql /etc/mysql /etc/nginx /etc/php /usr/bin/composer /usr/local/bin/composer
+      - run: sudo env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root bash deployment/test.sh
+
   rider-app:
     name: Rider app, also against the server
     runs-on: ubuntu-latest

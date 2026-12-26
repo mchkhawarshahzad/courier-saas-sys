@@ -6,6 +6,8 @@ use App\Modules\Api\Http\ApiAccess;
 use App\Modules\Billing\Http\StripeHookController;
 use App\Modules\Identity\Http\AuthArea;
 use App\Modules\Identity\Models\User;
+use App\Modules\Operations\Http\MeasureTime;
+use App\Modules\Operations\Issues;
 use App\Modules\RiderApp\Http\RiderApi;
 use App\Tenancy\Http\EnterPlatform;
 use App\Tenancy\Http\ResolveTenant;
@@ -51,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Modules/Messaging/Console',
         __DIR__.'/../app/Modules/Finance/Console',
         __DIR__.'/../app/Modules/Identity/Console',
+        __DIR__.'/../app/Modules/Operations/Console',
         __DIR__.'/../app/Modules/Platform/Console',
         __DIR__.'/../app/Modules/Privacy/Console',
         __DIR__.'/../app/Modules/Reports/Console',
@@ -61,6 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(MeasureTime::class);
         // The tenant must be known before sessions, sign-in and route binding.
         $middleware->prependToPriorityList(EncryptCookies::class, ResolveTenant::class);
         $middleware->prependToPriorityList(EncryptCookies::class, EnterPlatform::class);
@@ -70,6 +74,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
         $exceptions->dontReport(DomainRuleViolation::class);
+        $exceptions->report(function (Throwable $e) {
+            app(Issues::class)->error($e);
+        });
         $exceptions->render(fn (DomainRuleViolation $e, Request $request) => $request->expectsJson()
             ? response()->json(['message' => $e->getMessage()], 422)
             : back()->withInput($request->except(['password', 'password_confirmation', 'current_password']))->with('error', $e->getMessage()));

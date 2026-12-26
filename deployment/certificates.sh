@@ -3,7 +3,7 @@
 # Needs certbot, and CERT_EMAIL for Let's Encrypt's warnings. Only domains that are proven and point here are asked for.
 set -uo pipefail
 
-app=${APP_DIR:-/var/www/courier}
+app=${APP_DIR:-/var/www/courier/current}
 target=${CERT_DIR:-/etc/courier/domains}
 live=${LETSENCRYPT_DIR:-/etc/letsencrypt/live}
 group=${WEB_GROUP:-www-data}

@@ -147,11 +147,8 @@ class Entitlements
             ->when($limit !== null, fn ($q) => $q->whereRaw('used + ? <= ?', [$count, $limit]))
             ->update(['used' => DB::raw('used + '.$count), 'updated_at' => now()]);
 
-        if ($add() === 1) {
-            return 0;
-        }
-
-        DB::table('usage_counters')->insertOrIgnore([...$row, 'used' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        // Not "insert ignore": that takes a shared lock first, and two of those wait for each other for ever.
+        DB::table('usage_counters')->upsert([...$row, 'used' => 0, 'created_at' => now(), 'updated_at' => now()], ['tenant_id', 'feature', 'period'], ['used' => DB::raw('used')]);
 
         if ($add() === 1) {
             return 0;

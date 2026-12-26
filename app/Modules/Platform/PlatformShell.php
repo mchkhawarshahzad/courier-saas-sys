@@ -38,6 +38,7 @@ class PlatformShell
                     ['label' => 'Usage', 'route' => 'platform.usage', 'icon' => 'activity'],
                     ['label' => 'Support access', 'route' => 'platform.support.index', 'icon' => 'life-preserver'],
                     ['label' => 'Announcements', 'route' => 'platform.announcements.index', 'match' => 'platform.announcements.*', 'icon' => 'megaphone'],
+                    ['label' => 'System', 'route' => 'platform.system', 'match' => 'platform.system*', 'icon' => 'heart-pulse'],
                     ['label' => 'Audit log', 'route' => 'platform.audit', 'icon' => 'journal-text'],
                 ],
                 'Platform' => [

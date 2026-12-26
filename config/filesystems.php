@@ -38,6 +38,27 @@ return [
             'report' => false,
         ],
 
+        // Copies of the database and of files, on this server. Name another disk in BACKUP_DISK in production.
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_FOLDER', storage_path('app/backups')),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        // A bucket of its own, best at another provider and with its own key.
+        'backups-s3' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_AWS_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('BACKUP_AWS_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('BACKUP_AWS_REGION', env('AWS_DEFAULT_REGION')),
+            'bucket' => env('BACKUP_AWS_BUCKET'),
+            'endpoint' => env('BACKUP_AWS_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => env('BACKUP_AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -113,7 +113,8 @@ class ShipmentCredits
     private function lock(Tenant $tenant): void
     {
         $row = ['tenant_id' => $tenant->id, 'feature' => 'shipment_credits', 'period' => 'all'];
-        DB::table('usage_counters')->insertOrIgnore([...$row, 'used' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        // Not "insert ignore": that takes a shared lock first, and two of those wait for each other for ever.
+        DB::table('usage_counters')->upsert([...$row, 'used' => 0, 'created_at' => now(), 'updated_at' => now()], ['tenant_id', 'feature', 'period'], ['used' => DB::raw('used')]);
         DB::table('usage_counters')->where($row)->lockForUpdate()->first();
     }
 }

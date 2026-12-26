@@ -11,18 +11,21 @@ use App\Modules\Customs\Customs;
 use App\Modules\Finance\Accounts;
 use App\Modules\Identity\Models\User;
 use App\Modules\Merchants\PortalShell;
+use App\Modules\Operations\Issues;
 use App\Modules\Platform\PlatformShell;
 use App\Modules\Shipments\StatusMachine;
 use App\Modules\Website\Site;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Session\Middleware\StartSession as FrameworkStartSession;
 use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(Issues::class);
         $this->app->scoped(PlatformSettings::class);
         $this->app->scoped(BranchAccess::class);
         $this->app->scoped(StatusMachine::class);
@@ -45,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! $this->app->isProduction());
         Model::preventAccessingMissingAttributes(! $this->app->isProduction());
+        DB::listen(fn (QueryExecuted $query) => app(Issues::class)->query($query));
         Paginator::useBootstrapFive();
         Password::defaults(fn () => Password::min(10)->letters()->numbers());
 
