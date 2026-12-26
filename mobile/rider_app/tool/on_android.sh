@@ -5,10 +5,15 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 press() {
-    local name window at
-    adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || return 0
-    window=$(adb shell cat /sdcard/window.xml | tr '>' '\n')
-    for name in permission_allow_foreground_only_button permission_allow_button camera2:id/done_button camera2:id/confirm_button camera2:id/shutter_button; do
+    local name window at said
+    adb shell rm -f /sdcard/window.xml
+    said=$(timeout 20 adb shell uiautomator dump /sdcard/window.xml 2>&1)
+    window=$(adb shell cat /sdcard/window.xml 2>/dev/null | tr '>' '\n')
+    if [ -z "$window" ]; then
+        echo "The screen could not be read: $said"
+        return 0
+    fi
+    for name in android:id/aerr_wait permission_allow_foreground_only_button permission_allow_button camera2:id/done_button camera2:id/confirm_button camera2:id/shutter_button; do
         at=$(grep "$name\"" <<<"$window" | grep 'enabled="true"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1)
         if [ -n "$at" ]; then
             echo "Pressed $name"
@@ -19,6 +24,9 @@ press() {
         fi
     done
 }
+
+# A system app that is slow to start must not lay its message over the question of ours.
+adb shell settings put global hide_error_dialogs 1
 
 (
     for i in $(seq 1 600); do
@@ -34,5 +42,7 @@ kill "$finger"
 if [ "$result" -ne 0 ]; then
     adb exec-out screencap -p > build/last-screen.png
     adb logcat -d -t 1500 > build/last-log.txt
+    adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'
+    adb logcat -d | grep -E 'ANR in|FATAL EXCEPTION|GrantPermissionsActivity|uiautomator' | tail -20
 fi
 exit "$result"
