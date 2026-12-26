@@ -118,6 +118,31 @@ class Payouts
         });
     }
 
+    /** Compensation for somebody without an account of a merchant. */
+    public function claim(User $actor, Money $amount, Branch|BankAccount $from, string $payee, ?string $reference, string $claim, string $operationId): Payout
+    {
+        return Once::make(Payout::class, $operationId, function () use ($actor, $amount, $from, $payee, $reference, $claim, $operationId) {
+            $this->assertAmount($amount);
+            $payout = $this->write('claim', $amount, 'paid', $payee, $from, $actor, $operationId, ['reference' => $reference, 'note' => $claim]);
+            $this->post($payout);
+
+            return $payout;
+        });
+    }
+
+    /** The caller has locked the claim. */
+    public function unclaim(User $actor, Payout $payout, string $reason): void
+    {
+        $p = $this->locked($payout);
+
+        if ($p->branch_id !== null && ! $this->access->sees($actor, $p->branch_id)) {
+            throw new DomainRuleViolation(__('You do not work at :branch.', ['branch' => $p->branch->name]));
+        }
+
+        $this->ledger->reverse(JournalEntry::query()->where('source_type', 'payout')->where('source_id', $p->id)->where('purpose', 'paid')->firstOrFail(), $reason);
+        $p->update(['status' => 'failed', 'note' => mb_substr("{$p->note} {$reason}", 0, 500)]);
+    }
+
     /** The bank has carried out the transfer. */
     public function confirm(User $actor, Payout $payout, string $reference, string $paidOn): void
     {
@@ -144,6 +169,10 @@ class Payouts
 
             if ($p->status === 'failed' || ($p->status === 'paid' && $p->bank_account_id === null)) {
                 throw new DomainRuleViolation(__('Only a bank transfer can fail.'));
+            }
+
+            if ($p->kind === 'claim') {
+                throw new DomainRuleViolation(__('This is compensation. Take it back on the claim.'));
             }
 
             if ($p->status === 'paid') {
@@ -216,6 +245,7 @@ class Payouts
             'settlement' => ['settlements_payable', ['merchant', $p->merchant_id]],
             'sender' => ['cod_payable', ['sender', (int) $p->collection->shipment_id]],
             'rider' => ['rider_pay', ['rider', $p->rider_id]],
+            'claim' => ['claims', null],
             default => ['merchant_credit', ['merchant', $p->merchant_id]],
         };
         $this->ledger->post((new Posting('payout', $p->id, 'paid', "Payout {$p->number} to {$p->payee}", $p->paid_on->toDateString()))

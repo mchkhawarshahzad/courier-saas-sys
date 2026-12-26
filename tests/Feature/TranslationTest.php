@@ -44,6 +44,9 @@ use App\Modules\Shipments\Models\ShipmentStatus;
 use App\Modules\Shops\Models\IntegrationOrder;
 use App\Modules\Shops\ShopCatalogue;
 use App\Modules\Shops\Shops;
+use App\Modules\Support\Claims;
+use App\Modules\Support\Models\Ticket;
+use App\Modules\Support\Tickets;
 use App\Modules\Website\SiteSettings;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -182,6 +185,24 @@ class TranslationTest extends TestCase
         $this->visit($tenant, $rider->user, ['/rider/cash', '/rider', "/rider/runs/{$run->ulid}", ...array_map(fn ($s) => '/rider/stops/'.$this->stopOf($tenant, $s)->ulid, [$first, $second, $pickup]), '/rider/history', '/rider/profile']);
         $this->visit($tenant, $user, ['/merchant/returns', '/merchant/reports/returns', '/merchant/reports/success', "/merchant/shipments/{$first->ulid}"]);
         $this->visit($tenant, $customer, ['/account', '/account/places', '/account/places/new', '/account/recipients', '/account/profile']);
+
+        $ticket = $this->in($tenant, function () use ($tenant, $user, $first) {
+            $ticket = app(Tickets::class)->open(['topic' => 'complaint', 'subject' => 'x', 'body' => 'x', 'source' => 'portal'], $user, $first->refresh());
+            $claims = array_map(fn ($kind) => app(Claims::class)->submit($ticket, $user, $kind, '5', 'x'), ['loss', 'damage']);
+            app(Claims::class)->approve($claims[0], $this->owner($tenant), '5', null);
+            app(Claims::class)->pay($claims[0], $this->owner($tenant), null, null, null, $this->id());
+            app(Claims::class)->decline($claims[1], $this->owner($tenant), 'x');
+            app(Tickets::class)->staffAnswers($ticket, $this->owner($tenant), 'x', [], 'solved');
+
+            return $ticket;
+        });
+        $this->visit($tenant, $user, ['/merchant/support', '/merchant/support/new', "/merchant/support/{$ticket->ulid}"]);
+        $this->in($tenant, function () use ($ticket) {
+            app(Tickets::class)->customerAnswers($ticket, null, 'x', []);
+            Ticket::query()->update(['state' => 'closed']);
+        });
+        $this->visit($tenant, $user, ["/merchant/support/{$ticket->ulid}"]);
+        $this->visit($tenant, $customer, ['/account/support', '/account/support/new']);
 
         $this->assertSame([], array_keys($missing));
     }

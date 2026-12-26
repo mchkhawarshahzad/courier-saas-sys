@@ -24,7 +24,7 @@ class Payout extends Model
 
     protected $guarded = [];
 
-    public const KINDS = ['settlement' => 'Settlement', 'sender' => 'Sender without account', 'rider' => 'Rider pay', 'refund' => 'Credit paid back'];
+    public const KINDS = ['settlement' => 'Settlement', 'sender' => 'Sender without account', 'rider' => 'Rider pay', 'refund' => 'Credit paid back', 'claim' => 'Compensation'];
 
     public const STATES = ['ordered' => ['Ordered', 'warn'], 'paid' => ['Paid', 'good'], 'failed' => ['Failed', 'bad']];
 

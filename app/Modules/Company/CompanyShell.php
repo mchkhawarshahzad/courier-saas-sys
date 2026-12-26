@@ -15,7 +15,8 @@ use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Modules\Returns\Models\ShipmentReturn;
 use App\Modules\RiderApp\Models\RiderAction;
 use App\Modules\Shipments\Models\ShipmentStatus;
-use App\Modules\Website\Models\ContactMessage;
+use App\Modules\Support\Models\Claim;
+use App\Modules\Support\Models\Ticket;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Auth;
 
@@ -62,6 +63,12 @@ class CompanyShell
                 ['label' => 'Returns', 'route' => 'tenant.returns.index', 'match' => 'tenant.returns.*', 'icon' => 'arrow-counterclockwise', 'can' => 'returns.view', 'lapsed' => false,
                     'count' => $can('returns.authorise') ? ShipmentReturn::query()->visibleTo($user)->where('status', 'requested')->count() : 0],
             ],
+            'Support' => [
+                ['label' => 'Tickets', 'route' => 'tenant.support.index', 'match' => 'tenant.support.*', 'icon' => 'chat-left-text', 'can' => 'tickets.view', 'lapsed' => false,
+                    'count' => $can('tickets.answer') ? Ticket::query()->visibleTo($user)->where('state', 'open')->where(fn ($q) => $q->whereNull('assignee_id')->orWhere('assignee_id', $user->id))->count() : 0],
+                ['label' => 'Claims', 'route' => 'tenant.claims.index', 'icon' => 'shield-exclamation', 'can' => 'tickets.view', 'lapsed' => false,
+                    'count' => $can('claims.decide') ? Claim::query()->where('state', 'submitted')->whereHas('ticket', fn ($q) => $q->visibleTo($user))->count() : 0],
+            ],
             'Network' => [
                 ['label' => 'Merchant requests', 'route' => 'tenant.requests.index', 'icon' => 'arrow-left-right', 'can' => 'shipments.view', 'any' => array_column(ShipmentRequest::KINDS, 1), 'lapsed' => false,
                     'count' => $this->requests($user)],
@@ -83,8 +90,6 @@ class CompanyShell
             ],
             'Website' => [
                 ['label' => 'Website', 'route' => 'tenant.website.pages.index', 'match' => ['tenant.website.pages.*', 'tenant.website.menus', 'tenant.website.lists.*', 'tenant.website.media.*', 'tenant.website.settings', 'tenant.website.domains.*'], 'icon' => 'window', 'can' => 'website.view', 'lapsed' => false],
-                ['label' => 'Messages', 'route' => 'tenant.website.messages.index', 'icon' => 'envelope', 'can' => 'website.messages', 'lapsed' => false,
-                    'count' => $can('website.messages') ? ContactMessage::query()->whereNull('handled_at')->count() : 0],
             ],
             'Notifications' => [
                 ['label' => 'Notifications', 'route' => 'tenant.notifications.index', 'match' => 'tenant.notifications.*', 'icon' => 'bell', 'can' => 'notifications.view', 'lapsed' => false],

@@ -8,7 +8,7 @@ namespace App\Modules\Messaging;
  */
 class EventCatalogue
 {
-    public const AUDIENCES = ['merchant' => 'Merchant', 'sender' => 'Sender without a merchant account', 'receiver' => 'Receiver'];
+    public const AUDIENCES = ['merchant' => 'Merchant', 'sender' => 'Sender without a merchant account', 'receiver' => 'Receiver', 'visitor' => 'Person without an account'];
 
     public const CHANNELS = ['inbox' => 'In the system', 'email' => 'Email', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'push' => 'Push'];
 
@@ -16,11 +16,15 @@ class EventCatalogue
 
     private const MONEY = ['name', 'number', 'amount', 'date', 'company', 'link'];
 
+    private const TICKET = ['name', 'number', 'subject', 'text', 'company', 'link'];
+
     /** @return array<string, array{label: string, fields: list<string>, to: array<string, array{on: list<string>, subject: string, body: string}>, permission?: string}> */
     public static function all(): array
     {
         $to = fn (array $on, string $subject, string $body) => compact('on', 'subject', 'body');
         $finance = fn (string $label, string $subject, string $body) => ['label' => $label, 'fields' => self::MONEY, 'permission' => 'portal.finance', 'to' => ['merchant' => $to(['inbox', 'email', 'push'], $subject, $body)]];
+
+        $claim = fn (string $label, string $subject, string $body) => ['label' => $label, 'fields' => ['name', 'number', 'amount', 'text', 'company', 'link'], 'permission' => 'portal.support', 'to' => array_fill_keys(['merchant', 'sender'], $to(['inbox', 'email', 'push'], $subject, $body)) + ['visitor' => $to(['email'], $subject, $body)]];
 
         return [
             'booking.confirmed' => ['label' => 'Booking confirmation', 'fields' => self::SHIPMENT, 'to' => [
@@ -62,6 +66,17 @@ class EventCatalogue
                 'merchant' => $to(['inbox', 'email', 'push'], '{number} is coming back', 'The parcel to {receiver} in {city} is on its way back to you.'),
                 'sender' => $to(['inbox', 'email'], '{number} is coming back', 'Your parcel to {receiver} in {city} is on its way back to you. Details: {link}'),
             ]],
+            'ticket.received' => ['label' => 'Question received', 'fields' => self::TICKET, 'to' => [
+                'visitor' => $to(['email'], 'We have your message {number}', 'Thank you for writing to {company}. We answer as soon as we can. Read the answer and write more here: {link}'),
+            ]],
+            'ticket.answered' => ['label' => 'Answer from support', 'fields' => self::TICKET, 'permission' => 'portal.support', 'to' => [
+                'merchant' => $to(['inbox', 'email', 'push'], 'Answer to {number}: {subject}', '{text}'),
+                'sender' => $to(['inbox', 'email'], 'Answer to {number}: {subject}', '{text}'),
+                'visitor' => $to(['email'], 'Answer to {number}: {subject}', '{text}'),
+            ]],
+            'claim.approved' => $claim('Claim accepted', 'Your claim {number} is accepted', 'We accept your claim {number} with {amount} and will pay it soon.'),
+            'claim.declined' => $claim('Claim declined', 'Your claim {number} is declined', 'We cannot accept your claim {number}. The reason: {text}'),
+            'claim.paid' => $claim('Claim paid', 'Your claim {number} is paid', 'We paid {amount} for your claim {number}.'),
             'settlement.completed' => $finance('COD settlement completed', 'We paid out {amount}', 'Settlement {number} over {amount} was paid on {date}.'),
             'invoice.issued' => $finance('Invoice generated', 'Invoice {number}', 'Your invoice {number} over {amount} is ready.'),
             'payment.received' => $finance('Payment received', 'We received {amount}', 'Your payment {number} over {amount} arrived on {date}. Thank you.'),

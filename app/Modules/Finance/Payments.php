@@ -71,6 +71,33 @@ class Payments
         });
     }
 
+    /** Compensation becomes credit of the merchant, which pays open invoices first. */
+    public function compensate(User $actor, Merchant $merchant, Money $amount, string $claim, string $operationId): Payment
+    {
+        return Once::make(Payment::class, $operationId, function () use ($actor, $merchant, $amount, $claim, $operationId) {
+            $merchant = Merchant::query()->lockForUpdate()->findOrFail($merchant->id);
+            $payment = Payment::create([
+                'number' => $this->numbers->next('payment'), 'merchant_id' => $merchant->id, 'method' => 'claim', 'currency' => $amount->currency, 'amount' => $amount->amount(), 'reference' => $claim,
+                'received_on' => $this->ledger->today(), 'operation_id' => $operationId, 'recorded_by' => $actor->id,
+            ]);
+            $this->ledger->post((new Posting('payment', $payment->id, 'compensation', "Compensation {$claim} for {$merchant->business_name}"))
+                ->debit('claims', $amount)->credit('merchant_credit', $amount, ['merchant', $merchant->id]));
+            $this->useCredit($merchant, $amount->currency);
+
+            return $payment->refresh();
+        });
+    }
+
+    /** The caller has locked the claim. */
+    public function uncompensate(Payment $payment, string $reason): void
+    {
+        Merchant::query()->lockForUpdate()->findOrFail($payment->merchant_id);
+        $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+        $this->undo($payment, $reason);
+        $this->ledger->post((new Posting('payment', $payment->id, 'withdrawn', "Compensation {$payment->reference} taken back: {$reason}"))
+            ->debit('merchant_credit', $payment->money('amount'), ['merchant', $payment->merchant_id])->credit('claims', $payment->money('amount')));
+    }
+
     /**
      * What a settlement keeps back pays the invoices in it. The settlement has raised the credit already.
      *
@@ -129,8 +156,12 @@ class Payments
             Merchant::query()->lockForUpdate()->findOrFail($payment->merchant_id);
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
-            if ($payment->is_reversed || $payment->method === 'cod') {
-                throw new DomainRuleViolation(__($payment->is_reversed ? 'This payment has been reversed already.' : 'This payment belongs to a settlement. Discard the settlement instead.'));
+            if ($payment->is_reversed || in_array($payment->method, ['cod', 'claim'], true)) {
+                throw new DomainRuleViolation(__(match (true) {
+                    $payment->is_reversed => 'This payment has been reversed already.',
+                    $payment->method === 'claim' => 'This is compensation. Take it back on the claim.',
+                    default => 'This payment belongs to a settlement. Discard the settlement instead.',
+                }));
             }
 
             if ($payment->branch_id !== null && ! $this->access->sees($actor, $payment->branch_id)) {

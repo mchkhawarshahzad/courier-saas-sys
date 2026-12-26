@@ -34,7 +34,7 @@ class Books
             [$net, $tax] = [Money::of($data['net'], $data['currency']), Money::of($data['tax'] ?? '0', $data['currency'])];
             $total = $net->plus($tax);
 
-            if ($account->type !== 'expense' || ! in_array($account->purpose, [null, 'carrier_costs'], true) || ! $account->is_active) {
+            if ($account->type !== 'expense' || ! in_array($account->purpose, [null, 'carrier_costs', 'claims'], true) || ! $account->is_active) {
                 throw new DomainRuleViolation(__('Choose an expense account.'));
             }
 

@@ -19,6 +19,7 @@ Schedule::command('messages:sweep')->everyMinute()->withoutOverlapping()->onOneS
 Schedule::command('messages:prune')->dailyAt('02:50')->withoutOverlapping()->onOneServer();
 Schedule::command('shops:poll')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('carriers:track')->everyTenMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('tickets:watch')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('shops:prune')->dailyAt('03:00')->withoutOverlapping()->onOneServer();
 Schedule::command('api:prune')->dailyAt('02:40')->withoutOverlapping()->onOneServer();
 Schedule::command('queue:prune-failed --hours=720')->daily()->onOneServer();

@@ -29,6 +29,7 @@ class PortalShell
                 $item('Shops', 'tenant.portal.shops.index', 'cart3', 'portal.shops', 'tenant.portal.shops.*', true),
                 $item('Requests', 'tenant.portal.requests.index', 'arrow-left-right', 'portal.requests', 'tenant.portal.requests.*'),
                 $item('Returns', 'tenant.portal.returns.index', 'arrow-counterclockwise', 'portal.shipments'),
+                $item('Support', 'tenant.portal.support.index', 'chat-left-text', 'portal.support', 'tenant.portal.support.*'),
                 $item('Reports', 'tenant.portal.reports.index', 'bar-chart', 'portal.reports', 'tenant.portal.reports.*'),
             ],
             'Addresses' => [

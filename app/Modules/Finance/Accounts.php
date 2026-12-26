@@ -39,13 +39,14 @@ class Accounts
         'rider_commission' => ['5000', 'Rider commission', 'expense'],
         'partner_commission' => ['5010', 'Partner commission', 'expense'],
         'carrier_costs' => ['5020', 'Carrier costs', 'expense'],
+        'claims' => ['5030', 'Compensation for claims', 'expense'],
         'cash_differences' => ['5900', 'Cash differences', 'expense'],
         'exchange' => ['5910', 'Exchange gain or loss', 'expense'],
         'adjustments' => ['5920', 'Adjustments', 'expense'],
     ];
 
     /** Ready to use for expenses. The company can change them. */
-    private const EXPENSES = ['5100' => 'Fuel', '5110' => 'Vehicle repairs', '5200' => 'Salaries', '5300' => 'Rent and utilities', '5400' => 'Packaging', '5500' => 'Office', '5600' => 'Bank charges', '5800' => 'Compensation and claims'];
+    private const EXPENSES = ['5100' => 'Fuel', '5110' => 'Vehicle repairs', '5200' => 'Salaries', '5300' => 'Rent and utilities', '5400' => 'Packaging', '5500' => 'Office', '5600' => 'Bank charges'];
 
     /** Balances that cannot go below zero, with what to say when they would. */
     public const COVERED = [
@@ -68,6 +69,11 @@ class Accounts
     public function install(): void
     {
         $tenant = $this->context->idOrFail();
+
+        // Until claims were paid by the system, this one was kept by hand. Unless it was changed, it stays the one for claims.
+        if (LedgerAccount::query()->where('purpose', 'claims')->doesntExist()) {
+            LedgerAccount::query()->whereNull('purpose')->where('code', '5800')->where('name', 'Compensation and claims')->update(['purpose' => 'claims', 'is_active' => true]);
+        }
 
         foreach (self::SYSTEM as $purpose => [$code, $name, $type]) {
             LedgerAccount::query()->firstOrCreate(['purpose' => $purpose], ['code' => $code, 'name' => $name, 'type' => $type, 'party' => self::SYSTEM[$purpose][3] ?? null]);

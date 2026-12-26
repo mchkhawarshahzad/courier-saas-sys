@@ -1,5 +1,5 @@
 @props(['title'])
-@php $nav = [['dashboard', 'My shipments', ['tenant.account.dashboard', 'tenant.account.shipments.*']], ['messages.index', 'Messages', 'tenant.account.messages.*'], ['places.index', 'Pickup addresses', 'tenant.account.places.*'], ['recipients.index', 'Address book', 'tenant.account.recipients.*'], ['profile', 'Profile and password', 'tenant.account.profile']]; $site = app(\App\Modules\Website\Site::class); @endphp
+@php $nav = [['dashboard', 'My shipments', ['tenant.account.dashboard', 'tenant.account.shipments.*']], ['messages.index', 'Messages', 'tenant.account.messages.*'], ['support.index', 'Support', 'tenant.account.support.*'], ['places.index', 'Pickup addresses', 'tenant.account.places.*'], ['recipients.index', 'Address book', 'tenant.account.recipients.*'], ['profile', 'Profile and password', 'tenant.account.profile']]; $site = app(\App\Modules\Website\Site::class); @endphp
 <x-layouts.website :title="$title" :index="false">
     <div class="wrap w-account">
         <nav aria-label="{{ __('My account') }}">

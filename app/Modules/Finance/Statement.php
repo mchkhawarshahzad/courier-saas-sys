@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class Statement
 {
     public const TEXTS = [
-        'charge.charged' => 'Charge', 'charge.undone' => 'Charge taken back', 'collection.collected' => 'Cash collected', 'collection.undone' => 'Collection corrected', 'payment.received' => 'Payment received', 'payment.reversed' => 'Payment reversed',
+        'charge.charged' => 'Charge', 'charge.undone' => 'Charge taken back', 'collection.collected' => 'Cash collected', 'collection.undone' => 'Collection corrected', 'payment.received' => 'Payment received', 'payment.compensation' => 'Compensation', 'payment.withdrawn' => 'Compensation taken back', 'payment.reversed' => 'Payment reversed',
         'payout.paid' => 'Paid out', 'settlement.approved' => 'Adjustment in a settlement', 'invoice.issued' => 'Credit or debit note', 'entry.reversal' => 'Reversal',
     ];
 

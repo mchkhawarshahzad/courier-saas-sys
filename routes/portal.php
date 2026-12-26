@@ -25,6 +25,7 @@ use App\Modules\Reports\Http\ReportController;
 use App\Modules\Returns\Http\ReturnController;
 use App\Modules\Shipments\Http\ShipmentController;
 use App\Modules\Shops\Http\ShopController;
+use App\Modules\Support\Http\CustomerTicketController;
 use App\Modules\Website\Http\AccountController;
 use App\Modules\Website\Http\EnsureOwnArea;
 use App\Modules\Website\Http\UseLanguage;
@@ -65,15 +66,26 @@ $messages = function () {
     Route::delete('/push', 'unsubscribe')->name('push.remove');
     Route::get('/{message}', 'open')->name('open');
 };
+$support = function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/new', 'create')->name('create');
+    Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+    Route::get('/{ticket}', 'show')->name('show');
+    Route::post('/{ticket}', 'write')->middleware('throttle:20,1')->name('write');
+    Route::post('/{ticket}/claims/{claim}/withdraw', 'withdraw')->name('withdraw');
+    Route::get('/{ticket}/files/{file}', 'file')->name('file');
+};
 $guards = ['auth:web', 'auth.session', EnsureOwnArea::class];
 
-Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $messages, $guards) {
+Route::prefix('merchant')->name('portal.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $messages, $support, $guards) {
     $signIn();
 
-    Route::middleware($guards)->group(function () use ($own, $addresses, $messages) {
+    Route::middleware($guards)->group(function () use ($own, $addresses, $messages, $support) {
         $own();
         Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
         Route::controller(InboxController::class)->prefix('messages')->name('messages.')->group($messages);
+
+        Route::controller(CustomerTicketController::class)->prefix('support')->name('support.')->middleware('can:portal.support')->group($support);
 
         Route::controller(ShopController::class)->prefix('shops')->name('shops.')->middleware('can:portal.shops')->group(function () {
             Route::get('/', 'index')->name('index');
@@ -222,13 +234,14 @@ Route::prefix('rider')->name('rider.')->middleware(UseLanguage::class.':person')
     });
 });
 
-Route::prefix('account')->name('account.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $messages, $guards) {
+Route::prefix('account')->name('account.')->middleware(UseLanguage::class.':person')->group(function () use ($signIn, $own, $addresses, $messages, $support, $guards) {
     $signIn();
 
-    Route::middleware($guards)->group(function () use ($own, $addresses, $messages) {
+    Route::middleware($guards)->group(function () use ($own, $addresses, $messages, $support) {
         $own();
         Route::get('/', [AccountController::class, 'index'])->name('dashboard');
         Route::controller(InboxController::class)->prefix('messages')->name('messages.')->group($messages);
+        Route::controller(CustomerTicketController::class)->prefix('support')->name('support.')->group($support);
         Route::get('/shipments/print/{document}', [ShipmentController::class, 'print'])->whereIn('document', ['labels'])->name('shipments.print');
         Route::get('/shipments/{shipment}', [AccountController::class, 'show'])->name('shipments.show');
         Route::controller(CustomsController::class)->prefix('shipments/{shipment}/customs')->name('shipments.customs.')->group(CustomsController::routes(...));

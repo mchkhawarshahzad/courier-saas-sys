@@ -17,6 +17,8 @@ use App\Modules\Partners\Partners;
 use App\Modules\Partners\PartnerStatements;
 use App\Modules\Riders\Models\Rider;
 use App\Modules\Shipments\Models\Shipment;
+use App\Modules\Support\Claims;
+use App\Modules\Support\Tickets;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
@@ -100,6 +102,19 @@ class MoneyRaceTest extends TestCase
         $this->ready($t, $this->branch, ['merchant' => $this->merchant($t)->ulid]);
         $this->assertSame(['ok' => 1, 'refused' => 3], $this->together('hand-to-carrier'));
         $this->assertSame(1, $this->count_(CarrierShipment::class));
+    }
+
+    public function test_a_claim_is_paid_once(): void
+    {
+        $t = $this->tenant;
+        $s = $this->ready($t, $this->branch, ['merchant' => $this->merchant($t)->ulid]);
+        $this->in($t, function () use ($t, $s) {
+            $owner = $this->owner($t);
+            $ticket = app(Tickets::class)->open(['topic' => 'complaint', 'subject' => 'Gone', 'body' => 'Gone', 'source' => 'staff', 'name' => 'Juniper Home', 'merchant_id' => $s->merchant_id], null, $s, $owner);
+            app(Claims::class)->approve(app(Claims::class)->submit($ticket, $owner, 'loss', '700', 'Gone'), $owner, '700', null);
+        });
+        $this->assertSame(['ok' => 1, 'refused' => 3], $this->together('claim-pay'));
+        $this->assertHolds(['claims' => '700.00', 'merchant_credit' => '700.00'], $t);
     }
 
     public function test_one_submission_sent_four_times_posts_once(): void

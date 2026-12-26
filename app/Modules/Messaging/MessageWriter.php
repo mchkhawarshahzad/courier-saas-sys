@@ -13,11 +13,15 @@ use App\Modules\Messaging\Models\Message;
 use App\Modules\Messaging\Models\MessageText;
 use App\Modules\Messaging\Models\PushSubscription;
 use App\Modules\Shipments\Models\Shipment;
+use App\Modules\Support\Models\Claim;
+use App\Modules\Support\Models\Ticket;
+use App\Modules\Support\Models\TicketMessage;
 use App\Modules\Website\Site;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 /** Decides who gets which message, and writes one row for each. Sending is the work of SendMessage. */
@@ -58,6 +62,8 @@ class MessageWriter
             'shipment.booked' => ($h->data['many'] ?? 1) === 1 && isset($shipments[$h->subject_id]) ? $this->shipment($h, 'booking.confirmed', $shipments[$h->subject_id]) : null,
             'shipment.status_changed' => ($h->data['event'] ?? null) !== null && isset($shipments[$h->subject_id]) ? $this->shipment($h, $h->data['event'], $shipments[$h->subject_id]) : null,
             'settlement.completed', 'invoice.issued', 'payment.received' => $this->finance($h),
+            'ticket.received', 'ticket.answered' => $this->ticket($h, Ticket::query()->find($h->subject_id), ['text' => Str::limit((string) TicketMessage::query()->whereKey($h->data['message'] ?? 0)->where('is_internal', false)->value('body'), 1000)]),
+            'claim.approved', 'claim.declined', 'claim.paid' => $this->claim($h),
             default => null,
         };
     }
@@ -97,6 +103,43 @@ class MessageWriter
         if ($s->relation !== 'return') {
             $this->stranger($h, $event, 'receiver', $s, $values, $link);
         }
+    }
+
+    /** @param  array<string, string|null>  $values */
+    private function ticket(Happening $h, ?Ticket $t, array $values): void
+    {
+        if ($t === null) {
+            return;
+        }
+
+        $tenant = $this->context->tenantOrFail();
+        $asked = $t->user()->first();
+        // A colleague reads it when the one who asked has left.
+        $people = $asked?->is_active ? collect([$asked]) : ($t->merchant_id !== null ? $this->team($t->merchant_id) : collect());
+        $path = match (true) {
+            $t->merchant_id !== null && $asked?->type !== UserType::Customer => "/merchant/support/{$t->ulid}",
+            $asked !== null => "/account/support/{$t->ulid}",
+            default => "/ticket/{$t->ulid}/{$t->visitor_key}",
+        };
+        $values = ['number' => $t->number, 'subject' => $t->subject, 'company' => $tenant->name, 'link' => $tenant->url($path), ...$values];
+
+        if ($t->merchant_id !== null && $asked?->type !== UserType::Customer) {
+            $this->users($h, $h->kind, 'merchant', $people, $values, $path, null, 'portal.support');
+        } elseif ($asked !== null) {
+            $this->users($h, $h->kind, 'sender', $people, $values, $path, null);
+        } else {
+            foreach (['email', 'sms', 'whatsapp'] as $channel) {
+                if ($this->isOn($h->kind, 'visitor', $channel)) {
+                    $this->one($h, $h->kind, 'visitor', $channel, null, $t->name, $channel === 'email' ? $t->email : $t->phone, $tenant->country, $values, $path, null, locale: $t->locale);
+                }
+            }
+        }
+    }
+
+    private function claim(Happening $h): void
+    {
+        $c = Claim::query()->with('ticket')->find($h->subject_id);
+        $c && $this->ticket($h, $c->ticket, ['number' => $c->number, 'amount' => $c->money($c->approved === null ? 'claimed' : 'approved')->format(), 'text' => $c->note ?? '']);
     }
 
     private function finance(Happening $h): void
@@ -155,7 +198,7 @@ class MessageWriter
      * @param  array<string, string|null>  $values
      * @param  array<string, string>  $secrets  filled in at the last moment and never stored
      */
-    private function one(?Happening $h, string $event, string $audience, string $channel, ?User $user, string $name, ?string $address, string $country, array $values, ?string $url, ?Shipment $s, array $secrets = []): bool
+    private function one(?Happening $h, string $event, string $audience, string $channel, ?User $user, string $name, ?string $address, string $country, array $values, ?string $url, ?Shipment $s, array $secrets = [], ?string $locale = null): bool
     {
         $address = match ($channel) {
             'email' => $address ? mb_strtolower(trim($address)) : null,
@@ -171,7 +214,7 @@ class MessageWriter
             return false;
         }
 
-        $locale = $this->locale($user);
+        $locale = isset($this->site->locales()[$locale]) ? $locale : $this->locale($user);
         $text = $this->text($event, $audience, $channel, $locale);
 
         // WhatsApp only takes texts that Meta has approved, by their name.

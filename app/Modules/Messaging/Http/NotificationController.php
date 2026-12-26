@@ -58,7 +58,7 @@ class NotificationController
     /** @return list<string> strangers have no account to look into, and no browser we know */
     public static function channelsOf(string $audience): array
     {
-        return $audience === 'receiver' ? ['email', 'sms', 'whatsapp'] : array_keys(EventCatalogue::CHANNELS);
+        return in_array($audience, ['receiver', 'visitor'], true) ? ['email', 'sms', 'whatsapp'] : array_keys(EventCatalogue::CHANNELS);
     }
 
     public function text(string $event, string $audience, string $channel, Site $site): View

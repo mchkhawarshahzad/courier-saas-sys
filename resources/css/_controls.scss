@@ -207,3 +207,14 @@ input[type=tel], input[type=email], input[type=url] { /*rtl:ignore*/ direction: 
 
 // Text of a program, to read or copy
 pre.code { margin: .5rem 0 1rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: var(--bs-border-radius); background: var(--canvas); color: var(--ink); font-size: .8125rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Tickets: what was said, by whom, and what changed in between */
+.thread { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem;
+    .said { max-width: 46rem; border: 1px solid var(--line); border-radius: var(--bs-border-radius); background: var(--surface); padding: .75rem 1rem; overflow-wrap: anywhere; }
+    .said.ours { margin-inline-start: 2.5rem; background: var(--info-wash); border-color: transparent; }
+    .said.inside { margin-inline-start: 2.5rem; background: var(--warn-wash); border-color: transparent; }
+    .said-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-bottom: .25rem; }
+    .said-text { white-space: pre-line; }
+    .changed { color: var(--ink-soft); font-size: .9063rem; padding-inline-start: 1rem; border-inline-start: 2px solid var(--line-strong); }
+    @media (max-width: 575.98px) { .said.ours, .said.inside { margin-inline-start: 1rem; } }
+}

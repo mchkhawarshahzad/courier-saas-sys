@@ -44,6 +44,8 @@ use App\Modules\Shipments\StatusMachine;
 use App\Modules\Shipments\TrackingNumbers;
 use App\Modules\Shops\Models\Integration;
 use App\Modules\Shops\ShopOrders;
+use App\Modules\Support\Claims;
+use App\Modules\Support\Models\Claim;
 use App\Modules\Website\DomainManager;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
@@ -134,6 +136,7 @@ $action = match ($scenario) {
             'payment' => fn () => $app->make(Payments::class)->record($actor, $merchant, Money::of('1000', 'PKR'), $branch, [], $id),
             'partner-prepare' => fn () => $app->make(PartnerStatements::class)->prepare($actor, Partner::query()->firstOrFail(), 'PKR', date('Y-m-d', time() + 86400), ['amount' => null, 'note' => null], $id),
             'hand-to-carrier' => fn () => $app->make(Handovers::class)->book($actor, Shipment::query()->firstOrFail(), CarrierAccount::query()->firstOrFail(), ['number' => "N{$worker}"]),
+            'claim-pay' => fn () => $app->make(Claims::class)->pay(Claim::query()->firstOrFail(), $actor, null, null, null, $id),
             'partner-pay' => fn () => $app->make(PartnerStatements::class)->pay($actor, PartnerStatement::query()->firstOrFail(), $branch, null),
             'refund' => fn () => $app->make(Payouts::class)->refund($actor, $merchant, Money::of('1000', 'PKR'), $branch, null, $id),
         };

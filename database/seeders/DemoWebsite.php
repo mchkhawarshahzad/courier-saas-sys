@@ -20,7 +20,7 @@ use App\Modules\Shipments\Models\Shipment;
 use App\Modules\Shipments\ShipmentBooker;
 use App\Modules\Shops\ShopOrders;
 use App\Modules\Shops\Shops;
-use App\Modules\Website\Models\ContactMessage;
+use App\Modules\Support\Tickets;
 use App\Modules\Website\Models\Faq;
 use App\Modules\Website\Models\Testimonial;
 use App\Modules\Website\Models\WebsiteBanner;
@@ -76,7 +76,9 @@ class DemoWebsite
             WebsiteBanner::create(['heading' => 'Holiday opening hours', 'text' => 'All branches close at 14:00 on the last day of the month.', 'position' => 2, 'locale' => 'en', 'starts_at' => $real->copy()->addDays(3), 'ends_at' => $real->copy()->addDays(9)]);
 
             foreach ([['Hira Sheikh', 'price', 'Can you give a price for forty boxes a month from our warehouse? About 8 kg each.', 5], ['Marek Krol', 'shipment', 'The receiver moved. Can the parcel go to the new address in the same city?', 28]] as [$name, $topic, $message, $hours]) {
-                ContactMessage::create(['name' => $name, 'email' => Str::slug($name, '.').'@example.com', 'topic' => $topic, 'message' => $message, 'locale' => 'en', 'created_at' => $real->copy()->subHours($hours)]);
+                Carbon::setTestNow($real->copy()->subHours($hours));
+                app(Tickets::class)->open(['name' => $name, 'email' => Str::slug($name, '.').'@example.com', 'topic' => $topic, 'subject' => Str::limit($message, 60), 'body' => $message, 'source' => 'website', 'locale' => 'en'], null);
+                Carbon::setTestNow($real);
             }
 
             $this->portal($tenant);

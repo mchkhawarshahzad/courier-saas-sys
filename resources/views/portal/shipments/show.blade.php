@@ -5,6 +5,7 @@
         <a class="btn btn-plain" target="_blank" href="{{ route('tenant.portal.shipments.print', ['document' => 'labels', 's' => [$s->ulid]]) }}"><i class="bi bi-upc" aria-hidden="true"></i>{{ __('Label') }}</a>
         <a class="btn btn-plain" target="_blank" href="{{ route('tenant.portal.shipments.print', ['document' => 'airway-bills', 's' => [$s->ulid]]) }}">{{ __('Airway bill') }}</a>
         @if ($active)@can('portal.book')<a class="btn btn-plain" href="{{ route('tenant.portal.book', ['again' => $s->ulid]) }}">{{ __('Book again') }}</a>@endcan
+        @can('portal.support')<a class="btn btn-plain" href="{{ route('tenant.portal.support.create', ['shipment' => $s->ulid]) }}">{{ __('Report a problem') }}</a>@endcan
         @can('portal.requests')@if (! $s->isClosed())
             @if ($cat === 'booked' && ! in_array('pickup', $open, true))<a class="btn btn-plain" href="{{ route('tenant.portal.requests.create', ['pickup', 's' => $s->ulid]) }}">{{ __('Request a pickup') }}</a>@endif
             @if (in_array($cat, ['booked', 'pickup', 'facility'], true) && ! in_array('cancellation', $open, true))<a class="btn btn-plain" href="{{ route('tenant.portal.requests.create', ['cancellation', 's' => $s->ulid]) }}">{{ __('Ask to cancel') }}</a>

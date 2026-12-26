@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Modules\Website\Models\ContactMessage;
+use App\Modules\Support\Models\Ticket;
 use App\Modules\Website\Models\WebsitePage;
 use App\Modules\Website\PageKinds;
 use App\Tenancy\Files\StoredFile;
@@ -212,12 +212,11 @@ class WebsiteTest extends TestCase
         $send = fn (array $change = []) => $this->call_('post', $this->url($this->tenant, '/contact'), ['name' => 'Hira', 'email' => 'hira@example.com', 'topic' => 'price', 'message' => 'Forty boxes a month, please.', ...$change]);
         $send(['message' => 'short'])->assertSessionHasErrors('message');
         $send(['website' => 'https://spam.example'])->assertRedirect(); // a program gets the same answer
-        $this->assertSame(0, $this->in($this->tenant, fn () => ContactMessage::query()->count()));
+        $this->assertSame(0, $this->in($this->tenant, fn () => Ticket::query()->count()));
         $send()->assertRedirect();
-        $message = $this->in($this->tenant, fn () => ContactMessage::query()->sole());
-        $this->asOwner()->call_('get', $this->url($this->tenant, '/app/website/messages'))->assertOk()->assertSee('Forty boxes a month');
-        $this->call_('post', $this->url($this->tenant, "/app/website/messages/{$message->ulid}"))->assertRedirect();
-        $this->assertNotNull($this->in($this->tenant, fn () => $message->refresh()->handled_at));
+        $message = $this->in($this->tenant, fn () => Ticket::query()->sole());
+        $this->asOwner()->call_('get', $this->url($this->tenant, '/app/support'))->assertOk()->assertSee('Forty boxes a month');
+        $this->call_('get', $this->url($this->tenant, "/app/support/{$message->ulid}"))->assertOk()->assertSee('hira@example.com');
 
         for ($i = 0; $i < 12; $i++) {
             $last = $send();

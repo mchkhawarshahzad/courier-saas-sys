@@ -46,8 +46,11 @@ use App\Modules\Shipments\Http\BookingController;
 use App\Modules\Shipments\Http\ImportController;
 use App\Modules\Shipments\Http\OperationsController;
 use App\Modules\Shipments\Http\ShipmentController;
+use App\Modules\Support\Http\ClaimController;
+use App\Modules\Support\Http\CustomerTicketController;
+use App\Modules\Support\Http\SupportRulesController;
+use App\Modules\Support\Http\TicketController;
 use App\Modules\Website\Http\Admin\DomainController;
-use App\Modules\Website\Http\Admin\MessageController;
 use App\Modules\Website\Http\Admin\WebsiteListController;
 use App\Modules\Website\Http\Admin\WebsiteMediaController;
 use App\Modules\Website\Http\Admin\WebsitePageController;
@@ -66,6 +69,12 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
     Route::get('/media/{file}', [PageController::class, 'media'])->name('media');
     Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
     Route::get('/messages/{message}/stop', [HookController::class, 'stopPage'])->middleware([UseLanguage::class, 'throttle:tracking'])->name('messages.stop');
+    // The key in the address is the only way in, so it is as long as a password and never listed.
+    Route::controller(CustomerTicketController::class)->prefix('ticket/{ticket}/{key}')->name('ticket.')->middleware([UseLanguage::class.':person', 'throttle:tracking'])->group(function () {
+        Route::get('/', 'visit')->name('show');
+        Route::post('/', 'visitorWrites')->name('write');
+        Route::get('/files/{file}', 'visitorFile')->name('file');
+    });
     Route::controller(DocsController::class)->prefix('developers')->name('developers.')->group(function () {
         Route::get('/', 'show')->middleware(UseLanguage::class)->name('show');
         Route::get('/openapi.json', 'openapi')->name('openapi');
@@ -357,10 +366,6 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                     Route::get('/menus', 'menus')->middleware('can:website.manage')->name('menus');
                     Route::put('/menus', 'saveMenus')->middleware('can:website.manage')->name('menus.update');
                 });
-                Route::controller(MessageController::class)->prefix('messages')->name('messages.')->middleware('can:website.messages')->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/{message}', 'handle')->name('handle');
-                });
                 Route::controller(DomainController::class)->prefix('domains')->name('domains.')->middleware('can:domains.manage')->group(function () {
                     Route::get('/', 'index')->name('index');
                     Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
@@ -387,6 +392,30 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                     Route::post('/rates', 'rate')->name('rate');
                     Route::delete('/rates/{rate}', 'dropRate')->name('drop-rate');
                 });
+            });
+            Route::prefix('support')->name('support.')->middleware('can:tickets.view')->group(function () {
+                Route::controller(SupportRulesController::class)->prefix('rules')->middleware('can:tickets.manage')->group(function () {
+                    Route::get('/', 'edit')->name('rules');
+                    Route::put('/', 'update')->name('rules.update');
+                });
+                Route::controller(TicketController::class)->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::middleware('can:tickets.answer')->group(function () {
+                        Route::get('/new', 'create')->name('create');
+                        Route::post('/', 'store')->name('store');
+                        Route::post('/{ticket}/messages', 'write')->name('write');
+                        Route::put('/{ticket}', 'update')->name('update');
+                        Route::post('/{ticket}/claims', 'claim')->name('claim');
+                    });
+                    Route::get('/{ticket}', 'show')->name('show');
+                    Route::get('/{ticket}/files/{file}', 'file')->name('file');
+                });
+            });
+            Route::controller(ClaimController::class)->prefix('claims')->name('claims.')->middleware('can:tickets.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/{claim}/decide', 'decide')->middleware('can:claims.decide')->name('decide');
+                Route::post('/{claim}/pay', 'pay')->middleware('can:claims.pay')->name('pay');
+                Route::post('/{claim}/take-back', 'unpay')->middleware('can:claims.pay')->name('unpay');
             });
             Route::controller(HandoverController::class)->prefix('shipments/{shipment}/carrier')->name('shipments.carrier.')->middleware('can:carriers.handover')->group(function () {
                 Route::get('/', 'create')->name('create');

@@ -22,7 +22,7 @@ class Payment extends Model
 
     protected $attributes = ['allocated' => '0.0000', 'is_reversed' => false];
 
-    public const METHODS = ['cash' => 'Cash', 'bank' => 'Bank transfer', 'cod' => 'Taken from collected cash'];
+    public const METHODS = ['cash' => 'Cash', 'bank' => 'Bank transfer', 'cod' => 'Taken from collected cash', 'claim' => 'Compensation'];
 
     protected $casts = ['amount' => 'decimal:4', 'allocated' => 'decimal:4', 'received_on' => 'date', 'is_reversed' => 'boolean'];
 
