@@ -1,0 +1,187 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DB_CONNECTION: mysql
+  DB_HOST: 127.0.0.1
+  DB_USERNAME: root
+  DB_PASSWORD: root
+
+jobs:
+  code:
+    name: Style and static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'bcmath, gd, intl, redis', coverage: none }
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+  php:
+    name: PHP tests on MySQL 8
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: courier_testing }
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'bcmath, gd, intl, redis', coverage: none }
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test --parallel
+
+  server:
+    name: A new server, releases and going back
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # The machine comes with MySQL and other tools of its own. They go, so that what is tried is a new server.
+      - name: Remove what a new server does not have
+        run: |
+          sudo systemctl stop mysql nginx apache2 2>/dev/null || true
+          sudo apt-get purge -y -qq 'mysql-*' 'nginx*' 'apache2*' 'php*' >/dev/null || true
+          sudo rm -rf /var/lib/mysql /etc/mysql /etc/nginx /etc/php /usr/bin/composer /usr/local/bin/composer
+      - run: sudo env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root bash deployment/test.sh
+
+  rider-app:
+    name: Rider app, also against the server
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: courier_testing }
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'bcmath, gd, intl, redis', coverage: none }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.50.4', cache: true }
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: sudo apt-get install -y libsqlite3-dev
+      - run: flutter pub get --enforce-lockfile
+        working-directory: mobile/rider_app
+      - run: dart format --output=none --set-exit-if-changed lib test integration_test
+        working-directory: mobile/rider_app
+      - run: flutter analyze
+        working-directory: mobile/rider_app
+      - run: flutter test
+        working-directory: mobile/rider_app
+      - run: composer test:mobile
+
+  android:
+    name: Rider app for Android
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile/rider_app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.50.4', cache: true }
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with: { name: rider-app-android, path: mobile/rider_app/build/app/outputs/flutter-apk/app-release.apk, retention-days: 14 }
+
+  android-phone:
+    name: Rider app on an Android emulator
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile/rider_app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.50.4', cache: true }
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --debug --target-platform android-x64
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
+          working-directory: mobile/rider_app
+          script: ./tool/on_android.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: android-emulator, path: mobile/rider_app/build/last-*, retention-days: 7 }
+
+  ios-phone:
+    name: Rider app on an iPhone simulator
+    runs-on: macos-latest
+    defaults: { run: { working-directory: mobile/rider_app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.50.4', cache: true }
+      - run: flutter pub get --enforce-lockfile
+      - run: ./tool/on_iphone.sh
+
+  ios:
+    name: Rider app for iOS
+    runs-on: macos-latest
+    defaults: { run: { working-directory: mobile/rider_app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.50.4', cache: true }
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --release --no-codesign
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: courier_e2e }
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'bcmath, gd, intl, redis', coverage: none }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y zbar-tools
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-failures, path: storage/e2e/results }

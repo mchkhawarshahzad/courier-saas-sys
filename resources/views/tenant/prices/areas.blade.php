@@ -1,0 +1,8 @@
+<x-layouts.panel :title="__('Areas')">
+    <x-page-head :title="__('Prices')">@can('pricing.manage')<a class="btn btn-primary" href="{{ route('tenant.prices.area.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ __('Add an area') }}</a>@endcan</x-page-head>
+    @include('tenant.prices._tabs', ['tab' => 'areas'])
+    <section class="panel">@if ($zones->isEmpty())<x-empty icon="map" :title="__('No areas yet')"><p>{{ __('Group cities, postcodes or countries that share a price, such as a remote region.') }}</p></x-empty>@else
+        <table class="table table-hover table-stack fit"><thead><tr><th scope="col">{{ __('Area') }}</th><th scope="col">{{ __('Places') }}</th><th scope="col"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead><tbody>
+        @foreach ($zones as $z)<tr><td><a class="main" href="{{ route('tenant.prices.area', $z) }}">{{ $z->name }}</a></td><td data-label="{{ __('Places') }}">{{ $z->places->take(5)->map(fn ($p) => implode(' ', array_filter([$p->city, $p->postal_prefix ? $p->postal_prefix.'…' : null, $p->country])))->implode(', ') }}@if ($z->places->count() > 5) {{ __('and :n more', ['n' => $z->places->count() - 5]) }}@endif</td>
+            <td class="end">@can('pricing.manage')<form method="post" action="{{ route('tenant.prices.area.destroy', $z) }}" data-confirm="{{ __('Delete the area :name?', ['name' => $z->name]) }}">@csrf @method('delete')<button class="btn btn-icon" aria-label="{{ __('Delete :name', ['name' => $z->name]) }}"><i class="bi bi-trash" aria-hidden="true"></i></button></form>@endcan</td></tr>@endforeach</tbody></table>@endif</section>
+</x-layouts.panel>

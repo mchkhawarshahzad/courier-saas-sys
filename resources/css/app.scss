@@ -1,0 +1,32 @@
+@use "sass:map";
+
+$font-family-sans-serif: "Barlow", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+$font-family-monospace: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+$headings-font-family: "Barlow Semi Condensed", "Barlow", "IBM Plex Sans Arabic", system-ui, sans-serif;
+$headings-font-weight: 600;
+$font-size-base: .9688rem;
+$border-radius: 5px;
+$border-radius-sm: 4px;
+$border-radius-lg: 8px;
+$primary: #0f4c5c;
+$enable-negative-margins: false;
+
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow/latin-ext-400.css";
+@import "@fontsource/barlow/latin-ext-600.css";
+@import "@fontsource/barlow-semi-condensed/latin-500.css";
+@import "@fontsource/barlow-semi-condensed/latin-600.css";
+@import "@fontsource/barlow-semi-condensed/latin-ext-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+@import "bootstrap/scss/bootstrap";
+@import "tokens";
+@import "controls";
+@import "shell";
+@import "product";
+@import "network";

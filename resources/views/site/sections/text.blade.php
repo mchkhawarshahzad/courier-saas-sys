@@ -1,0 +1,1 @@
+@if (! empty($c['heading']) || ! empty($c['body']))<section class="w-band"><div class="wrap">@include('site.sections._lead', ['c' => ['heading' => $c['heading'] ?? null]])<div class="w-prose">{!! $site->fill(\App\Modules\Website\SafeHtml::rich($c['body'] ?? ''), true) !!}</div></div></section>@endif

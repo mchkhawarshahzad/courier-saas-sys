@@ -1,0 +1,5 @@
+@php $error = $problems->first($name); $value = $input[$name] ?? null; $attrs = ['id' => $name, 'name' => $name, 'class' => (isset($options) && $options ? 'form-select' : 'form-control').($error ? ' is-invalid' : ''), 'aria-invalid' => $error ? 'true' : null, 'aria-describedby' => $error ? "$name-error" : null]; @endphp
+<div class="mb-3"><label class="form-label" for="{{ $name }}">{{ __($label) }}@if ($optional ?? false) <span class="optional">({{ __('optional') }})</span>@endif</label>
+    @if (! empty($options))<select {{ new \Illuminate\View\ComponentAttributeBag($attrs) }}>@foreach ($options as $k => $text)<option value="{{ $k }}" @selected($value === (string) $k)>{{ $text }}</option>@endforeach</select>
+    @else<input value="{{ $value }}" {{ new \Illuminate\View\ComponentAttributeBag($attrs + (str_ends_with($name, 'city') ? ['maxlength' => 120] : ['inputmode' => 'decimal'])) }}>@endif
+    @if ($error)<div class="invalid-feedback" id="{{ $name }}-error">{{ $error }}</div>@endif</div>

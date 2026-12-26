@@ -1,0 +1,1 @@
+<nav class="tabs" aria-label="System sections">@foreach (['' => 'Overview', '.faults' => 'Faults', '.speed' => 'Speed', '.jobs' => 'Failed jobs'] as $key => $label)<a href="{{ route('platform.system'.$key) }}" @if (request()->routeIs('platform.system'.$key)) aria-current="page" @endif>{{ $label }}</a>@endforeach</nav>

@@ -1,0 +1,7 @@
+@php $area = app(\App\Modules\Identity\Http\AuthArea::class); $layout = $area->layout(); $mine = auth()->id(); @endphp
+<x-dynamic-component :component="$layout" :title="__('Support')">
+    <x-page-head :title="__('Support')" :text="__('Ask us anything about your parcels, or claim for one that is lost, damaged or late.')"><a class="btn btn-primary" href="{{ $area->route('support.create') }}">{{ __('Write to us') }}</a></x-page-head>
+    <section class="panel">@if ($rows->isEmpty())<x-empty icon="chat-left-text" :title="__('No messages yet')" />@else<table class="table table-stack"><thead><tr><th scope="col">{{ __('Subject') }}</th><th scope="col">{{ __('Shipment') }}</th><th scope="col">{{ __('State') }}</th><th scope="col">{{ __('Last message') }}</th></tr></thead><tbody>
+        @foreach ($rows as $r)<tr><td class="main"><a href="{{ $area->route('support.show', $r) }}">{{ $r->subject }}</a><div class="soft small fw-normal"><span class="mono">{{ $r->number }}</span>@if ($r->user && $r->user_id !== $mine) · {{ $r->user->name }}@endif</div></td><td data-label="{{ __('Shipment') }}" class="mono">{{ $r->shipment->tracking_no ?? '–' }}</td>
+            <td data-label="{{ __('State') }}"><x-tag :tone="$r::STATES[$r->state][1]">{{ $r->state === 'waiting' ? __('Waiting for you') : __($r::STATES[$r->state][0]) }}</x-tag></td><td data-label="{{ __('Last message') }}">@time($r->last_message_at)</td></tr>@endforeach</tbody></table>@if ($rows->hasPages())<div class="panel-foot">{{ $rows->links() }}</div>@endif @endif</section>
+</x-dynamic-component>

@@ -1,0 +1,6 @@
+@php $layout = $area === 'tenant.portal' ? 'layouts.panel' : 'layouts.account'; @endphp
+<x-dynamic-component :component="$layout" :title="__('Messages')">
+    <x-page-head :title="__('Messages')"><a class="btn btn-plain" href="{{ route($area.'.messages.choices') }}">{{ __('What to tell me') }}</a>@if ($messages->contains(fn ($m) => $m->read_at === null))<x-form :action="route($area.'.messages.read')"><button class="btn btn-plain">{{ __('Mark all as read') }}</button></x-form>@endif</x-page-head>
+    <section class="panel">@if ($messages->isEmpty())<x-empty icon="bell" :title="__('No messages yet')"><p>{{ __('We tell you here when something happens with your shipments.') }}</p></x-empty>
+        @else<ul class="log">@foreach ($messages as $m)<li><div class="flex-grow-1" dir="auto"><a href="{{ route($area.'.messages.open', $m) }}" @class(['fw-semibold' => $m->read_at === null])>{{ $m->subject }}</a>@if ($m->read_at === null) <x-tag tone="info">{{ __('New') }}</x-tag>@endif<div class="soft small">{{ $m->body }}</div></div><span class="soft small text-nowrap">@time($m->created_at)</span></li>@endforeach</ul>@if ($messages->hasPages())<div class="panel-foot">{{ $messages->links() }}</div>@endif @endif</section>
+</x-dynamic-component>

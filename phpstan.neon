@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+parameters:
+    level: 6
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+    # Columns such as tenant_id are declared for saved rows but can still be null before the first save.
+    treatPhpDocTypesAsCertain: false
