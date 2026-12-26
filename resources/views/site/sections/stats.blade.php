@@ -1,0 +1,2 @@
+@php $figures = collect($c['items'] ?? [])->map(fn ($i) => [$i['label'] ?? '', ($i['source'] ?? 'typed') === 'typed' ? ($i['value'] ?? null) : $site->figure($i['source'])])->filter(fn ($f) => filled($f[1])); @endphp
+@if ($figures->isNotEmpty())<section class="w-band tint"><div class="wrap">@include('site.sections._lead')<dl class="w-stats">@foreach ($figures as [$label, $value])<div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach</dl></div></section>@endif

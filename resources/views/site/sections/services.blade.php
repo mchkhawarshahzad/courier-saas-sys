@@ -1,0 +1,3 @@
+@if (! empty($c['items']))<section class="w-band"><div class="wrap">@include('site.sections._lead')<ul class="w-services">
+    @foreach ($c['items'] as $i)@php $url = $site->link($i['link'] ?? null); $tag = empty($c['heading']) ? 'h2' : 'h3'; @endphp<li><i class="bi bi-{{ $i['icon'] }}" aria-hidden="true"></i><div><{{ $tag }} class="h3">@if ($url)<a href="{{ $url }}">{{ $site->fill($i['title']) }}</a>@else{{ $site->fill($i['title']) }}@endif</{{ $tag }}>@if (! empty($i['text']))<p>{{ $site->fill($i['text']) }}</p>@endif</div>@if ($url)<i class="bi {{ config('platform.site_locales.'.app()->getLocale().'.dir') === 'rtl' ? 'bi-arrow-left' : 'bi-arrow-right' }} go" aria-hidden="true"></i>@endif</li>@endforeach
+</ul></div></section>@endif

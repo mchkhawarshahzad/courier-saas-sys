@@ -1,0 +1,1 @@
+<nav class="tabs" aria-label="{{ __('Accounts') }}">@foreach (['index' => 'Balances', 'journal' => 'Journal', 'expenses' => 'Expenses', 'banks' => 'Banks and settings', 'check' => 'Check'] as $r => $l)<a href="{{ route('tenant.books.'.$r) }}" @if ($tab === $r) aria-current="page" @endif>{{ __($l) }}</a>@endforeach</nav>

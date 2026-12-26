@@ -1,0 +1,7 @@
+<x-layouts.panel title="Announcements">
+    <x-page-head title="Announcements" text="Shown to staff of every company until they dismiss them or the end time passes."><a class="btn btn-primary" href="{{ route('platform.announcements.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>New announcement</a></x-page-head>
+    <div class="panel">@if ($announcements->isEmpty())<x-empty icon="megaphone" title="No announcements"><p>Use one for planned maintenance or news that every company should see.</p></x-empty>
+        @else<table class="table table-stack"><thead><tr><th scope="col">Title</th><th scope="col">State</th><th scope="col">Level</th><th scope="col">From (UTC)</th><th scope="col">Until (UTC)</th><th scope="col">By</th></tr></thead><tbody>
+            @foreach ($announcements as $a)<tr><td><a class="main" href="{{ route('platform.announcements.edit', $a) }}">{{ $a->title }}</a></td><td data-label="State"><x-tag :tone="['Live' => 'good', 'Scheduled' => 'info', 'Ended' => 'mute'][$a->state()]">{{ $a->state() }}</x-tag></td><td data-label="Level">{{ \App\Modules\Platform\Models\Announcement::LEVELS[$a->level] }}</td><td data-label="From" class="num">@time($a->starts_at)</td><td data-label="Until" class="num">@time($a->ends_at, 'j M Y, H:i', 'No end')</td><td data-label="By">{{ $a->author->name }}</td></tr>@endforeach
+        </tbody></table>@if ($announcements->hasPages())<div class="panel-foot">{{ $announcements->links() }}</div>@endif @endif</div>
+</x-layouts.panel>

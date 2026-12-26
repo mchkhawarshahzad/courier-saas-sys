@@ -1,0 +1,4 @@
+@if ($open->isNotEmpty() && $run->routed_at)<div class="panel-body border-bottom small">
+    <p class="m-0"><strong class="num">{{ __(':km km', ['km' => number_format((float) $run->route_km, 1)]) }}</strong>, {{ __('last stop done at about :time', ['time' => \App\Core\Support\LocalTime::format($run->back_at, 'H:i')]) }}</p>
+    <p class="soft m-0">{{ __($run->route_source === 'road' ? 'Counted along roads, without traffic.' : 'Counted in straight lines with a third added, not along roads.') }}@if ($run->route_problem) {{ $run->route_problem }}@endif @if ($run->route_unknown) {{ trans_choice('{1} The position of 1 address is not known, 10 minutes are counted for it.|[2,*] The positions of :count addresses are not known, 10 minutes are counted for each.', $run->route_unknown) }}@endif</p>
+</div>@endif

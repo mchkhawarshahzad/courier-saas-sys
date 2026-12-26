@@ -1,0 +1,2 @@
+@php $u = auth()->user(); @endphp
+<nav class="tabs" aria-label="{{ __('Carriers') }}">@foreach (['parcels' => ['Parcels', 'carriers.view'], 'pickups' => ['Pickups', 'carriers.handover'], 'invoices.index' => ['Invoices', 'carriers.invoices'], 'index' => ['Accounts', 'carriers.view']] as $key => [$label, $right])@if ($u->hasPermission($right))<a href="{{ route('tenant.carriers.'.$key) }}" @if ($tab === $key) aria-current="page" @endif>{{ __($label) }}</a>@endif @endforeach</nav>

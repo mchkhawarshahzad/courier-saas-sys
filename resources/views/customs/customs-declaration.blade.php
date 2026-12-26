@@ -1,0 +1,1 @@
+@include('customs._paper', ['title' => __('Customs declaration'), 'date' => __('Airway bill').' '.$s->awb_no, 'closing' => __('I certify that this declaration is complete and correct, and that the parcel contains no dangerous or forbidden goods.')])

@@ -1,0 +1,1 @@
+<nav class="tabs mb-3" aria-label="{{ __('Subscription') }}">@foreach (['subscription' => 'Overview', 'subscription.addons' => 'Add-ons', 'subscription.invoices' => 'Invoices'] as $r => $l)<a href="{{ route('tenant.'.$r) }}" @if (request()->routeIs('tenant.'.$r)) aria-current="page" @endif>{{ __($l) }}</a>@endforeach</nav>

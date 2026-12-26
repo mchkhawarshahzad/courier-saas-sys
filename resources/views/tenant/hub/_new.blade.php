@@ -1,0 +1,2 @@
+{{-- A new bag or manifest: from one branch to another. --}}
+<x-modal id="new" :title="$heading"><x-form :action="$action" scope="new"><x-field name="from" label="From" :options="$workplaces" /><x-field name="to" label="To" :options="$branches" placeholder-option="Choose" /><x-field name="kind" label="For" :options="['forward' => __('Parcels to receivers'), 'return' => __('Returns')]" /><button class="btn btn-primary">{{ $button }}</button></x-form></x-modal>

@@ -1,0 +1,1 @@
+@if (count($site->locales()) > 1)<nav class="chips mb-3" aria-label="{{ __('Language') }}">@foreach ($site->locales() as $code => $l)<span class="chip"><a href="{{ route($route, ['language' => $code]) }}" @if ($code === $locale) aria-current="page" @endif>{{ $l['name'] }}</a></span>@endforeach</nav>@endif

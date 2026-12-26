@@ -1,0 +1,11 @@
+@php $plain = fn ($v) => \App\Modules\Pricing\Quoter::plain($v); @endphp
+<x-layouts.panel :title="__('Currencies')">
+    <x-page-head :title="__('Prices')" />
+    @include('tenant.prices._tabs', ['tab' => 'currencies'])
+    <div class="split"><div class="stack"><section class="panel"><div class="panel-head"><h2>{{ __('In use') }}</h2></div><ul class="log"><li><div><span class="main">{{ $base }}</span> <span class="soft">{{ $names[$base] ?? '' }}</span><div class="soft">{{ __('Your own currency. Accounts and reports are kept in it.') }}</div></div></li>
+        @foreach ($current as $c)<li><div><span class="main">{{ $c }}</span> <span class="soft">{{ $names[$c] ?? '' }}</span></div><span class="num">1 {{ $c }} = {{ $plain((string) $book->factor($c, $base)) }} {{ $base }}</span></li>@endforeach</ul></section>
+        @if ($rates->isNotEmpty())<section class="panel"><div class="panel-head"><h2>{{ __('Exchange rates') }}</h2></div><table class="table table-stack fit"><thead><tr><th scope="col">{{ __('From') }}</th><th scope="col">{{ __('Currency') }}</th><th scope="col" class="end">{{ __('Rate') }}</th></tr></thead><tbody>@foreach ($rates as $r)<tr><td>{{ $r->effective_on->isoFormat('LL') }}@if ($r->effective_on->toDateString() > $today) <x-tag tone="info">{{ __('Planned') }}</x-tag>@endif</td><td data-label="{{ __('Currency') }}">{{ $r->currency }}</td><td class="end num" data-label="{{ __('Rate') }}">{{ $plain($r->rate) }}</td></tr>@endforeach</tbody></table>{{ $rates->links() }}</section>@endif</div>
+        @can('pricing.publish')<section class="panel"><div class="panel-head"><h2>{{ __('Set an exchange rate') }}</h2></div><x-form :action="route('tenant.prices.currency.store')"><div class="panel-body">
+            <x-field name="currency" label="Currency" :options="array_diff_key($names, [$base => 1])" placeholder-option="Choose" /><x-field name="rate" label="Worth of one unit" :append="$base" inputmode="decimal" /><x-field name="effective_on" type="date" label="From" :value="$today" />
+            <p class="soft">{{ __('A currency with a rate can be used for price lists, bookings and accounts. Entries already posted keep the rate of their day.') }}</p></div><div class="panel-foot"><button class="btn btn-primary">{{ __('Save rate') }}</button></div></x-form></section>@endcan</div>
+</x-layouts.panel>

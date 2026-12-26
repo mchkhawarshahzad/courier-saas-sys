@@ -1,0 +1,5 @@
+@php $M = $p::class; $m = fn ($v) => \App\Core\Money\Money::of($v, $p->currency)->format(); $live = $p->allocations->where('is_reversed', false); @endphp
+<x-layouts.paper :$number :$company :$settings :title="__('Receipt')" :merchant="$p->merchant"><x-slot:facts><br>{{ __('Received on') }} {{ $p->received_on->isoFormat('LL') }}<br>{{ __($M::METHODS[$p->method]) }}@if ($p->reference), {{ $p->reference }}@endif</x-slot:facts>
+@if ($p->is_reversed)<p><b>{{ __('This payment was reversed. The receipt is no longer valid.') }}</b></p>@endif
+<table class="items"><thead><tr><th>{{ __('Used for') }}</th><th class="end">{{ __('Amount') }}</th></tr></thead><tbody>@foreach ($live as $a)<tr><td>{{ __('Invoice') }} {{ $a->invoice->number }}</td><td class="end">{{ $m($a->amount) }}</td></tr>@endforeach @unless ($p->is_reversed || $p->free()->isZero())<tr><td>{{ __('Kept as credit') }}</td><td class="end">{{ $p->free()->format() }}</td></tr>@endunless</tbody></table>
+<table class="sum"><tr class="total"><td>{{ __('Received') }}</td><td class="end">{{ $m($p->amount) }}</td></tr></table></x-layouts.paper>

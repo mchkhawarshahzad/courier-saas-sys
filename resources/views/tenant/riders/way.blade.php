@@ -1,0 +1,9 @@
+<x-layouts.panel :title="__('Way of :name', ['name' => $rider->user->name])">
+    <x-page-head :title="__('Way of :name', ['name' => $rider->user->name])" :text="__('Recorded by the rider app during the shift, not in breaks. It is deleted after 30 days.')" :back="route('tenant.riders.show', $rider)" :back-label="$rider->user->name">
+        <form method="get" class="d-flex gap-2 align-items-end"><div><label class="form-label" for="date">{{ __('Day') }}</label><input class="form-control" type="date" id="date" name="date" value="{{ $date }}" min="{{ $earliest }}" max="{{ $today }}"></div><button class="btn btn-plain">{{ __('Show') }}</button></form>
+    </x-page-head>
+    <div class="split live-map">
+        <section class="panel overflow-hidden">@if ($points === [] && $places === [])<x-empty icon="geo-alt" :title="__('No positions on this day')"><p>{{ __('The rider was not on shift, or the app was not allowed to use the location.') }}</p></x-empty>@else<div class="map" data-way-map role="application" aria-label="{{ __('Map of the way') }}" data-tiles="{{ $tiles }}" data-points="{{ json_encode($points) }}" data-places="{{ json_encode($places) }}"></div>@endif</section>
+        <section class="panel"><div class="panel-head"><h2>{{ __('Stops') }}</h2>@if ($span)<span class="soft small num">@time($span[0], 'H:i') – @time($span[1], 'H:i')</span>@endif</div>@if ($stops->isEmpty())<div class="panel-body soft">{{ __('No stop was closed on this day.') }}</div>@else<ol class="log">@foreach ($stops as $s)<li><div><a href="{{ route('tenant.stops.show', $s) }}">{{ $s->place()['name'] }}</a><div class="soft small">{{ __($s::KINDS[$s->kind]) }}, @time($s->closed_at, 'H:i')</div></div><x-tag :tone="$s::STATES[$s->status][1]">{{ __($s::STATES[$s->status][0]) }}</x-tag></li>@endforeach</ol>@endif</section>
+    </div>
+</x-layouts.panel>

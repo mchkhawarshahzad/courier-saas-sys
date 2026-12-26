@@ -1,0 +1,22 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: false
+    strict-inference: true
+  errors:
+    unawaited_futures: warning
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - unawaited_futures
+    - cancel_subscriptions
+    - directives_ordering
+
+formatter:
+  page_width: 180

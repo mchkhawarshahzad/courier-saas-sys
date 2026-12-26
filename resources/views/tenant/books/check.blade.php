@@ -1,0 +1,6 @@
+@php $bad = collect($checks)->contains(fn ($c) => $c['problems'] !== []); @endphp
+<x-layouts.panel :title="__('Check of the books')">
+    <x-page-head :title="__('Check of the books')" :text="trans_choice('{0} The journal is empty.|{1} 1 entry was read again just now.|[2,*] :count entries were read again just now.', $entries, ['count' => number_format($entries)])" />
+    @include('tenant.books._tabs', ['tab' => 'check'])
+    <section class="panel"><div class="panel-head"><h2>{{ $bad ? __('Something does not add up') : __('The books are right') }}</h2></div><ul class="log">@foreach ($checks as $c)<li><div><i class="bi {{ $c['problems'] ? 'bi-x-octagon text-bad' : 'bi-check-circle text-good' }}" aria-hidden="true"></i> {{ $c['check'] }}@foreach ($c['problems'] as $p)<div class="text-bad small">{{ $p }}</div>@endforeach</div><x-tag :tone="$c['problems'] ? 'bad' : 'good'">{{ $c['problems'] ? __('Problem') : __('Right') }}</x-tag></li>@endforeach</ul>@if ($last)<div class="panel-foot soft">{{ __('Seal of entry :n. Write it down when you close a month: it changes if anything before it is altered.', ['n' => $last->number]) }} <span class="mono text-break">{{ $last->hash }}</span></div>@endif</section>
+</x-layouts.panel>

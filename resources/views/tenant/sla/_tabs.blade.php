@@ -1,0 +1,1 @@
+<nav class="tabs" aria-label="{{ __('Promises') }}"><a href="{{ route('tenant.sla.index') }}" @if ($tab === 'index') aria-current="page" @endif>{{ __('Shipments') }}</a>@can('operations.view')<a href="{{ route('tenant.sla.policies') }}" @if ($tab === 'policies') aria-current="page" @endif>{{ __('Rules') }}</a>@endcan</nav>

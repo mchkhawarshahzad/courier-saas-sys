@@ -1,0 +1,9 @@
+@php $R = \App\Modules\Partners\Models\CommissionRule::class; $events = $p->kind === 'franchise' ? $R::EVENTS : ['delivery' => $R::EVENTS['delivery']]; $e = $errors->first("rules.$i.value"); @endphp
+<div class="row g-2 mb-2 align-items-end" data-row>
+    <div class="col-sm-3"><label class="form-label" for="rule-{{ $i }}-event">{{ __('For') }}</label><select class="form-select" id="rule-{{ $i }}-event" name="rules[{{ $i }}][event]">@foreach ($events as $k => $l)<option value="{{ $k }}" @selected(($row['event'] ?? '') === $k)>{{ __($l) }}</option>@endforeach</select></div>
+    <div class="col-sm-3"><label class="form-label" for="rule-{{ $i }}-service">{{ __('Service') }}</label><select class="form-select" id="rule-{{ $i }}-service" name="rules[{{ $i }}][service]"><option value="">{{ __('All services') }}</option>@foreach ($services as $k => $l)<option value="{{ $k }}" @selected(($row['service'] ?? '') === $k)>{{ $l }}</option>@endforeach</select></div>
+    <div class="col-sm-3"><label class="form-label" for="rule-{{ $i }}-type">{{ __('Counted as') }}</label><select class="form-select" id="rule-{{ $i }}-type" name="rules[{{ $i }}][type]">@foreach ($R::TYPES as $k => $l)<option value="{{ $k }}" @selected(($row['type'] ?? '') === $k)>{{ __($l) }}</option>@endforeach</select></div>
+    <div class="col"><label class="form-label" for="rule-{{ $i }}-value">{{ __('Amount') }}</label><input class="form-control @if ($e) is-invalid @endif" id="rule-{{ $i }}-value" name="rules[{{ $i }}][value]" inputmode="decimal" value="{{ $row['value'] ?? '' }}"></div>
+    <div class="col-auto"><button type="button" class="btn btn-icon" data-row-remove aria-label="{{ __('Remove this commission') }}"><i class="bi bi-trash" aria-hidden="true"></i></button></div>
+    @if ($e)<div class="invalid-feedback d-block">{{ $e }}</div>@endif
+</div>

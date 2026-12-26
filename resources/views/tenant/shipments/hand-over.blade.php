@@ -1,0 +1,6 @@
+@php $s = $shipment; $title = $back ? __('Hand back to the sender') : __('Record a delivery'); @endphp
+<x-layouts.panel :title="$title">
+    <x-page-head :title="$title" :text="__('For parcels handed over without a run: at the counter or by a partner. Riders record theirs on the run.')" :back="route('tenant.shipments.show', $s)" :back-label="$s->tracking_no" />
+    <div class="split"><section class="panel"><x-form :action="route('tenant.shipments.hand-over.store', $s)" files data-position><div class="panel-body"><input type="hidden" name="from" value="{{ $s->status }}"><x-hand-over :shipment="$s" :settings="$settings" :operation="$operation" :back="$back" /></div><div class="panel-foot"><button class="btn btn-primary">{{ $back ? __('Save return') : __('Save delivery') }}</button><a class="btn" href="{{ route('tenant.shipments.show', $s) }}">{{ __('Cancel') }}</a></div></x-form></section>
+        <section class="panel"><div class="panel-body"><h2 class="h3">{{ $back ? __('Sender') : __('Receiver') }}</h2><div class="fw-medium">{{ $s->{($back ? 'sender' : 'receiver').'_name'} }}</div>@foreach ($s->addressLines($back ? 'sender' : 'receiver') as $line)<div>{{ $line }}</div>@endforeach<div class="num">{{ $s->{($back ? 'sender' : 'receiver').'_phone'} }}</div></div></section></div>
+</x-layouts.panel>
