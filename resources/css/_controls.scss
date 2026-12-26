@@ -82,6 +82,7 @@
     --bs-table-bg: transparent; --bs-table-color: var(--ink); --bs-table-border-color: var(--line); --bs-table-hover-bg: var(--surface-sunken); --bs-table-hover-color: var(--ink);
     margin: 0;
     th { font-weight: 500; color: var(--ink-soft); font-size: .875rem; white-space: nowrap; }
+    tbody th { white-space: normal; }
     th, td { padding: .7rem 1.25rem; vertical-align: middle; }
     tbody tr:last-child > * { border-bottom: 0; }
     .end { text-align: end; }

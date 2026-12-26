@@ -552,7 +552,7 @@ Erasure leaves a mark, so an erased shipment is not shown as if its data were mi
 
 ### Two-factor sign-in (Phase 9)
 
-Codes of an authenticator app, for every kind of account. After the password the person is not signed in yet: the session only remembers who is asked. A code counts once; ten recovery codes count once each and are stored as hashes. A reset link changes the password and then asks for the code as well. The platform can require it for its admins, and each company for its staff: whoever has not set it up sees nothing else until it is done.
+Codes of an authenticator app, for admins, staff, merchants and customers. Riders do not have it: they sign in on a phone of their own, and work with gloves on; staff can sign a phone out. After the password the person is not signed in yet: the session only remembers who is asked. A code counts once; ten recovery codes count once each and are stored as hashes. A reset link changes the password and then asks for the code as well. The platform can require it for its admins, and each company for its staff: whoever has not set it up sees nothing else until it is done.
 
 ### Running the platform (Phase 9)
 
