@@ -17,6 +17,7 @@ See [progress](docs/PROGRESS.md) for how each part was checked.
 | Document | What it holds |
 |---|---|
 | [Installation](docs/INSTALLATION.md) | Run it on your machine, demo accounts, tests |
+| [Trying the outside services](docs/TRY_SERVICES.md) | Test each connection with your own account, one at a time, beginning with Stripe |
 | [Deployment](docs/DEPLOYMENT.md) | A new server in one command, DNS, TLS, releases, backups, restore |
 | [Production readiness](docs/PRODUCTION_READINESS.md) | What was reviewed, and what is left before you open to the public |
 | [Architecture](docs/ARCHITECTURE.md) | How it is built, how tenants are kept apart, decisions |

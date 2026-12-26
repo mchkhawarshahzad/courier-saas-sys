@@ -33,7 +33,7 @@ The software is ready for a **pilot with a few companies** on one server. Before
 | A penetration test by somebody else | We tested our own work. Others find what the author did not think of | Security company |
 | Terms, privacy policy and a contract for processing data, for the countries you sell in | The pages exist, the texts in them are examples | Lawyer |
 | Tax on your invoices | Rates per country are typed in, and the form of an invoice differs per country | Tax adviser |
-| Card payments on a real Stripe account | Written after Stripe's description, never spoken to Stripe | You: an account in test mode |
+| Card payments on a real Stripe account | Written after Stripe's description, never spoken to Stripe | You: an account in test mode, with the steps in [TRY_SERVICES.md](TRY_SERVICES.md) |
 | DHL, FedEx, UPS, Aramex, Twilio, WhatsApp, Shopify, Magento | The same. Sell none of them before it has worked once | You: test accounts |
 | Push messages and the app in both stores | Need Firebase and developer accounts; the app was tried on simulators, not on phones of riders | You |
 | Email: SPF, DKIM and DMARC for your domain | Otherwise invitations and codes end up as spam | Whoever runs your DNS |
