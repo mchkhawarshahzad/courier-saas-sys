@@ -18,20 +18,20 @@ You need a free Stripe account in **test mode** (Stripe also calls it a sandbox)
 
 ### Before you start
 
-Run the site on your computer with the demo companies, as in [INSTALLATION.md](INSTALLATION.md). All demo passwords are `demo-password-1`.
+Run the site on your computer with one command, as in [INSTALLATION.md](INSTALLATION.md). All demo passwords are `demo-password-1`.
 
-Install the [Stripe CLI](https://docs.stripe.com/stripe-cli). It brings Stripe's messages to your computer, which Stripe cannot reach by itself. Sign it in, then leave the second command running in a terminal of its own:
+Stripe cannot reach your computer by itself. Its own program brings the messages; it is part of the setup. Connect it with your account once, then leave the second command running in a terminal of its own:
 
 ```bash
-stripe login
+bash deployment/laptop/courier.sh stripe-login
 ```
 ```bash
-stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,refund.created,refund.updated,refund.failed --forward-to http://courier.localhost:8000/hooks/stripe
+bash deployment/laptop/courier.sh stripe
 ```
 
-It prints a signing secret that begins with `whsec_`. If it cannot find `courier.localhost`, add the line `127.0.0.1 courier.localhost` to the hosts file of your computer.
+It prints a signing secret that begins with `whsec_`.
 
-On a server with a real domain you need no CLI. Add a webhook at Stripe instead, to the address that the Settings page shows, with the same five events.
+On a server with a real domain you do not need that program. Add a webhook at Stripe instead, to the address that the Settings page shows, with the same five events.
 
 ### The steps
 
@@ -41,13 +41,13 @@ For all cards: any date in the future, any three digits, any name.
 |---|---|---|
 | 1 | Sign in at `http://admin.courier.localhost:8000` as `admin@example.com`. Settings, **Card payments with Stripe**: enter the secret key (`sk_test_…`) and the signing secret (`whsec_…`), press **Connect** | It says "Connected with …, in test mode" |
 | 2 | In a private window, sign in at `http://karakoram.courier.localhost:8000/app` as `bilal@karakoram.example`. Open `/app/subscription/invoices`, then the open invoice of USD 90. Press **Pay by card** and use `4000 0000 0000 0002` | Stripe's page declines the card, and the invoice stays open |
-| 3 | On the same page of Stripe, pay with `4242 4242 4242 4242` | You come back to "Thank you. Your payment is here.", the invoice is paid, and there is **one** payment of USD 90, not two. The CLI shows `payment_intent.succeeded` with answer 200 |
+| 3 | On the same page of Stripe, pay with `4242 4242 4242 4242` | You come back to "Thank you. Your payment is here.", the invoice is paid, and there is **one** payment of USD 90, not two. The terminal shows `payment_intent.succeeded` with answer 200 |
 | 4 | Open Subscription | **How you pay** shows the card ending in 4242 |
 | 5 | As admin: Companies, Karakoram, **Write an invoice**, for example "Test", 1, 10. As the company, open it and press **Pay with** the saved card | Paid at once, without the page of Stripe |
-| 6 | As admin: Settings, set **Days to pay everything else** to 0 and save. Write another invoice of 10, then run `php artisan billing:run` | The invoice is paid by itself. This is what happens at a renewal |
+| 6 | As admin: Settings, set **Days to pay everything else** to 0 and save. Write another invoice of 10, then run `bash deployment/laptop/courier.sh artisan billing:run` | The invoice is paid by itself. This is what happens at a renewal |
 | 7 | As admin: open the invoice of step 3, **Refund** USD 20 | The refund shows as done here, and Stripe's own pages show the same USD 20 |
 | 8 | Write another invoice of 10. As the company, use **Pay with another card**, keep the card, and use `4000 0027 6000 3184`. Confirm when Stripe asks | Paid, and the saved card now ends in 3184 |
-| 9 | Write one more invoice of 10 and run `php artisan billing:run` | It stays open, because this card wants its owner to confirm each time. The invoice says that the try failed and when the next one comes |
+| 9 | Write one more invoice of 10 and run `bash deployment/laptop/courier.sh artisan billing:run` | It stays open, because this card wants its owner to confirm each time. The invoice says that the try failed and when the next one comes |
 | 10 | As the company: Subscription, **Remove card** | The card is gone here, and from the customer at Stripe |
 
 Set **Days to pay everything else** back to 14 afterwards.

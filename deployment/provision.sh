@@ -10,6 +10,12 @@ set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run this as root.' >&2; exit 1; }
 [[ $DOMAIN =~ ^([a-z0-9-]+\.)+[a-z0-9-]+$ ]] || { echo 'DOMAIN is not a domain.' >&2; exit 1; }
 grep -q 'VERSION_ID="24.04"' /etc/os-release || { echo 'This is written for Ubuntu 24.04.' >&2; exit 1; }
+# Ubuntu removes MariaDB when MySQL is installed. Never do that to somebody's websites.
+mariadb=$(dpkg-query -W -f='${Status}\n' 'mariadb-server*' 2>/dev/null || true)
+if [[ $mariadb == *'ok installed'* ]]; then
+    echo 'This computer runs MariaDB, which MySQL would replace. Use a new server, or deployment/laptop/courier.sh to try the platform here.' >&2
+    exit 1
+fi
 ref=${REF:-main}
 node=${NODE_VERSION:-22.21.1}
 base=/var/www/courier

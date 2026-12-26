@@ -1,5 +1,24 @@
 # Installation
 
+## On your own computer, with one command
+
+For trying the platform out. It needs [Docker](https://docs.docker.com/engine/install/ubuntu/) with Compose and about 6 GB of disk. Everything runs in boxes of its own, so a control panel, websites and a MariaDB on the same computer are not touched, and only this computer can open the site.
+
+With the [NimVor](https://github.com/NimVor/nimvor) panel, install Docker under Containers, Runtime. Otherwise: `sudo apt install docker.io docker-compose-v2`.
+
+```bash
+git clone https://github.com/mchkhawarshahzad/courier-saas-sys.git
+```
+```bash
+cd courier-saas-sys && bash deployment/laptop/courier.sh start
+```
+
+The first start builds everything and loads ten fictional companies. At the end it prints the addresses; the password of all [demo accounts](#demo-accounts) is `demo-password-1`. If port 8000 is taken, it says how to choose another one. `courier.sh` knows more, for example `stop`, `update`, `mail` and `logs`; `help` lists it. Commands of this project that begin with `php artisan` become `bash deployment/laptop/courier.sh artisan …`.
+
+Do not run `deployment/provision.sh` on such a computer. It is for a new server and installs MySQL, NGINX and more on the system itself.
+
+The rest of this page sets the platform up by hand, for changing its code.
+
 ## Requirements
 
 - PHP 8.3 or newer with `bcmath`, `curl`, `gd`, `intl`, `mbstring`, `pdo_mysql`, `redis`, `xml`, `zip`

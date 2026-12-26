@@ -1,0 +1,75 @@
+# Everything runs in boxes of its own. Programs on the computer, a MariaDB for example, are not touched.
+name: courier
+
+x-app: &app
+  image: courier-laptop
+  restart: unless-stopped
+  environment: &settings
+    APP_NAME: Courier SaaS
+    APP_ENV: local
+    APP_DEBUG: "true"
+    APP_KEY: ${APP_KEY:?Run courier.sh start}
+    APP_URL: http://courier.localhost:${COURIER_PORT:-8000}
+    CENTRAL_DOMAIN: courier.localhost
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_DATABASE: courier
+    DB_USERNAME: courier
+    DB_PASSWORD: courier
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+    BROADCAST_CONNECTION: log
+    MAIL_MAILER: log
+    MAIL_LOG_CHANNEL: mail
+    PHP_CLI_SERVER_WORKERS: "6"
+  volumes: [files:/app/storage]
+  depends_on: &ready
+    mysql: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment: { MYSQL_DATABASE: courier, MYSQL_USER: courier, MYSQL_PASSWORD: courier, MYSQL_RANDOM_ROOT_PASSWORD: "yes" }
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --skip-log-bin
+    volumes: [database:/var/lib/mysql]
+    healthcheck: { test: [CMD, mysql, -hmysql, -ucourier, -pcourier, -e, select 1, courier], interval: 3s, timeout: 5s, retries: 60 }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes: [redis:/data]
+
+  web:
+    <<: *app
+    build: { context: ../.., dockerfile: deployment/laptop/Dockerfile }
+    working_dir: /app/public
+    command: php -S 0.0.0.0:${COURIER_PORT:-8000} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+    # Only this computer can open it.
+    ports: ["127.0.0.1:${COURIER_PORT:-8000}:${COURIER_PORT:-8000}"]
+    # So that Stripe's program finds it under the name that the site expects.
+    networks: { default: { aliases: [courier.localhost] } }
+
+  worker:
+    <<: *app
+    command: php artisan queue:work --queue=critical,default,notifications,imports --tries=3 --timeout=90 --max-time=3600
+
+  worker-long:
+    <<: *app
+    command: php artisan queue:work redis-long --queue=integrations,reports --tries=3 --timeout=600 --memory=512 --max-time=3600
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+  stripe:
+    image: stripe/stripe-cli:latest
+    profiles: [stripe]
+    volumes: [stripe:/root/.config/stripe]
+    depends_on: [web]
+
+volumes: { database: {}, redis: {}, files: {}, stripe: {} }
