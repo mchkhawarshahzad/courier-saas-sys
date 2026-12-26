@@ -3,8 +3,6 @@
 namespace App\Modules\Company\Http;
 
 use App\Core\Audit\AuditLog;
-use App\Modules\Billing\Entitlements;
-use App\Modules\Billing\FeatureCatalogue;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Modules\Platform\SupportAccess;
 use App\Tenancy\Files\StoredFile;
@@ -20,20 +18,6 @@ use Symfony\Component\HttpFoundation\Response;
 class CompanyRecordsController
 {
     public function __construct(private readonly TenantContext $context) {}
-
-    public function subscription(Entitlements $entitlements): View
-    {
-        $tenant = $this->context->tenantOrFail();
-        $subscription = $tenant->subscription()->with('plan')->first();
-
-        return view('tenant.subscription', [
-            'subscription' => $subscription,
-            'events' => $subscription?->events()->with('plan')->paginate(15),
-            'features' => collect(FeatureCatalogue::all())->map(fn ($f, $key) => [
-                ...$f, 'key' => $key, 'value' => $entitlements->value($tenant, $key), 'used' => $entitlements->usage($tenant, $key),
-            ]),
-        ]);
-    }
 
     public function audit(Request $request): View
     {
@@ -55,7 +39,7 @@ class CompanyRecordsController
         return [
             'filters' => $filters,
             'timezone' => $timezone,
-            'areas' => ['auth' => 'Sign-in', 'user' => 'Staff', 'shipment' => 'Shipments', 'branch' => 'Branches', 'merchant' => 'Merchants', 'merchant_user' => 'Merchant accounts', 'request' => 'Merchant requests', 'website' => 'Website', 'domain' => 'Domains', 'customer' => 'Customers', 'role' => 'Roles', 'settings' => 'Settings', 'subscription' => 'Subscription', 'support_access' => 'Support access', 'tenant' => 'Company status', 'plan' => 'Plans', 'admin' => 'Platform admins'],
+            'areas' => ['auth' => 'Sign-in', 'user' => 'Staff', 'shipment' => 'Shipments', 'branch' => 'Branches', 'merchant' => 'Merchants', 'merchant_user' => 'Merchant accounts', 'request' => 'Merchant requests', 'website' => 'Website', 'domain' => 'Domains', 'customer' => 'Customers', 'role' => 'Roles', 'settings' => 'Settings', 'subscription' => 'Subscription', 'billing' => 'Invoices and payments', 'addon' => 'Add-ons', 'platform_ticket' => 'Questions to the platform', 'support_access' => 'Support access', 'tenant' => 'Company status', 'plan' => 'Plans', 'coupon' => 'Discounts', 'cost' => 'Platform costs', 'admin' => 'Platform admins'],
             'logs' => AuditLog::query()->with('tenant')
                 ->when($filters['q'] ?? null, fn ($q, $term) => $q->whereAny(['description', 'actor_name'], 'like', '%'.addcslashes($term, '%_\\').'%'))
                 ->when($filters['area'] ?? null, fn ($q, $area) => $q->where('action', 'like', addcslashes($area, '%_\\').'.%'))

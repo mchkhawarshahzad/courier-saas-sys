@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
 use App\Modules\Billing\Enums\BillingInterval;
+use App\Modules\Billing\Models\PlatformPayment;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Notifications\SubscriptionNotice;
 use App\Modules\Billing\RecurringRevenue;
@@ -202,6 +203,6 @@ class SubscriptionTest extends TestCase
         $this->call_('post', $url, ['action' => 'renew', 'expected_period_end' => $end->toIso8601String(), 'reference' => 'BT-9'])->assertSessionHas('error');
         $this->context()->enterPlatform();
         $sub = $this->sub($tenant);
-        $this->assertSame(['active', '3500.2500', 'BT-9'], [$sub->status->value, $sub->amount, $sub->events()->first()->reference]);
+        $this->assertSame(['active', '3500.2500', 'BT-9'], [$sub->status->value, $sub->amount, PlatformPayment::query()->sole()->reference]);
     }
 }

@@ -60,18 +60,27 @@ erDiagram
 | support_access_grants **T** | **P1** | platform_admin_id, reason, access_level, status, requested_minutes, decided_by, expires_at, entry_token_hash | entry token single use, one minute |
 | stored_files **T** | **P1** | ulid, kind, path, mime_type, size | storage usage is the sum of size |
 | audit_logs | **P1** | tenant_id (null = platform), actor type/id/name, action, subject, old/new values, ip, support_grant_id | append-only; index (tenant, created_at) |
-| addons, addon_prices | P9 | code, name, feature_key, provider; price_type (one_time, monthly, annual, usage), currency, amount, unit | unique (addon, currency, type); unlimited add-ons |
-| addon_costs | P9 | addon_id, provider, cost_type, currency, amount, effective_from | drives margin reports |
-| plan_addons | P9 | plan_id, addon_id, included_quantity | bundles |
-| tenant_addons **T** | P9 | addon_id, source (purchased, bundled, complimentary), status, price snapshot, starts_at, expires_at, auto_renew | |
-| coupons, coupon_redemptions | P9 | code, type, value, currency, scope, limits, validity | redemption unique (coupon, invoice) |
-| usage_records **T** | P9 | metric, quantity, occurred_at, source type/id | unique (tenant, metric, source): counted once |
-| shipment_credit_packages | P9 | name, credits, validity_days, prices, overage price | prepaid and postpaid |
-| shipment_credit_entries **T** | P9 | package_id, type (purchase, use, refund, expire, overage), quantity, balance_after, shipment_id | append-only; unique (shipment, type) |
-| platform_invoices, platform_invoice_lines | P9 | tenant_id, number, status, currency, totals; line kind (plan, add-on, usage, overage, discount, tax) | unique number |
-| platform_payments, platform_refunds | P9 | invoice_id, gateway, gateway_reference, amount, status | unique (gateway, reference) |
-| platform_costs | P9 | category, addon_id, tenant_id, amount, incurred_on | profit and loss |
-| platform_tickets, platform_ticket_messages | P9 | tenant_id, subject, priority, status, assignee | |
+| billing_profiles **T** | P9 | name, email, address, country, tax_number, tax_exempt, auto_pay, gateway customer and card (last four digits) | one per tenant |
+| addons, addon_prices | P9 | ulid, name, kind (feature, carrier, credits, metered, service), feature_key, feature_value, carrier, credits, validity_days; price_type (one_time, monthly, annual, usage), currency, amount | unique (addon, currency, type); unlimited add-ons |
+| addon_costs | P9 | addon_id, provider, basis (use, month, sale), currency, amount, effective_from | drives margins |
+| plan_addons | P9 | plan_id, addon_id, quantity | bundles, read at each check |
+| tenant_addons **T** | P9 | addon_id, source (purchased, complimentary), status, quantity, price snapshot, usage price, starts_at, current_period_end, auto_renew, ended_at | |
+| coupons, coupon_items | P9 | code (null = applies by itself), percent or amount, currency, duration, limits, validity; plans and add-ons it is for | unique code |
+| tenant_coupons **T**, coupon_redemptions **T** | P9 | invoices left; invoice, amount | unique (tenant, coupon); unique (coupon, invoice) |
+| usage_records **T** | P9 | metric, source, quantity, unit price, addon, invoice line | unique (tenant, metric, source): counted once |
+| shipment_credits **T** | P9 | tenant_addon_id, granted, remaining, expires_at | remaining is unsigned |
+| shipment_credit_entries **T** | P9 | credit lot, type (purchase, use, expire, adjust), quantity, balance_after, shipment_id | append-only; unique (shipment) for use |
+| platform_invoices **T**, platform_invoice_lines **T** | P9 | number, status, currency, totals, buyer and seller as they were; line kind, effect, period, discount, tax | unique number; unique effect_key while not void |
+| platform_payments **T**, platform_refunds **T**, platform_refund_lines **T** | P9 | invoice, method, reference, amount | append-only; unique (method, reference) |
+| payment_attempts **T** | P9 | invoice, number, state (asking, paid, failed, unsure), reference, message | unique (invoice, number) |
+| tenant_credit_entries **T** | P9 | amount, balance_after, reason, invoice | append-only |
+| payment_gateways, gateway_events | P9 | encrypted credentials, checked_at; event id | unique (gateway, event) |
+| platform_costs | P9 | kind (provider, typed), category, addon_id, tenant_id, amount, incurred_on, reverses_id | unique source_key |
+| tenant_usage_days **T** | P9 | day, shipments, API requests, staff, riders, branches, merchants, storage, people active | unique (tenant, day) |
+| platform_tickets **T**, platform_ticket_messages **T** | P9 | number, subject, topic, priority, state, admin; internal notes | |
+| retention_rules **T** | P9 | subject, days | unique (tenant, subject) |
+| backups | P9 | kind, state, path, size, checksum, contents, checked_at | |
+| system_issues, route_hours | P9 | error or slow query with fingerprint, count, first and last time; requests, time and spread per route and hour | unique fingerprint; unique (route, hour) |
 
 ## Identity
 

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 
 class AuditLogger
 {
-    private const REDACTED = ['password', 'remember_token', 'token', 'token_hash', 'secret'];
+    private const REDACTED = ['password', 'remember_token', 'token', 'token_hash', 'secret', 'two_factor_secret', 'two_factor_codes'];
 
     public function __construct(private readonly TenantContext $context) {}
 

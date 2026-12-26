@@ -1,0 +1,3 @@
+{{-- A talk between a company and the platform. $side: whose words are "ours". --}}
+<ol class="thread">@foreach ($messages as $x)<li @class(['said', 'ours' => ! $x->is_internal && $x->is_platform === ($side === 'platform'), 'inside' => $x->is_internal])><div class="said-head"><strong>{{ $x->author_name }}</strong><span class="soft small">@if ($x->is_internal)<i class="bi bi-lock" aria-hidden="true"></i> Only for the platform · @elseif ($x->is_platform && $side !== 'platform'){{ config('platform.name') }} · @endif @time($x->created_at)</span></div><div class="said-text" dir="auto">{{ $x->body }}</div>
+    @if ($x->file)<div><a href="{{ $file($x) }}"><i class="bi bi-paperclip" aria-hidden="true"></i> {{ $x->file->original_name }}</a></div>@endif</li>@endforeach</ol>

@@ -173,7 +173,7 @@ function stepFields() {
 function dependentFields() {
     document.querySelectorAll('select[data-shows]').forEach((select) => {
         const target = select.form.querySelector(`[data-shown="${select.dataset.shows}"]`);
-        const values = select.dataset.showsFor.split(' ');
+        const values = (select.dataset.showsFor ?? '').split(' ');
         // Or one block for each value: data-shown="x-a", data-shown="x-b". What is hidden is not sent.
         const blocks = select.form.querySelectorAll(`fieldset[data-shown^="${select.dataset.shows}-"]`);
         const sync = () => {

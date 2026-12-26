@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Modules\Billing\Enums\BillingInterval;
 use App\Modules\Billing\Models\Plan;
-use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\SubscriptionManager;
 use App\Modules\Company\CompanySettings;
 use App\Modules\Company\SetupProgress;
@@ -31,7 +30,7 @@ class DemoSeeder extends Seeder
 {
     public const PASSWORD = 'demo-password-1';
 
-    public function run(TenantContext $context, TenantProvisioner $provisioner, TenantLifecycle $lifecycle, SubscriptionManager $subscriptions, CompanySettings $settings, StaffManager $staff, DemoShipments $shipments, DemoWebsite $websites): void
+    public function run(TenantContext $context, TenantProvisioner $provisioner, TenantLifecycle $lifecycle, SubscriptionManager $subscriptions, CompanySettings $settings, StaffManager $staff, DemoShipments $shipments, DemoWebsite $websites, DemoBilling $billing): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Demo data uses a published password and must not be loaded in production.');
@@ -41,10 +40,11 @@ class DemoSeeder extends Seeder
         Notification::fake();
         $real = now();
 
-        $context->runAsPlatform(function () use ($context, $provisioner, $lifecycle, $subscriptions, $settings, $staff, $shipments, $websites, $real) {
+        $context->runAsPlatform(function () use ($context, $provisioner, $lifecycle, $subscriptions, $settings, $staff, $shipments, $websites, $billing, $real) {
             $admin = PlatformAdmin::query()->firstOrCreate(['email' => 'admin@example.com'], ['name' => 'Amina Farooq', 'password' => self::PASSWORD]);
             PlatformAdmin::query()->firstOrCreate(['email' => 'support@example.com'], ['name' => 'Jonas Weber', 'password' => self::PASSWORD]);
             Auth::guard('platform')->setUser($admin);
+            $billing->offer();
 
             // name, slug, country, city, owner, plan, interval, days since sign-up, colours, end state
             $companies = [
@@ -76,7 +76,7 @@ class DemoSeeder extends Seeder
                 $this->setUp($context, $settings, $staff, $tenant, $city, $colors);
 
                 if ($state !== 'trial') {
-                    $this->pay($subscriptions, $tenant, $real, stopAtGrace: $state === 'grace');
+                    $billing->pay($subscriptions, $tenant, $real, stopAtGrace: $state === 'grace');
                 }
 
                 $shipments->build($tenant, $real);
@@ -88,6 +88,7 @@ class DemoSeeder extends Seeder
                 }
             }
 
+            $billing->finish($real, $admin);
             Carbon::setTestNow();
             Announcement::create(['title' => 'Planned maintenance on Sunday', 'body' => 'The system will be read-only for about 20 minutes from 02:00 UTC.', 'level' => 'info', 'starts_at' => now()->subHour(), 'ends_at' => now()->addDays(5), 'created_by' => $admin->id]);
         });
@@ -123,26 +124,5 @@ class DemoSeeder extends Seeder
             }
             Auth::guard('web')->forgetUser();
         });
-    }
-
-    /** Pays each period on the day it is due, up to today. */
-    private function pay(SubscriptionManager $manager, Tenant $tenant, Carbon $real, bool $stopAtGrace): void
-    {
-        $subscription = Subscription::query()->where('tenant_id', $tenant->id)->firstOrFail();
-        $number = 1;
-
-        while ($subscription->current_period_end->lessThan($real)) {
-            Carbon::setTestNow($subscription->current_period_end->copy()->subHour());
-            $next = $subscription->billing_interval->advance($subscription->current_period_end->copy());
-
-            if ($stopAtGrace && $number > 1 && $next->greaterThan($real)) {
-                Carbon::setTestNow($real);
-                $manager->advance($subscription, $real);
-
-                return;
-            }
-
-            $subscription = $manager->renew($subscription, $subscription->current_period_end->toIso8601String(), sprintf('BT-%s-%03d', strtoupper(substr($tenant->slug, 0, 3)), $number++));
-        }
     }
 }

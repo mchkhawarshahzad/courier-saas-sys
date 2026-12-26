@@ -7,7 +7,7 @@ use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\User;
 use App\Modules\Platform\Models\PlatformAdmin;
 use App\Tenancy\TenantContext;
-use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
@@ -57,9 +57,9 @@ class AuthArea
         };
     }
 
-    public function guard(): StatefulGuard
+    public function guard(): SessionGuard
     {
-        /** @var StatefulGuard */
+        /** @var SessionGuard */
         return Auth::guard($this->isPlatform() ? 'platform' : 'web');
     }
 

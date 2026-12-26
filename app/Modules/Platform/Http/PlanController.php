@@ -8,6 +8,7 @@ use App\Core\Settings\PlatformSettings;
 use App\Modules\Billing\Enums\BillingInterval;
 use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Billing\FeatureCatalogue;
+use App\Modules\Billing\Models\Addon;
 use App\Modules\Billing\Models\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,7 +73,7 @@ class PlanController
 
     private function form(Plan $plan): View
     {
-        return view('platform.plans.form', ['plan' => $plan, 'catalogue' => FeatureCatalogue::all()]);
+        return view('platform.plans.form', ['plan' => $plan, 'catalogue' => FeatureCatalogue::all(), 'addons' => Addon::query()->whereNotIn('kind', ['credits', 'service'])->where('is_active', true)->orderBy('name')->get(), 'bundled' => $plan->exists ? DB::table('plan_addons')->where('plan_id', $plan->id)->pluck('quantity', 'addon_id') : collect()]);
     }
 
     private function save(Request $request, Plan $plan): Plan
@@ -85,6 +86,8 @@ class PlanController
             'sort_order' => ['required', 'integer', 'between:0,1000'],
             'is_public' => ['boolean'],
             'is_active' => ['boolean'],
+            'bundled' => ['nullable', 'array'],
+            'bundled.*' => ['nullable', 'integer', 'between:0,10000'],
             'prices' => ['required', 'array', 'min:1', 'max:60'],
             'prices.*.currency' => ['required', Rule::in(config('platform.currencies'))],
             'prices.*.billing_interval' => ['required', Rule::enum(BillingInterval::class)],
@@ -137,6 +140,12 @@ class PlanController
                 $plan->features()->updateOrCreate(['feature_key' => $key], ['value' => $value]);
             }
 
+            DB::table('plan_addons')->where('plan_id', $plan->id)->delete();
+
+            foreach (Addon::query()->whereIn('id', array_keys(array_filter($data['bundled'] ?? [])))->whereNotIn('kind', ['credits', 'service'])->get() as $addon) {
+                DB::table('plan_addons')->insert(['plan_id' => $plan->id, 'addon_id' => $addon->id, 'quantity' => $addon->isSingle() ? 1 : (int) $data['bundled'][$addon->id]]);
+            }
+
             $after = $this->snapshot($plan->refresh());
 
             if ($before !== $after) {
@@ -155,6 +164,7 @@ class PlanController
         return [
             ...$plan->only(['name', 'description', 'trial_days', 'grace_days', 'is_public', 'is_active']),
             'prices' => $plan->prices->map(fn ($p) => $p->money()->format().' '.$p->billing_interval->value)->sort()->values()->all(),
+            'add_ons' => DB::table('plan_addons')->join('addons', 'addons.id', '=', 'plan_addons.addon_id')->where('plan_id', $plan->id)->orderBy('addons.id')->pluck('quantity', 'name')->all(),
             'limits' => $plan->features->sortBy('feature_key')->pluck('value', 'feature_key')->all(),
         ];
     }

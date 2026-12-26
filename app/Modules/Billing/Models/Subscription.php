@@ -33,6 +33,7 @@ class Subscription extends Model
         'status' => SubscriptionStatus::class,
         'billing_interval' => BillingInterval::class,
         'amount' => 'decimal:4',
+        'next_amount' => 'decimal:4',
         'trial_ends_at' => 'datetime',
         'current_period_start' => 'datetime',
         'current_period_end' => 'datetime',
@@ -56,6 +57,23 @@ class Subscription extends Model
     public function price(): Money
     {
         return Money::of($this->amount, $this->currency);
+    }
+
+    /** What the next period costs, if a change is planned for it. */
+    public function nextPrice(): Money
+    {
+        return $this->next_plan_id === null ? $this->price() : Money::of((string) $this->next_amount, $this->currency);
+    }
+
+    public function nextInterval(): BillingInterval
+    {
+        return $this->next_plan_id === null ? $this->billing_interval : BillingInterval::from((string) $this->next_interval);
+    }
+
+    /** @return BelongsTo<Plan, $this> */
+    public function nextPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'next_plan_id');
     }
 
     /** The moment the current status stops applying, if nothing is done. */

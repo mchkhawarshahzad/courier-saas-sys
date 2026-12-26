@@ -12,6 +12,7 @@ use App\Modules\Finance\Http\SettlementController;
 use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\ProfileController;
 use App\Modules\Identity\Http\SignInController;
+use App\Modules\Identity\Http\TwoFactorController;
 use App\Modules\Merchants\Http\Portal\AddressController;
 use App\Modules\Merchants\Http\Portal\BusinessController;
 use App\Modules\Merchants\Http\Portal\PortalBookingController;
@@ -40,6 +41,8 @@ $signIn = function () {
         Route::get('/forgot-password', [PasswordController::class, 'forgot'])->name('password.request');
         Route::post('/forgot-password', [PasswordController::class, 'email'])->middleware('throttle:signin')->name('password.email');
     });
+    Route::get('/two-factor', [TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('/two-factor', [TwoFactorController::class, 'answer'])->middleware('throttle:signin')->name('two-factor.answer');
     Route::get('/set-password/{token}', [PasswordController::class, 'edit'])->name('password.edit');
     Route::post('/set-password/{token}', [PasswordController::class, 'update'])->middleware('throttle:signin')->name('password.update');
 };
@@ -48,6 +51,13 @@ $own = function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'password'])->name('profile.password');
+    Route::controller(TwoFactorController::class)->prefix('profile/two-factor')->group(function () {
+        Route::get('/', 'show')->name('two-factor');
+        Route::post('/', 'begin')->middleware('throttle:signin')->name('two-factor.begin');
+        Route::post('/confirm', 'confirm')->middleware('throttle:signin')->name('two-factor.confirm');
+        Route::post('/codes', 'codes')->middleware('throttle:signin')->name('two-factor.codes');
+        Route::post('/off', 'off')->middleware('throttle:signin')->name('two-factor.off');
+    });
 };
 $addresses = function () {
     Route::get('/', 'index')->name('index');

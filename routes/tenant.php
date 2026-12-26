@@ -2,6 +2,7 @@
 
 use App\Modules\Api\Http\DocsController;
 use App\Modules\Api\Http\PortalApiController;
+use App\Modules\Billing\Http\SubscriptionController;
 use App\Modules\Branches\Http\BranchController;
 use App\Modules\Carriers\Http\CarrierController;
 use App\Modules\Carriers\Http\CarrierInvoiceController;
@@ -10,6 +11,7 @@ use App\Modules\Company\Http\CompanyRecordsController;
 use App\Modules\Company\Http\DashboardController;
 use App\Modules\Company\Http\EnsureCompanyOpen;
 use App\Modules\Company\Http\EnsureStaffAccess;
+use App\Modules\Company\Http\PlatformSupportController;
 use App\Modules\Company\Http\SearchController;
 use App\Modules\Company\Http\SettingsController;
 use App\Modules\Company\Http\SupportEntryController;
@@ -29,6 +31,7 @@ use App\Modules\Identity\Http\ProfileController;
 use App\Modules\Identity\Http\RoleController;
 use App\Modules\Identity\Http\SignInController;
 use App\Modules\Identity\Http\StaffController;
+use App\Modules\Identity\Http\TwoFactorController;
 use App\Modules\Merchants\Http\MerchantController;
 use App\Modules\Merchants\Http\Portal\TeamController;
 use App\Modules\Merchants\Http\RequestController;
@@ -91,6 +94,8 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
             Route::get('/forgot-password', [PasswordController::class, 'forgot'])->name('password.request');
             Route::post('/forgot-password', [PasswordController::class, 'email'])->middleware('throttle:signin')->name('password.email');
         });
+        Route::get('/two-factor', [TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+        Route::post('/two-factor', [TwoFactorController::class, 'answer'])->middleware('throttle:signin')->name('two-factor.answer');
         Route::get('/set-password/{token}', [PasswordController::class, 'edit'])->name('password.edit');
         Route::post('/set-password/{token}', [PasswordController::class, 'update'])->middleware('throttle:signin')->name('password.update');
 
@@ -103,6 +108,13 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
             Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
             Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
             Route::put('/profile/password', [ProfileController::class, 'password'])->name('profile.password');
+            Route::controller(TwoFactorController::class)->prefix('profile/two-factor')->group(function () {
+                Route::get('/', 'show')->name('two-factor');
+                Route::post('/', 'begin')->middleware('throttle:signin')->name('two-factor.begin');
+                Route::post('/confirm', 'confirm')->middleware('throttle:signin')->name('two-factor.confirm');
+                Route::post('/codes', 'codes')->middleware('throttle:signin')->name('two-factor.codes');
+                Route::post('/off', 'off')->middleware('throttle:signin')->name('two-factor.off');
+            });
 
             Route::middleware('can:settings.update')->group(function () {
                 Route::post('/setup/later', [DashboardController::class, 'deferSetup'])->name('setup.later');
@@ -118,6 +130,7 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
             Route::get('/staff/{user}', [StaffController::class, 'edit'])->middleware('can:users.view')->name('staff.edit');
             Route::put('/staff/{user}', [StaffController::class, 'update'])->middleware('can:users.update')->name('staff.update');
             Route::put('/staff/{user}/active', [StaffController::class, 'active'])->middleware('can:users.deactivate')->name('staff.active');
+            Route::delete('/staff/{user}/two-factor', [StaffController::class, 'resetTwoFactor'])->middleware('can:users.update')->name('staff.two-factor');
             Route::post('/staff/{user}/invite', [StaffController::class, 'invite'])->middleware('can:users.create')->name('staff.invite');
 
             Route::controller(PartnerController::class)->prefix('partners')->name('partners.')->middleware('can:partners.view')->group(function () {
@@ -578,7 +591,36 @@ Route::middleware(EnsureCompanyOpen::class)->group(function () {
                 Route::post('/{report}/export', 'export')->middleware('can:reports.export')->name('export');
             });
 
-            Route::get('/subscription', [CompanyRecordsController::class, 'subscription'])->name('subscription');
+            Route::get('/subscription', [SubscriptionController::class, 'show'])->name('subscription');
+            Route::controller(SubscriptionController::class)->prefix('subscription')->name('subscription.')->group(function () {
+                Route::middleware('can:subscription.view')->group(function () {
+                    Route::get('/invoices', 'invoices')->name('invoices');
+                    Route::get('/invoices/{invoice}', 'invoice')->name('invoice');
+                    Route::get('/invoices/{invoice}/pdf', 'pdf')->name('pdf');
+                    Route::get('/add-ons', 'addons')->name('addons');
+                });
+                Route::middleware('can:subscription.manage')->group(function () {
+                    Route::get('/plans', 'plans')->name('plans');
+                    Route::get('/plans/preview', 'preview')->name('preview');
+                    Route::post('/plan', 'change')->name('change');
+                    Route::post('/plan/keep', 'keepPlan')->name('keep-plan');
+                    Route::post('/cancel', 'cancel')->name('cancel');
+                    Route::post('/keep', 'keep')->name('keep');
+                    Route::post('/add-ons/{addon}', 'buy')->name('buy');
+                    Route::put('/add-ons/{held}/renewal', 'renewal')->name('renewal');
+                    Route::post('/coupon', 'coupon')->middleware('throttle:20,1')->name('coupon');
+                    Route::put('/billing-details', 'profile')->name('profile');
+                    Route::post('/invoices/{invoice}/pay', 'pay')->middleware('throttle:10,1')->name('pay');
+                    Route::delete('/card', 'forgetCard')->name('card');
+                });
+            });
+            Route::controller(PlatformSupportController::class)->prefix('platform-support')->name('platform-support.')->middleware('can:platform_support.use')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->middleware('throttle:20,60')->name('store');
+                Route::get('/{ticket}', 'show')->name('show');
+                Route::post('/{ticket}', 'reply')->middleware('throttle:30,60')->name('reply');
+                Route::get('/{ticket}/files/{message}', 'file')->name('file');
+            });
             Route::get('/audit', [CompanyRecordsController::class, 'audit'])->middleware('can:audit.view')->name('audit');
             Route::get('/support-access', [CompanyRecordsController::class, 'supportAccess'])->middleware('can:support_access.view')->name('support-access');
             Route::post('/support-access/{grant}', [CompanyRecordsController::class, 'decideSupport'])->middleware('can:support_access.manage')->name('support-access.decide');

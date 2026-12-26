@@ -15,7 +15,9 @@ class PermissionCatalogue
             'Company' => [
                 'settings.view' => ['label' => 'View company settings', 'description' => 'Profile, branding and regional settings'],
                 'settings.update' => ['label' => 'Change company settings', 'description' => 'Edit profile, branding and regional settings'],
-                'subscription.view' => ['label' => 'View subscription', 'description' => 'Plan, limits, usage and billing history'],
+                'subscription.view' => ['label' => 'View subscription', 'description' => 'Plan, limits, usage, invoices and add-ons'],
+                'subscription.manage' => ['label' => 'Manage subscription', 'description' => 'Change the plan, buy add-ons, pay and cancel. Spends money of the company'],
+                'platform_support.use' => ['label' => 'Ask the platform', 'description' => 'Write to the support of the platform and read its answers'],
             ],
             'Shipments' => [
                 'shipments.view' => ['label' => 'View shipments', 'description' => 'Search, open and print shipments of their branches'],
@@ -207,7 +209,7 @@ class PermissionCatalogue
      */
     public static function withheldFromSupport(): array
     {
-        return ['users.create', 'users.update', 'users.deactivate', 'roles.manage', 'support_access.manage'];
+        return ['subscription.manage', 'users.create', 'users.update', 'users.deactivate', 'roles.manage', 'support_access.manage'];
     }
 
     /**
@@ -231,7 +233,7 @@ class PermissionCatalogue
         return [
             'owner' => $role('Company owner', 'Full control of the company, including its subscription', ['*']),
             'administrator' => $role('Company administrator', 'Runs the system day to day', [
-                ...$shipping, ...$money, 'partners.manage', ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), ...array_keys(self::modules()['Carriers']), ...array_keys(self::modules()['Support']), 'settings.view', 'settings.update', 'subscription.view', 'users.view', 'users.create', 'users.update',
+                ...$shipping, ...$money, 'partners.manage', ...array_keys(self::modules()['Website']), ...array_keys(self::modules()['Notifications']), ...array_keys(self::modules()['Carriers']), ...array_keys(self::modules()['Support']), 'settings.view', 'settings.update', 'subscription.view', 'platform_support.use', 'users.view', 'users.create', 'users.update',
                 'users.deactivate', 'roles.view', 'roles.manage', 'audit.view', 'support_access.view',
             ]),
             'operations_manager' => $role('Operations manager', 'Oversees shipments across all branches', [...$shipping, 'partners.view', 'carriers.view', 'carriers.handover', 'tickets.view', 'tickets.answer', 'tickets.manage', 'claims.decide', 'pricing.view', 'cash.view', 'settings.view', ...$team]),

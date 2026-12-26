@@ -5,6 +5,7 @@ namespace App\Modules\Carriers;
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
+use App\Modules\Billing\TenantAddons;
 use App\Modules\Branches\BranchAccess;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Carriers\Models\CarrierAccount;
@@ -72,6 +73,10 @@ class Handovers
 
         if (! $account->is_active) {
             throw new DomainRuleViolation(__('Switch the account on first.'));
+        }
+
+        if (! TenantAddons::carrierOpen($this->context->tenantOrFail(), $account->carrier)) {
+            throw new DomainRuleViolation(__('This carrier is an add-on. Add it to your subscription first.'));
         }
 
         if ($byHand && blank($data['number'] ?? null)) {

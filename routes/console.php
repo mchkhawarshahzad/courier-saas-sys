@@ -7,9 +7,13 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
+// Invoices and payments first, so that nobody loses access while their payment is on its way.
+Schedule::command('billing:run')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('subscriptions:advance')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::call(fn () => app(TenantContext::class)->runAsPlatform(fn () => app(SupportAccess::class)->expireStale()))
     ->everyFiveMinutes()->name('support-access:expire')->onOneServer();
+Schedule::command('billing:costs')->dailyAt('01:20')->withoutOverlapping()->onOneServer();
+Schedule::command('usage:record')->hourlyAt(20)->withoutOverlapping()->onOneServer();
 Schedule::command('domains:check')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
 // Hourly, because midnight comes at another time in every company's time zone.
 Schedule::command('finance:invoice')->hourlyAt(10)->withoutOverlapping()->onOneServer();

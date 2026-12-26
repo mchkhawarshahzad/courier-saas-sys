@@ -4,6 +4,7 @@ namespace App\Modules\Carriers\Models;
 
 use App\Core\Money\Money;
 use App\Core\Support\HasPublicId;
+use App\Modules\Billing\UsageMeter;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Models\User;
 use App\Modules\Partners\Models\Partner;
@@ -38,6 +39,20 @@ class CarrierShipment extends Model
     protected $guarded = [];
 
     protected $casts = ['price' => 'decimal:4', 'booked_at' => 'datetime', 'left_at' => 'datetime', 'cancel_asked_at' => 'datetime', 'asked_at' => 'datetime', 'ended_at' => 'datetime'];
+
+    protected static function booted(): void
+    {
+        // However a booking comes about or ends, connectors that are billed by use hear of it.
+        static::saved(function (self $handover) {
+            if ($handover->wasRecentlyCreated || $handover->wasChanged('state')) {
+                match ($handover->state) {
+                    'booked' => app(UsageMeter::class)->carrier($handover),
+                    'cancelled' => app(UsageMeter::class)->carrier($handover, cancelled: true),
+                    default => null,
+                };
+            }
+        });
+    }
 
     /** @return BelongsTo<Shipment, $this> */
     public function shipment(): BelongsTo

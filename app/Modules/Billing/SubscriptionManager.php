@@ -23,6 +23,8 @@ use LogicException;
  */
 class SubscriptionManager
 {
+    private const NOTHING_NEXT = ['next_plan_id' => null, 'next_interval' => null, 'next_amount' => null];
+
     public function __construct(private readonly AuditLogger $audit) {}
 
     public function start(Tenant $tenant, Plan $plan, BillingInterval $interval, Money $price, bool $trial): Subscription
@@ -57,18 +59,42 @@ class SubscriptionManager
         });
     }
 
-    /** Takes effect now and keeps the current period. Proration arrives with invoicing (Phase 9). */
-    public function changePlan(Subscription $subscription, Plan $plan, BillingInterval $interval, Money $price, ?string $note = null): Subscription
+    /** Takes effect now. The current period stays, unless a new one is to begin today. What it costs is a matter of the invoice. */
+    public function changePlan(Subscription $subscription, Plan $plan, BillingInterval $interval, Money $price, ?string $note = null, bool $restart = false): Subscription
     {
-        return $this->change($subscription, 'plan_changed', function (Subscription $s) use ($plan, $interval, $price) {
+        return $this->change($subscription, 'plan_changed', function (Subscription $s) use ($plan, $interval, $price, $restart) {
             $this->assertPrice($price);
             $s->fill([
                 'plan_id' => $plan->id,
                 'billing_interval' => $interval,
                 'currency' => $price->currency,
                 'amount' => $price->amount(),
+                ...self::NOTHING_NEXT,
+                ...($restart ? ['current_period_start' => now(), 'current_period_end' => $interval->advance(now()), 'last_reminder' => null] : []),
             ])->unsetRelation('plan');
         }, note: $note);
+    }
+
+    /** From the next period on. */
+    public function changeNext(Subscription $subscription, Plan $plan, BillingInterval $interval, Money $price): Subscription
+    {
+        return $this->change($subscription, 'change_scheduled', function (Subscription $s) use ($plan, $interval, $price) {
+            $this->assertPrice($price);
+
+            if (! $s->status->givesAccess() || $price->currency !== $s->currency) {
+                throw new DomainRuleViolation('This subscription cannot be changed in this way.');
+            }
+
+            $s->fill(['next_plan_id' => $plan->id, 'next_interval' => $interval->value, 'next_amount' => $price->amount(), 'cancel_at_period_end' => false]);
+        }, note: "To {$plan->name}, {$price} per {$interval->per()}, from the next period");
+    }
+
+    public function keepPlan(Subscription $subscription): Subscription
+    {
+        return $this->change($subscription, 'change_withdrawn', function (Subscription $s) {
+            $s->next_plan_id !== null || throw new DomainRuleViolation('No change is planned.');
+            $s->fill(self::NOTHING_NEXT);
+        });
     }
 
     /**
@@ -85,20 +111,41 @@ class SubscriptionManager
                 throw new DomainRuleViolation('This subscription changed since you opened the page. Check the history before renewing again.');
             }
 
-            // Paid-up and grace periods continue without a gap; a lapsed one restarts today.
-            $start = in_array($s->status, SubscriptionStatus::paying(), true) ? $s->current_period_end : now();
-
-            $s->fill([
-                'status' => SubscriptionStatus::Active,
-                'trial_ends_at' => null,
-                'current_period_start' => $start,
-                'current_period_end' => $s->billing_interval->advance($start),
-                'grace_ends_at' => null,
-                'ended_at' => null,
-                'cancel_at_period_end' => false,
-                'last_reminder' => null,
-            ]);
+            $this->advancePeriod($s);
         }, $reference, $note);
+    }
+
+    /** One more period, because an invoice for it was paid. */
+    public function extend(Subscription $subscription, string $reference): Subscription
+    {
+        return $this->change($subscription, 'renewed', $this->advancePeriod(...), $reference);
+    }
+
+    /** The first period was never paid. */
+    public function endUnpaid(Subscription $subscription, string $reference): Subscription
+    {
+        return $this->change($subscription, 'expired', fn (Subscription $s) => $this->end($s, SubscriptionStatus::Expired, now()), $reference);
+    }
+
+    private function advancePeriod(Subscription $s): void
+    {
+        // Trials, paid-up and grace periods continue without a gap; a lapsed one restarts today.
+        $start = $s->status->givesAccess() ? $s->current_period_end : now();
+
+        if ($s->next_plan_id !== null) {
+            $s->fill(['plan_id' => $s->next_plan_id, 'billing_interval' => $s->next_interval, 'amount' => $s->next_amount, ...self::NOTHING_NEXT])->unsetRelation('plan');
+        }
+
+        $s->fill([
+            'status' => SubscriptionStatus::Active,
+            'trial_ends_at' => null,
+            'current_period_start' => $start,
+            'current_period_end' => $s->billing_interval->advance($start),
+            'grace_ends_at' => null,
+            'ended_at' => null,
+            'cancel_at_period_end' => false,
+            'last_reminder' => null,
+        ]);
     }
 
     public function extendTrial(Subscription $subscription, int $days, ?string $note = null): Subscription
@@ -165,13 +212,7 @@ class SubscriptionManager
                         'grace_ends_at' => $deadline->copy()->addDays($s->plan->grace_days),
                         'last_reminder' => null,
                     ]),
-                    'rolled_over' => $s->fill([
-                        'status' => SubscriptionStatus::Active,
-                        'trial_ends_at' => null,
-                        'current_period_start' => $deadline,
-                        'current_period_end' => $s->billing_interval->advance($deadline),
-                        'last_reminder' => null,
-                    ]),
+                    'rolled_over' => $this->advancePeriod($s),
                     default => throw new LogicException("Unknown event [{$event}]."),
                 };
             });
@@ -192,15 +233,15 @@ class SubscriptionManager
         return match (true) {
             $s->status === SubscriptionStatus::Grace => 'expired',
             $s->cancel_at_period_end => 'cancelled',
-            $s->status === SubscriptionStatus::Active && $s->price()->isZero() => 'rolled_over', // free plans have nothing to renew
-            $s->plan->grace_days > 0 && ! $s->price()->isZero() => 'grace_started',
+            $s->status === SubscriptionStatus::Active && $s->nextPrice()->isZero() => 'rolled_over', // free plans have nothing to renew
+            $s->plan->grace_days > 0 && ! $s->nextPrice()->isZero() => 'grace_started',
             default => 'expired',
         };
     }
 
     private function end(Subscription $s, SubscriptionStatus $status, Carbon $at): void
     {
-        $s->fill(['status' => $status, 'ended_at' => $at, 'grace_ends_at' => null, 'cancel_at_period_end' => false]);
+        $s->fill(['status' => $status, 'ended_at' => $at, 'grace_ends_at' => null, 'cancel_at_period_end' => false, ...self::NOTHING_NEXT]);
     }
 
     private function change(Subscription $subscription, string $event, Closure $mutate, ?string $reference = null, ?string $note = null): Subscription

@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Http;
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Identity\AccountTokens;
+use App\Modules\Identity\TwoFactor;
 use App\Modules\Platform\Models\PlatformAdmin;
 use App\Modules\Platform\Notifications\AdminInvitation;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 
 class AdminController
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly AccountTokens $tokens) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly AccountTokens $tokens, private readonly TwoFactor $twoFactor) {}
 
     public function index(): View
     {
@@ -41,7 +42,7 @@ class AdminController
 
     public function update(Request $request, PlatformAdmin $admin): RedirectResponse
     {
-        $action = $request->validate(['action' => ['required', 'in:activate,deactivate,invite']])['action'];
+        $action = $request->validate(['action' => ['required', 'in:activate,deactivate,invite,reset']])['action'];
 
         DB::transaction(function () use ($request, $admin, $action) {
             // Locks every admin so two people cannot deactivate each other at the same moment.
@@ -62,11 +63,17 @@ class AdminController
                 throw new DomainRuleViolation('You cannot change your own access.');
             }
 
+            if ($action === 'reset') {
+                $this->twoFactor->off($admin, byPerson: false);
+
+                return;
+            }
+
             $admin->update(['is_active' => $action === 'activate']);
             $this->tokens->revokeAll($admin);
             $this->audit->record("admin.{$action}d", ucfirst($action)."d the platform admin {$admin->name}", $admin);
         });
 
-        return back()->with('status', ['activate' => 'Admin reactivated.', 'deactivate' => 'Admin deactivated and signed out.', 'invite' => 'Invitation sent.'][$action]);
+        return back()->with('status', ['activate' => 'Admin reactivated.', 'deactivate' => 'Admin deactivated and signed out.', 'invite' => 'Invitation sent.', 'reset' => 'Two-factor sign-in is off for this admin.'][$action]);
     }
 }

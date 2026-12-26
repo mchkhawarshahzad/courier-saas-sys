@@ -3,6 +3,9 @@
 namespace App\Modules\Identity\Http;
 
 use App\Core\Audit\AuditLogger;
+use App\Modules\Identity\Models\User;
+use App\Modules\Identity\TwoFactor;
+use App\Modules\Platform\Models\PlatformAdmin;
 use App\Modules\Website\Site;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +41,20 @@ class SignInController
             throw ValidationException::withMessages(['email' => __('Too many attempts. Try again in :seconds seconds.', ['seconds' => RateLimiter::availableIn($key)])]);
         }
 
-        if (! $this->area->guard()->attempt([...$credentials, ...$this->area->conditions()], $request->boolean('remember'))) {
+        $second = null;
+        $signedIn = $this->area->guard()->attemptWhen([...$credentials, ...$this->area->conditions()], function (User|PlatformAdmin $account) use (&$second) {
+            $second = TwoFactor::isOn($account) ? $account : null;
+
+            return $second === null;
+        }, $request->boolean('remember'));
+
+        if ($second !== null) {
+            RateLimiter::clear($key);
+
+            return TwoFactorController::ask($request, $this->area, $context, $second, $request->boolean('remember'));
+        }
+
+        if (! $signedIn) {
             RateLimiter::hit($key);
 
             throw ValidationException::withMessages(['email' => __('The email or password is not correct.')]);

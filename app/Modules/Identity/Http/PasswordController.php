@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http;
 use App\Core\Audit\AuditLogger;
 use App\Modules\Identity\AccountTokens;
 use App\Modules\Identity\Notifications\PasswordResetLink;
+use App\Modules\Identity\TwoFactor;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,6 +44,11 @@ class PasswordController
 
         if ($account === null) {
             return redirect()->to($this->area->route('password.edit', $token));
+        }
+
+        // The link proves the mailbox, not the phone.
+        if (TwoFactor::isOn($account)) {
+            return TwoFactorController::ask($request, $this->area, $context, $account, false);
         }
 
         $this->area->guard()->login($account);

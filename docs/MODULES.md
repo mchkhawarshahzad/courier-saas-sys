@@ -50,7 +50,7 @@ stateDiagram-v2
 1. Sign-up creates the tenant, its subdomain, its default roles and the owner account without a password.
 2. Approval starts the subscription (trial or paid) and emails the owner a single-use link to set a password. The link proves the email address.
 3. The owner completes setup: company profile, branding, regional settings, team.
-4. Termination blocks access and keeps data until the retention period ends. Purging is a separate, audited operation (Phase 9).
+4. Termination blocks access and keeps data until the retention period ends. Purging is a separate, audited operation.
 
 ### Subscription
 
@@ -493,3 +493,57 @@ Order: nearest next stop, improved by exchanging and moving stops until nothing 
 ### SLA (Phase 8)
 
 A policy names service and route, the hours allowed, and what does not count: time on hold, closed days. A shipment keeps the promise it was booked with. Breaches are recorded once by a scheduled check and by delivery itself; the report compares the end with the due time and does not use the alerts, so a missed alert cannot improve it.
+
+### Platform billing (Phase 9)
+
+One invoice carries everything a company pays the platform for. Each line says what it is for, and **paying the invoice is what makes it happen**: extend the subscription, start or renew an add-on, add credits. No other path does.
+
+```mermaid
+flowchart LR
+  R[Renewal due] --> I[Invoice: open]
+  O[Order by the company] --> I
+  U[Use of last month] --> I
+  C[Change of plan] --> I
+  I -->|card, bank transfer or credit| P[Paid]
+  P --> E[Each line takes effect]
+  I -->|replaced or withdrawn| V[Void]
+  P --> F[Refund, over chosen lines]
+```
+
+| Question | Rule |
+|---|---|
+| When is a renewal invoiced? | some days before the end (7 by default), for the subscription and all add-ons that end in that time. It is due on the last day |
+| What if it is not paid? | grace, then the end, as before. The invoice stays open; paying it later starts a new period on that day |
+| Once only | every renewal and every month of use has a key that is unique over all invoice lines |
+| Upgrade now | the unused part of the old price is taken off, the same part of the new price is added, by the second. If less than nothing remains, it becomes credit |
+| Another interval | the unused part is taken off and a full new period starts today |
+| Downgrade by the company itself | at the end of the period, without credit |
+| Trial | a change costs nothing. Paying early keeps the rest of the trial |
+| Credit | a journal per company that only grows. It is used first for the next invoice. It is not cash and not counted as such |
+| Tax | by country of the company, unless it is exempt. Counted per line and rounded per line, so lines always add up |
+| Discounts | one per line, the best. A fixed amount is spread over the lines it is for |
+| Refund | back to the card or by hand, over chosen lines. It does not take back what the line did; the platform decides about that separately |
+
+**Payments.** Bank transfers are recorded by an admin with a reference. Cards go through Stripe: the company pays on Stripe's page, and may keep the card there for later invoices. We store the last four digits and Stripe's own identifier, never a card number. Before each charge the attempt is saved with a key, so a lost answer is asked for again and not charged again. Webhook and return page both report the same payment; the reference is unique, so the second one changes nothing.
+
+### Add-ons (Phase 9)
+
+| Kind | What it does |
+|---|---|
+| Feature | switches a feature on, or adds to a limit, times the quantity |
+| Carrier connector | opens one carrier. While such an add-on is for sale, the carrier needs it |
+| Shipment credits | adds shipments that are used after those of the plan, oldest expiry first |
+| Pay per use | beyond the limit, booking (or the API) goes on and every unit has a price, billed monthly |
+| Service | something people do, such as training. Nothing switches on |
+
+Prices: once, monthly, annually, per use, each per currency. Source: purchased, given for free by an admin with a reason, or part of a plan. An add-on of a plan has no row of its own: like limits it follows the plan at once.
+
+**Order of use for shipments:** the plan of this month, then credits, then paying per shipment. The counter of the month is locked first, so parallel bookings wait for each other. Pay per use stops while an invoice of the company is overdue.
+
+**Costs.** An add-on can have provider costs: per use, per month or per sale. They are written down per month from what was really used, also for free and bundled add-ons, because the provider wants its money either way. Other costs are typed in and corrected by a counter entry.
+
+### Privacy and retention (Phase 9)
+
+Each company sets how long it keeps logs, messages, positions, proofs, closed tickets and personal data of finished shipments, within limits the platform sets. Every night the rest is removed. Erasing a person replaces names, addresses, telephone numbers and email with neutral values on finished shipments, and leaves amounts, dates and places. Open shipments and unpaid money stop an erasure, and the page says so.
+
+A closed company keeps its data for the days the platform sets. After that an admin can delete it: every row and file with its key, except the platform's own invoices and payments.

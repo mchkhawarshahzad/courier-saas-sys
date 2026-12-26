@@ -22,6 +22,10 @@ use Illuminate\Support\Facades\DB;
  *
  * @property UserType $type
  * @property Carbon|null $last_login_at
+ * @property string|null $two_factor_secret
+ * @property list<string>|null $two_factor_codes
+ * @property Carbon|null $two_factor_at
+ * @property int|null $two_factor_step
  */
 class User extends Authenticatable implements HasLocalePreference
 {
@@ -29,7 +33,7 @@ class User extends Authenticatable implements HasLocalePreference
 
     protected $guarded = [];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_codes'];
 
     protected $attributes = ['type' => 'staff', 'is_active' => true, 'is_service' => false];
 
@@ -40,6 +44,11 @@ class User extends Authenticatable implements HasLocalePreference
         'is_service' => 'boolean',
         'email_verified_at' => 'datetime',
         'last_login_at' => 'datetime',
+        'erased_at' => 'datetime',
+        'two_factor_secret' => 'encrypted',
+        'two_factor_codes' => 'array',
+        'two_factor_at' => 'datetime',
+        'two_factor_step' => 'integer',
     ];
 
     /** The grant behind a support session; set by EnsureStaffAccess on each request. */

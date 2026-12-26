@@ -5,6 +5,7 @@ namespace App\Modules\Platform;
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Money\Money;
+use App\Modules\Billing\CompanyBilling;
 use App\Modules\Billing\Enums\BillingInterval;
 use App\Modules\Billing\Models\Plan;
 use App\Modules\Billing\SubscriptionManager;
@@ -24,6 +25,7 @@ class TenantLifecycle
 {
     public function __construct(
         private readonly SubscriptionManager $subscriptions,
+        private readonly CompanyBilling $billing,
         private readonly AccountTokens $tokens,
         private readonly AuditLogger $audit,
     ) {}
@@ -33,6 +35,7 @@ class TenantLifecycle
         return $this->transition($tenant, TenantStatus::Active, null, function (Tenant $tenant) use ($plan, $interval, $price, $trial) {
             $tenant->approved_at = now();
             $this->subscriptions->start($tenant, $plan, $interval, $price, $trial);
+            $this->billing->first($tenant);
             $this->owners($tenant)->each(
                 fn (User $owner) => $owner->notify(new OwnerWelcome($this->tokens->issue($owner, AccountTokens::INVITE)))
             );
@@ -68,7 +71,7 @@ class TenantLifecycle
             $subscription = $tenant->subscription()->first();
 
             if ($subscription?->status->givesAccess()) {
-                $this->subscriptions->cancel($subscription, immediately: true, note: 'Company terminated');
+                $this->billing->cancel($tenant, immediately: true, note: 'Company terminated');
             }
 
             $this->tellOwners($tenant, 'terminated', $reason);

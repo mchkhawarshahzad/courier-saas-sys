@@ -38,6 +38,7 @@
                     <dl class="facts">
                         <dt>Plan</dt><dd>{{ $subscription->plan->name }}</dd>
                         <dt>Price</dt><dd class="num">{{ $subscription->price() }} per {{ $subscription->billing_interval->per() }}</dd>
+                        @if ($subscription->nextPlan)<dt>Next period</dt><dd>{{ $subscription->nextPlan->name }}, {{ $subscription->nextPrice() }} per {{ $subscription->nextInterval()->per() }}</dd>@endif
                         <dt>Current period</dt><dd class="num">@time($subscription->current_period_start, 'j M Y') – @time($subscription->current_period_end, 'j M Y')</dd>
                         @if ($subscription->status === SubscriptionStatus::Trialing)<dt>Trial ends</dt><dd class="num">@time($subscription->trial_ends_at)</dd>@endif
                         @if ($subscription->status === SubscriptionStatus::Grace)<dt>Grace ends</dt><dd class="num">@time($subscription->grace_ends_at)</dd>@endif
@@ -50,6 +51,7 @@
                         <td data-label="Plan"><span>{{ $event->plan->name }}<span class="soft small d-block num">{{ $event->price() }}</span></span></td><td data-label="Paid until" class="num">@time($event->period_end, 'j M Y')</td><td data-label="Reference" class="mono">{{ $event->reference ?? '–' }}</td><td data-label="By">{{ $event->actor_name }}</td><td data-label="When" class="num">@time($event->created_at, 'j M Y')</td></tr>@endforeach
                 </tbody></table>
             </section>
+            @include('platform.tenants._billing')
             <section class="panel">
                 <div class="panel-head"><h2>Limits</h2></div>
                 <table class="table table-stack fit"><thead><tr><th scope="col">Feature</th><th scope="col" class="end">Included</th><th scope="col" class="end">In use</th><th scope="col">Source</th><th scope="col"><span class="visually-hidden">Change</span></th></tr></thead><tbody>
@@ -57,7 +59,7 @@
                         <tr><td>{{ $f['label'] }}@if ($f['phase'])<div class="soft small">Enforced from phase {{ $f['phase'] }}</div>@endif</td>
                             <td data-label="Included" class="end num">{{ \App\Modules\Billing\FeatureCatalogue::describe($key, $f['value']) }}</td>
                             <td data-label="In use" class="end num">{{ $f['used'] === null ? '–' : number_format($f['used']) }}</td>
-                            <td data-label="Source">@if ($f['override'])<span><x-tag tone="info">Set for this company</x-tag><span class="soft small d-block">{{ $f['override']->reason }}@if ($f['override']->expires_at) · until @time($f['override']->expires_at, 'j M Y')@endif</span></span>@else<span class="soft">Plan</span>@endif</td>
+                            <td data-label="Source">@if (! $f['override'] && $f['extra'])<span class="soft">Plan and add-ons</span>@elseif ($f['override'])<span><x-tag tone="info">Set for this company</x-tag><span class="soft small d-block">{{ $f['override']->reason }}@if ($f['override']->expires_at) · until @time($f['override']->expires_at, 'j M Y')@endif</span></span>@else<span class="soft">Plan</span>@endif</td>
                             <td class="end"><button class="btn btn-sm btn-plain" data-bs-toggle="modal" data-bs-target="#limit-{{ $key }}">Change<span class="visually-hidden"> {{ $f['label'] }}</span></button></td></tr>
                     @endforeach</tbody></table>
             </section>
@@ -109,13 +111,14 @@
     @endif
 
     @if ($subscription)
+        @include('platform.tenants._billing-forms')
         <x-modal id="renew" :title="$subscription->status === SubscriptionStatus::Trialing ? 'Activate subscription' : 'Record renewal'"><x-form :action="route('platform.tenants.subscription', $tenant)" scope="renew"><input type="hidden" name="action" value="renew"><input type="hidden" name="expected_period_end" value="{{ $subscription->current_period_end->toIso8601String() }}">
             @php $from = in_array($subscription->status, SubscriptionStatus::paying(), true) ? $subscription->current_period_end : now(); @endphp
-            <p>Records one paid period of <strong class="num">{{ $subscription->price() }}</strong>, from @time($from, 'j M Y') to @time($subscription->billing_interval->advance($from), 'j M Y').</p>
-            <x-field name="reference" label="Payment reference" hint="Bank transfer, receipt or contract number." /><x-field name="note" type="textarea" label="Note" optional hint="The company can see this." /><button class="btn btn-primary" type="submit">Record payment</button></x-form></x-modal>
+            <p>For one period of {{ $subscription->nextPlan->name ?? $subscription->plan->name }} at <strong class="num">{{ $subscription->nextPrice() }}</strong>, from @time($from, 'j M Y') to @time($subscription->nextInterval()->advance($from), 'j M Y'). Discounts, tax and credit are worked out on its invoice, and this records what is left to pay.</p>
+            <x-field name="method" label="How" :options="['bank' => 'Bank transfer', 'cash' => 'Cash', 'other' => 'Other']" /><x-field name="reference" label="Payment reference" hint="Bank transfer, receipt or contract number." /><button class="btn btn-primary" type="submit">Record payment</button></x-form></x-modal>
         <x-modal id="change" title="Change plan"><x-form :action="route('platform.tenants.subscription', $tenant)" scope="change"><input type="hidden" name="action" value="change">
-            <p>New limits and price apply now. The current period keeps its end date, and nothing is refunded or charged for the rest of it.</p>
-            <x-plan-terms :plans="$plans" :plan="$subscription->plan->ulid" :interval="$subscription->billing_interval->value" :currency="$subscription->currency" :amount="$subscription->amount" /><x-field name="note" type="textarea" label="Note" optional hint="The company can see this." /><button class="btn btn-primary" type="submit">Change plan</button></x-form></x-modal>
+            <p>New limits and price apply now.</p>
+            <x-plan-terms :plans="$plans" :plan="$subscription->plan->ulid" :interval="$subscription->billing_interval->value" :currency="$subscription->currency" :amount="$subscription->amount" /><x-switch name="charge" label="Settle the difference" :checked="$subscription->status === SubscriptionStatus::Active" hint="An invoice for the rest of the period, or credit when the new price is lower. A new interval starts a new period today." /><x-field name="note" type="textarea" label="Note" optional hint="The company can see this." /><button class="btn btn-primary" type="submit">Change plan</button></x-form></x-modal>
         @if ($subscription->status === SubscriptionStatus::Trialing)<x-modal id="extend" title="Extend trial"><x-form :action="route('platform.tenants.subscription', $tenant)" scope="extend"><input type="hidden" name="action" value="extend"><x-field name="days" type="number" label="Extra days" value="7" min="1" max="90" /><x-field name="note" type="textarea" label="Note" optional /><button class="btn btn-primary" type="submit">Extend trial</button></x-form></x-modal>@endif
         @if ($subscription->status->givesAccess())<x-modal id="cancel" title="Cancel subscription"><x-form :action="route('platform.tenants.subscription', $tenant)" scope="cancel"><input type="hidden" name="action" value="cancel">
             <x-field name="when" label="When" :options="$subscription->status === SubscriptionStatus::Grace ? ['now' => 'Now'] : ['period_end' => 'At the end of the current period', 'now' => 'Now']" hint="Ending now locks the team out at once. Data is kept." /><x-field name="note" type="textarea" label="Note" optional hint="The company can see this." /><button class="btn btn-bad" type="submit">Cancel subscription</button></x-form></x-modal>@endif

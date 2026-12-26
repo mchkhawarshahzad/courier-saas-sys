@@ -176,7 +176,7 @@ class StaffManager
         return $roles;
     }
 
-    private function assertMayManage(User $actor, User $user): void
+    public function assertMayManage(User $actor, User $user): void
     {
         if (! $this->mayManage($actor, $user)) {
             throw new DomainRuleViolation(__('This account has permissions you do not hold, so you cannot change it.'));

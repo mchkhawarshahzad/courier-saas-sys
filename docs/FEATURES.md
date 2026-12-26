@@ -72,6 +72,8 @@ Every feature in the brief, with the phase that delivers it. A box is ticked onl
 - [ ] Platform revenue dashboard (cash received) — P9
 - [ ] Full tenant usage analytics — P9
 - [ ] Platform support tickets — P9
+- [ ] Tax by country on platform invoices — P9
+- [ ] Card payments through Stripe: tried on a real Stripe account — P9
 
 ## 3b. Add-ons, credits and platform profit
 

@@ -30,6 +30,8 @@ class Tenant extends Model
     protected $casts = [
         'status' => TenantStatus::class,
         'onboarding' => 'array',
+        'require_two_factor' => 'boolean',
+        'purged_at' => 'datetime',
         'onboarded_at' => 'datetime',
         'approved_at' => 'datetime',
         'suspended_at' => 'datetime',

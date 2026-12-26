@@ -104,7 +104,8 @@ class CompanyShell
             ],
             'Company' => [
                 ['label' => 'Settings', 'route' => 'tenant.settings', 'icon' => 'gear', 'can' => 'settings.view', 'lapsed' => false],
-                ['label' => 'Subscription', 'route' => 'tenant.subscription', 'icon' => 'credit-card', 'can' => 'subscription.view', 'lapsed' => true],
+                ['label' => 'Subscription', 'route' => 'tenant.subscription', 'match' => 'tenant.subscription*', 'icon' => 'credit-card', 'can' => 'subscription.view', 'lapsed' => true],
+                ['label' => 'Ask the platform', 'route' => 'tenant.platform-support.index', 'match' => 'tenant.platform-support.*', 'icon' => 'chat-left-text', 'can' => 'platform_support.use', 'lapsed' => true],
                 ['label' => 'Support access', 'route' => 'tenant.support-access', 'icon' => 'life-preserver', 'can' => 'support_access.view', 'lapsed' => true,
                     'count' => $can('support_access.view') ? SupportAccessGrant::query()->where('status', 'requested')->count() : 0],
                 ['label' => 'Audit log', 'route' => 'tenant.audit', 'icon' => 'journal-text', 'can' => 'audit.view', 'lapsed' => false],

@@ -62,6 +62,40 @@ final class Money implements Stringable
         return new self($this->amount->dividedBy($divisor, self::SCALE, RoundingMode::HalfUp), $this->currency);
     }
 
+    /** To the decimals the currency really has. */
+    public function rounded(): self
+    {
+        return self::of($this->amount->toScale(self::minorDigits($this->currency), RoundingMode::HalfUp), $this->currency);
+    }
+
+    /** This amount × part ÷ whole, rounded to the currency. */
+    public function share(string|int $part, string|int $whole): self
+    {
+        return self::of($this->amount->multipliedBy($part)->dividedBy($whole, 12, RoundingMode::HalfUp)->toScale(self::minorDigits($this->currency), RoundingMode::HalfUp), $this->currency);
+    }
+
+    public function negated(): self
+    {
+        return new self($this->amount->negated(), $this->currency);
+    }
+
+    public function isPositive(): bool
+    {
+        return $this->amount->isPositive();
+    }
+
+    public function isMoreThan(self $other): bool
+    {
+        $this->assertSameCurrency($other);
+
+        return $this->amount->isGreaterThan($other->amount);
+    }
+
+    public static function least(self $a, self $b): self
+    {
+        return $a->isMoreThan($b) ? $b : $a;
+    }
+
     public function isZero(): bool
     {
         return $this->amount->isZero();

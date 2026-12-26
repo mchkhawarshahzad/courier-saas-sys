@@ -4,7 +4,9 @@ namespace App\Modules\Company\Http;
 
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Http\AuthArea;
+use App\Modules\Identity\Http\TwoFactorController;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\TwoFactor;
 use App\Modules\Platform\Models\SupportAccessGrant;
 use App\Tenancy\TenantContext;
 use Closure;
@@ -19,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureStaffAccess
 {
     /** Still reachable when the subscription has lapsed. */
-    private const OPEN_WHEN_LAPSED = ['tenant.subscription', 'tenant.logout', 'tenant.profile*', 'tenant.support-access*'];
+    private const OPEN_WHEN_LAPSED = ['tenant.subscription*', 'tenant.platform-support*', 'tenant.logout', 'tenant.profile*', 'tenant.two-factor*', 'tenant.support-access*'];
 
     public function __construct(private readonly TenantContext $context) {}
 
@@ -48,6 +50,10 @@ class EnsureStaffAccess
             if ($grant->access_level === 'read_only' && ! $request->isMethodSafe() && ! $request->routeIs('tenant.logout')) {
                 abort(403, 'This support session is read only.');
             }
+        }
+
+        if (! TwoFactor::isOn($user) && ! $request->routeIs('tenant.two-factor*', 'tenant.logout') && TwoFactorController::isRequired($user)) {
+            return redirect()->route('tenant.two-factor');
         }
 
         $subscription = $this->context->tenantOrFail()->subscription;

@@ -3,6 +3,7 @@
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Http\SecurityHeaders;
 use App\Modules\Api\Http\ApiAccess;
+use App\Modules\Billing\Http\StripeHookController;
 use App\Modules\Identity\Http\AuthArea;
 use App\Modules\Identity\Models\User;
 use App\Modules\RiderApp\Http\RiderApi;
@@ -24,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Liveness, on any host. Readiness is /health on the central domain.
             Route::get('/up', fn () => response('ok', 200, ['Content-Type' => 'text/plain']))->name('up');
 
+            // Payment messages: no session and no form token, a signature instead.
+            Route::domain($central)->middleware([EnterPlatform::class, 'throttle:600,1'])->post('/hooks/stripe', StripeHookController::class)->name('central.hooks.stripe');
             Route::domain($central)->middleware([EnterPlatform::class, 'web'])->name('central.')
                 ->group(base_path('routes/central.php'));
             Route::domain(config('platform.admin_subdomain').'.'.$central)->middleware([EnterPlatform::class, 'web'])->name('platform.')

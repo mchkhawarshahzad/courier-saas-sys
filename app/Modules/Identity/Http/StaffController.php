@@ -2,12 +2,14 @@
 
 namespace App\Modules\Identity\Http;
 
+use App\Core\Exceptions\DomainRuleViolation;
 use App\Modules\Billing\Entitlements;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Identity\Enums\UserType;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\StaffManager;
+use App\Modules\Identity\TwoFactor;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,6 +99,20 @@ class StaffController
         $this->staff->resendInvitation($request->user(), $user);
 
         return back()->with('status', __('Invitation sent to :email.', ['email' => $user->email]));
+    }
+
+    public function resetTwoFactor(Request $request, User $user, TwoFactor $twoFactor): RedirectResponse
+    {
+        abort_unless($user->type === UserType::Staff, 404);
+        $this->staff->assertMayManage($request->user(), $user);
+
+        if ($request->user()->is($user)) {
+            throw new DomainRuleViolation(__('You cannot do this for your own account.'));
+        }
+
+        $twoFactor->off($user, byPerson: false);
+
+        return back()->with('status', __('Two-factor sign-in is off for :name.', ['name' => $user->name]));
     }
 
     /** @return array{branches: Collection<int, Branch>, assigned: array<string, string>} */

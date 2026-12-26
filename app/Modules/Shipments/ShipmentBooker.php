@@ -273,7 +273,7 @@ class ShipmentBooker
         }
 
         $this->custody->start($models->pluck('id')->all(), $actor->user?->id, $actor->name);
-        $this->entitlements->useShipments($tenant, $count);
+        $this->entitlements->useShipments($tenant, array_values(array_map(fn (Shipment $s) => $s->id, $result)));
         $this->money->booked($result, $source === 'return');
         $this->slas->booked($result);
         $this->happenings->addMany('shipment.booked', array_values(array_map(fn (Shipment $s) => [$s->merchant_id, $s->id, ['status' => $s->status, 'group' => $status->category->value, 'at' => $now->timestamp, 'many' => $source === 'return' ? 2 : $count]], $result)));

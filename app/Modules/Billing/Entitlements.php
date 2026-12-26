@@ -16,10 +16,12 @@ use LogicException;
 
 /**
  * What a company may use, and how much it uses now. A per-company override
- * beats the plan. Without a subscription nothing is included.
+ * beats the plan and its add-ons. Without a subscription nothing is included.
  */
 class Entitlements
 {
+    public function __construct(private readonly ShipmentCredits $credits, private readonly UsageMeter $meter) {}
+
     /** The limit, or null for unlimited. Switches return 0 or 1. */
     public function value(Tenant $tenant, string $feature): ?int
     {
@@ -38,8 +40,19 @@ class Entitlements
         }
 
         $plan = $tenant->subscription()->with('plan.features')->first()?->plan;
+        $value = $plan ? $plan->featureValue($feature) : 0;
 
-        return $plan ? $plan->featureValue($feature) : 0;
+        foreach ($value === null ? [] : TenantAddons::active($tenant, 'feature') as $extra) {
+            if ($extra['addon']->feature_key === $feature) {
+                if ($extra['addon']->feature_value === null && ! FeatureCatalogue::isSwitch($feature)) {
+                    return null;
+                }
+
+                $value = FeatureCatalogue::isSwitch($feature) ? 1 : $value + $extra['addon']->feature_value * $extra['quantity'];
+            }
+        }
+
+        return $value;
     }
 
     public function allows(Tenant $tenant, string $switch): bool
@@ -94,21 +107,39 @@ class Entitlements
     }
 
     /**
-     * Counts shipments against this month's limit. One conditional update, so
-     * parallel bookings cannot pass the limit. Cancelled shipments still count.
+     * Counts new shipments: the plan of this month first, then credits, then paying per shipment if that is agreed.
+     * The counter of the month is locked before anything beyond the plan is looked at, so parallel bookings wait for
+     * each other. Cancelled shipments still count.
+     *
+     * @param  list<int>  $shipmentIds
      */
-    public function useShipments(Tenant $tenant, int $count): void
+    public function useShipments(Tenant $tenant, array $shipmentIds): void
     {
-        $this->count($tenant, 'monthly_shipments', $count, __('Your plan includes :count shipments a month and this would pass it. Upgrade the plan to book more.'));
+        $left = $this->count($tenant, 'monthly_shipments', count($shipmentIds));
+
+        if ($left === 0) {
+            return;
+        }
+
+        $over = $this->credits->use($tenant, array_slice($shipmentIds, -$left));
+
+        if ($over !== []) {
+            $this->meter->beyond($tenant, 'monthly_shipments', array_map(fn (int $id) => "shipment:{$id}", $over), $this->month($tenant),
+                __('Your plan includes :count shipments a month and this would pass it. Upgrade the plan or add shipments to book more.', ['count' => number_format((int) $this->value($tenant, 'monthly_shipments'))]));
+        }
     }
 
     /** One more request to the API this month. */
     public function useApiRequest(Tenant $tenant): void
     {
-        $this->count($tenant, 'api_requests', 1, __('The plan of this company includes :count API requests a month and all are used.'));
+        if ($this->count($tenant, 'api_requests', 1) > 0) {
+            $this->meter->beyond($tenant, 'api_requests', ['day:'.now($tenant->timezone)->toDateString()], $this->month($tenant),
+                __('The plan of this company includes :count API requests a month and all are used.', ['count' => number_format((int) $this->value($tenant, 'api_requests'))]));
+        }
     }
 
-    private function count(Tenant $tenant, string $feature, int $count, string $message): void
+    /** Uses the monthly limit as far as it goes, and returns what did not fit. */
+    private function count(Tenant $tenant, string $feature, int $count): int
     {
         $limit = $this->value($tenant, $feature);
         $row = ['tenant_id' => $tenant->id, 'feature' => $feature, 'period' => $this->month($tenant)];
@@ -117,14 +148,22 @@ class Entitlements
             ->update(['used' => DB::raw('used + '.$count), 'updated_at' => now()]);
 
         if ($add() === 1) {
-            return;
+            return 0;
         }
 
         DB::table('usage_counters')->insertOrIgnore([...$row, 'used' => 0, 'created_at' => now(), 'updated_at' => now()]);
 
-        if ($add() !== 1) {
-            throw new LimitReached(str_replace(':count', number_format((int) $limit), $message));
+        if ($add() === 1) {
+            return 0;
         }
+
+        return DB::transaction(function () use ($row, $limit, $count) {
+            $used = (int) DB::table('usage_counters')->where($row)->lockForUpdate()->value('used');
+            $fits = min($count, max(0, (int) $limit - $used));
+            $fits > 0 && DB::table('usage_counters')->where($row)->update(['used' => $used + $fits, 'updated_at' => now()]);
+
+            return $count - $fits;
+        });
     }
 
     public function reserveStorage(Tenant $tenant, int $bytes): void
@@ -147,7 +186,7 @@ class Entitlements
         }
     }
 
-    private function month(Tenant $tenant): string
+    public function month(Tenant $tenant): string
     {
         return now($tenant->timezone)->format('Y-m');
     }

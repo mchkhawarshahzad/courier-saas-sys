@@ -187,14 +187,35 @@ Routes and SLA
 
 ## Phase 9 — Commercialisation
 
-Recurring billing, add-ons, shipment credits, coupons, platform invoices and payments, provider costs and profit reports, platform support tickets, retention, backups, monitoring, deployment automation.
+How the platform earns money, and how it is kept running. The design is in [MODULES.md](MODULES.md).
 
-- [ ] Prorated upgrades, renewals, failed payments and refunds produce correct invoices.
-- [ ] Repeated payment webhooks post once.
-- [ ] An add-on activates, renews and expires by itself, and its feature follows.
-- [ ] Shipment credits never go below zero under parallel booking unless overage is enabled, and overage is billed.
-- [ ] Revenue by tenant and by add-on equals the sum of paid invoice lines; profit deducts recorded provider costs.
-- [ ] A backup is restored into a clean environment and passes a ledger check.
+Invoices and payments
+- [ ] A renewal is invoiced before the period ends, once, however often the job runs. Paying it extends the period; nothing else does.
+- [ ] An upgrade in the middle of a period charges the remaining time only, a downgrade becomes credit. Amounts match samples worked out by hand, to the cent.
+- [ ] An unpaid renewal leads to the grace period and then to the end of access. Paying the same invoice later opens the company again.
+- [ ] A payment reported twice, by a webhook, the return page or a double click, is posted once, also when both arrive together. Money for an invoice that is already settled becomes credit.
+- [ ] A declined card is tried again on fixed days, and the owner is told. A refund never exceeds what was paid.
+- [ ] A coupon is used no more often than allowed, by the companies and for the goods it names, and its discount adds up over the lines.
+- [ ] A company sees and pays only its own invoices. Platform staff who visit a company cannot buy anything for it.
+
+Add-ons and credits
+- [ ] An add-on activates, renews and expires by itself, and its feature follows on the next request.
+- [ ] Bundled, purchased and complimentary add-ons give the same feature, and only the purchased one costs money.
+- [ ] Shipment credits never go below zero under parallel booking. Beyond them, booking stops, unless paying per shipment is agreed; then every shipment beyond is billed once.
+- [ ] A carrier connector that is sold separately cannot be used without it, and each parcel booked with it is billed once.
+
+Reports and support
+- [ ] Revenue by company and by add-on equals the sum of paid invoice lines less refunds. Profit deducts provider costs. Currencies are never added together.
+- [ ] A company can write to the platform, also after its subscription ended. It never sees internal notes or other companies.
+
+Security, privacy and operation
+- [ ] With two-factor sign-in on, neither the password, nor a reset link, nor a used code opens an account.
+- [ ] What is older than the retention time is deleted, per company, and nothing that the ledger needs.
+- [ ] A person's data can be exported, and erased without changing any amount.
+- [ ] Deleting a closed company leaves nothing of it except the invoices the platform must keep, and touches no other company.
+- [ ] A backup is restored into a clean database and passes a check of the ledger and of every file. A damaged backup is refused.
+- [ ] Errors are grouped and shown without secrets or personal data. Slow pages, slow queries, failed jobs and old backups are visible in the admin panel.
+- [ ] A release that fails its health check goes back to the one before by itself. Setting up a new server is one command, tried on a clean Ubuntu 24.04.
 - [ ] Load test: tracking lookup under 100 ms at the 95th percentile with 10 million shipments.
 
 ## Needed from the product owner
@@ -208,4 +229,4 @@ Recurring billing, add-ons, shipment credits, coupons, platform invoices and pay
 | Twilio account, WhatsApp Business account at Meta with approved templates | SMS and WhatsApp | 7 |
 | DHL, FedEx, UPS, Aramex sandbox accounts | Carrier adapters | 7–8 |
 | SMS and WhatsApp Business accounts | Messaging | 7 |
-| Payment gateway account | Recurring billing | 9 |
+| Stripe account (its test mode is enough to begin) | Card payments for subscriptions | 9 |

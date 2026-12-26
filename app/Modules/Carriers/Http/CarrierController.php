@@ -5,6 +5,7 @@ namespace App\Modules\Carriers\Http;
 use App\Core\Audit\AuditLogger;
 use App\Core\Exceptions\DomainRuleViolation;
 use App\Core\Support\Credentials;
+use App\Modules\Billing\TenantAddons;
 use App\Modules\Carriers\CarrierCatalogue;
 use App\Modules\Carriers\CarrierError;
 use App\Modules\Carriers\Models\CarrierAccount;
@@ -29,6 +30,11 @@ class CarrierController
     public function store(Request $request): RedirectResponse
     {
         $carrier = $request->validate(['carrier' => ['required', Rule::in(array_keys(CarrierCatalogue::ALL))]])['carrier'];
+
+        if (! TenantAddons::carrierOpen($this->context->tenantOrFail(), $carrier)) {
+            throw new DomainRuleViolation(__('This carrier is an add-on. Add it to your subscription first.'));
+        }
+
         [$name, $credentials, $partner] = $this->validated($request, $carrier, null);
         $account = CarrierAccount::create(['carrier' => $carrier, 'name' => $name, 'credentials' => $credentials, 'partner_id' => $partner]);
         $this->audit->record('carrier.added', "Added the carrier account {$name}", $account);

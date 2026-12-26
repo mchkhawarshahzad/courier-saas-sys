@@ -10,8 +10,16 @@ use App\Modules\Billing\Entitlements;
 use App\Modules\Billing\Enums\BillingInterval;
 use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Billing\FeatureCatalogue;
+use App\Modules\Billing\Invoicing;
+use App\Modules\Billing\Models\Addon;
+use App\Modules\Billing\Models\BillingProfile;
 use App\Modules\Billing\Models\Plan;
+use App\Modules\Billing\Models\PlatformInvoice;
+use App\Modules\Billing\Models\TenantAddon;
+use App\Modules\Billing\Models\TenantCoupon;
 use App\Modules\Billing\Models\TenantFeatureOverride;
+use App\Modules\Billing\ShipmentCredits;
+use App\Modules\Billing\TenantAddons;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Onboarding\Rules\AvailableSlug;
@@ -85,6 +93,8 @@ class TenantController
         $requested = BillingInterval::tryFrom((string) $tenant->requested_interval) ?? BillingInterval::Monthly;
         $overrides = TenantFeatureOverride::query()->where('tenant_id', $tenant->id)->get()->keyBy('feature_key');
 
+        $addons = $tenant->subscription ? TenantAddons::active($tenant) : collect();
+
         return view('platform.tenants.show', [
             'tenant' => $tenant,
             'subscription' => $tenant->subscription,
@@ -97,7 +107,16 @@ class TenantController
                 'value' => $entitlements->value($tenant, $key),
                 'used' => $entitlements->usage($tenant, $key),
                 'override' => $overrides->get($key),
+                'extra' => $addons->contains(fn (array $a) => $a['addon']->kind === 'feature' && $a['addon']->feature_key === $key),
             ]),
+            'addons' => $addons,
+            'waiting' => TenantAddon::query()->with('addon')->where('tenant_id', $tenant->id)->where('status', 'pending')->get(),
+            'sellable' => Addon::query()->with('prices')->where('is_active', true)->orderBy('name')->get(),
+            'invoices' => PlatformInvoice::query()->where('tenant_id', $tenant->id)->latest('id')->limit(6)->get(),
+            'shipmentCredits' => app(ShipmentCredits::class)->balance($tenant),
+            'balance' => $tenant->subscription ? Invoicing::balance($tenant, $tenant->subscription->currency) : null,
+            'coupons' => TenantCoupon::query()->with('coupon')->where('tenant_id', $tenant->id)->whereNull('ended_at')->get(),
+            'profile' => BillingProfile::of($tenant->id),
             'grants' => SupportAccessGrant::query()->with('admin')->where('tenant_id', $tenant->id)->latest('id')->limit(5)->get(),
             'activity' => AuditLog::query()->where('tenant_id', $tenant->id)->latest('id')->limit(10)->get(),
         ]);

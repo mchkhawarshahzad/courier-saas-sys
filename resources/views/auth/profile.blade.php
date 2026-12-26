@@ -15,5 +15,6 @@
                 <x-field name="password_confirmation" type="password" label="Repeat new password" autocomplete="new-password" />
                 <button class="btn btn-primary" type="submit">{{ __('Change password') }}</button>
             </x-form></div></section>
+        @if (\App\Modules\Identity\TwoFactor::isFor($account))<section class="panel"><div class="panel-head"><h2>{{ __('Two-factor sign-in') }}</h2><x-tag :tone="$account->two_factor_at ? 'good' : 'mute'">{{ $account->two_factor_at ? __('On') : __('Off') }}</x-tag></div><div class="panel-body"><p>{{ __('Besides your password you enter a code that only your phone shows.') }}</p><a class="btn btn-plain" href="{{ $area->route('two-factor') }}">{{ $account->two_factor_at ? __('Change') : __('Set up') }}</a></div></section>@endif
     </div>
 </x-dynamic-component>

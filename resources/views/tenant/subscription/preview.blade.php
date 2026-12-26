@@ -1,0 +1,11 @@
+@php use App\Core\Money\Money; $s = $subscription; $tax = $quote['net']->share($tax[1], 100); @endphp
+<x-layouts.panel :title="$plan->name">
+    <x-page-head :title="__('Change to :plan', ['plan' => $plan->name])" :back="route('tenant.subscription.plans')" :back-label="__('Plans')" />
+    <section class="panel" style="max-width: 44rem"><div class="panel-body">
+        <p>{{ $plan->name }}: <strong class="num">{{ $price }}</strong> / {{ __($interval->per()) }}. {{ __('Now you have') }} {{ $s->plan->name }}: <span class="num">{{ $s->price() }}</span> / {{ __($s->billing_interval->per()) }}.</p>
+        @if ($quote['when'] === 'free')<p>{{ $s->status->value === 'trialing' ? __('Your trial goes on with this plan. You pay when it ends.') : __('It starts now. The next invoice has the new price.') }}</p>
+        @elseif ($quote['when'] === 'period_end')<p>{{ __('You have paid for more than this plan costs, so it starts with the next period, on') }} @time($s->current_period_end, 'j F Y'). {{ __('Until then nothing changes.') }}</p>
+        @else<p>{{ $interval === $s->billing_interval ? __('You pay the difference for the rest of the period. The new plan starts when it is paid.') : __('A new period starts when it is paid. What is left of the old one is taken off.') }}</p></div>
+        <table class="table fit"><tbody>@foreach ($quote['lines'] as $l)<tr><td>{{ $l['description'] }}</td><td class="end num">{{ $l['amount'] }}</td></tr>@endforeach @unless ($tax->isZero())<tr><td>{{ __('Tax') }}</td><td class="end num">{{ $tax }}</td></tr>@endunless<tr><td><strong>{{ __('To pay now') }}</strong><div class="soft small">{{ __('Before discounts and credit') }}</div></td><td class="end num"><strong>{{ $quote['net']->plus($tax) }}</strong></td></tr></tbody></table><div class="panel-body">@endif
+        <form method="post" action="{{ route('tenant.subscription.change') }}">@csrf<input type="hidden" name="plan" value="{{ $plan->ulid }}"><input type="hidden" name="interval" value="{{ $interval->value }}"><button class="btn btn-primary">{{ $quote['when'] === 'now' ? __('Go to the invoice') : __('Change plan') }}</button> <a class="btn" href="{{ route('tenant.subscription') }}">{{ __('Keep my plan') }}</a></form></div></section>
+</x-layouts.panel>

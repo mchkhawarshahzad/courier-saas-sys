@@ -2,6 +2,8 @@
 
 namespace App\Modules\Platform;
 
+use App\Modules\Billing\Models\PlatformInvoice;
+use App\Modules\Platform\Models\PlatformTicket;
 use App\Tenancy\Enums\TenantStatus;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Auth;
@@ -23,9 +25,17 @@ class PlatformShell
                         'count' => Tenant::query()->where('status', TenantStatus::Pending)->count()],
                 ],
                 'Commercial' => [
+                    ['label' => 'Money', 'route' => 'platform.money.index', 'match' => 'platform.money.*', 'icon' => 'graph-up'],
+                    ['label' => 'Invoices', 'route' => 'platform.invoices.index', 'match' => 'platform.invoices.*', 'icon' => 'receipt',
+                        'count' => PlatformInvoice::query()->where('status', 'open')->where('due_at', '<', now())->count()],
                     ['label' => 'Plans', 'route' => 'platform.plans.index', 'match' => 'platform.plans.*', 'icon' => 'layers'],
+                    ['label' => 'Add-ons', 'route' => 'platform.addons.index', 'match' => 'platform.addons.*', 'icon' => 'puzzle'],
+                    ['label' => 'Discounts', 'route' => 'platform.coupons.index', 'match' => 'platform.coupons.*', 'icon' => 'percent'],
                 ],
                 'Operations' => [
+                    ['label' => 'Tickets', 'route' => 'platform.tickets.index', 'match' => 'platform.tickets.*', 'icon' => 'chat-left-text',
+                        'count' => PlatformTicket::query()->where('state', 'open')->count()],
+                    ['label' => 'Usage', 'route' => 'platform.usage', 'icon' => 'activity'],
                     ['label' => 'Support access', 'route' => 'platform.support.index', 'icon' => 'life-preserver'],
                     ['label' => 'Announcements', 'route' => 'platform.announcements.index', 'match' => 'platform.announcements.*', 'icon' => 'megaphone'],
                     ['label' => 'Audit log', 'route' => 'platform.audit', 'icon' => 'journal-text'],

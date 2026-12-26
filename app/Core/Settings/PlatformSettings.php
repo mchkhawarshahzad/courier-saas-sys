@@ -21,6 +21,19 @@ class PlatformSettings
             'signups_open' => true,
             'auto_approve_signups' => false,
             'default_grace_days' => 7,
+            // Invoices of the platform
+            'seller_name' => config('platform.name'),
+            'seller_address' => null,
+            'seller_tax_number' => null,
+            'bank_details' => null,
+            'invoice_prefix' => 'INV-',
+            'invoice_days_before' => 7,
+            'payment_terms_days' => 14,
+            'card_retry_days' => [1, 3, 5],
+            'tax_rates' => [],
+            // Security and privacy
+            'admins_two_factor' => false,
+            'purge_after_days' => 90,
         ];
     }
 
