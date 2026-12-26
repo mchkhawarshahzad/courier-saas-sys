@@ -58,7 +58,11 @@ test('sign-up, approval, setup, invitation, support access', async ({ browser })
         await visitor.getByRole('button', { name: 'Save and continue' }).click();
         await visitor.locator('input[name="brand_color"]').last().fill('#7a1f5c');
         await visitor.getByRole('button', { name: 'Save and continue' }).click();
-        await visitor.getByRole('button', { name: 'Finish setup' }).click();
+        await visitor.getByRole('button', { name: 'Continue', exact: true }).click(); // the team
+        await visitor.getByRole('button', { name: 'Continue', exact: true }).click(); // merchants and customers from a file
+        await visitor.getByRole('button', { name: 'Book the sample' }).click();
+        await expect(visitor.getByText('SAMPLE')).toBeVisible();
+        await visitor.goto(`${home}/app`);
         await expect(visitor).toHaveURL(`${home}/app`);
         expect(await visitor.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--brand').trim())).toBe('#7a1f5c');
     });

@@ -21,12 +21,14 @@ use App\Modules\Billing\ShipmentCredits;
 use App\Modules\Billing\SubscriptionManager;
 use App\Modules\Billing\TenantAddons;
 use App\Modules\Identity\Models\User;
+use App\Modules\Operations\RouteTimes;
 use App\Modules\Platform\Models\PlatformAdmin;
 use App\Modules\Platform\PlatformSupport;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** The commercial side of the demo: what the platform sells, what companies paid, and what it costs. */
@@ -150,6 +152,7 @@ class DemoBilling
         Carbon::setTestNow($real);
         Artisan::call('usage:record', ['--days' => 80]);
         Artisan::call('billing:run');
+        $this->health($real);
         $this->context->enterPlatform();
     }
 
@@ -172,6 +175,21 @@ class DemoBilling
         $at(3, 12);
         $answer($second, 'No. What is left of your period is taken off the price. You see the exact amount before you confirm.', 'waiting');
         $ask('savanna-swift', 1, 'Can riders see their route on a map?', 'how', 'normal', 'We would like to plan the stops for them.');
+    }
+
+    /** What the page System shows after some days of work. */
+    private function health(Carbon $now): void
+    {
+        foreach ([['tenant.shipments.index', 420, 95, [180, 170, 40, 20, 10]], ['tenant.dashboard', 260, 120, [20, 110, 90, 30, 10]], ['tenant.tracking', 1900, 34, [1700, 160, 30, 10]], ['tenant.reports.show', 35, 640, [0, 2, 5, 9, 12, 6, 1]]] as [$route, $requests, $average, $spread]) {
+            DB::table('route_hours')->insert(['route' => $route, 'hour' => $now->copy()->subHours(2)->startOfHour(), 'requests' => $requests, 'failures' => 0, 'total_ms' => $requests * $average, 'worst_ms' => 0,
+                ...array_combine(array_map(fn ($l) => "under_{$l}", RouteTimes::LIMITS), array_pad($spread, 7, 0))]);
+        }
+
+        $issue = ['first_at' => $now->copy()->subDays(4), 'last_at' => $now->copy()->subHours(3), 'told_at' => $now->copy()->subDays(4)];
+        DB::table('system_issues')->insert([
+            ['fingerprint' => sha1('demo-1'), 'kind' => 'error', 'title' => 'ConnectionException: cURL error n: Connection timed out', 'place' => 'app/Modules/Shops/ShopOrders.php:88', 'details' => 'In background', 'times' => 6, 'worst_ms' => null, ...$issue],
+            ['fingerprint' => sha1('demo-2'), 'kind' => 'query', 'title' => 'select count(*) from `shipments` where `tenant_id` = ? and `receiver_city` like ?', 'place' => 'GET tenant.shipments.index', 'details' => '', 'times' => 14, 'worst_ms' => 870, ...$issue],
+        ]);
     }
 
     private function settle(Tenant $tenant, ?PlatformInvoice $invoice): void

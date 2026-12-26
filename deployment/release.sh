@@ -24,9 +24,8 @@ restart() { (cd current && $php artisan queue:restart && $php artisan reverb:res
 
 # Asks the site itself, through NGINX and PHP-FPM, whether it can work.
 works() {
-    local url host answer
-    url=$(cd current && $php artisan tinker --execute 'echo config("app.url");' | tail -n1)
-    host=$(cd current && $php artisan tinker --execute 'echo config("platform.central_domain");' | tail -n1)
+    local url host answer=
+    read -r url host < <($php -r '$c = require "current/bootstrap/cache/config.php"; echo $c["app"]["url"], " ", $c["platform"]["central_domain"], "\n";')
     for _ in $(seq 1 "${COURIER_TRIES:-15}"); do
         answer=$(curl --silent --insecure --max-time 10 --resolve "$host:443:127.0.0.1" --resolve "$host:80:127.0.0.1" "${COURIER_HEALTH:-${url%%://*}://$host/health}" || true)
         if $php -r '$c = json_decode($argv[1], true)["checks"] ?? []; exit(array_diff(["database", "cache", "storage"], array_keys(array_filter($c, fn ($s) => $s === "ok"))) === [] ? 0 : 1);' "$answer"; then return 0; fi
